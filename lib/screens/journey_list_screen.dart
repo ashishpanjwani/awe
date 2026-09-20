@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/bloc/journey_cubit.dart';
-import 'package:wanderwell/data/wonder_categories.dart';
-import 'package:wanderwell/models/journey.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/bloc/journey_cubit.dart';
+import 'package:awe/data/wonder_categories.dart';
+import 'package:awe/models/journey.dart';
+import 'package:awe/theme.dart';
 
 class JourneyListScreen extends StatelessWidget {
   const JourneyListScreen({super.key});
@@ -18,7 +18,7 @@ class JourneyListScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(
             'Themed Journeys',
-            style: GoogleFonts.dmSerifDisplay(fontWeight: FontWeight.w600),
+            style: GoogleFonts.newsreader(fontWeight: FontWeight.w600),
           ),
           centerTitle: true,
         ),
@@ -38,12 +38,14 @@ class JourneyListScreen extends StatelessWidget {
               return Center(
                 child: Text(
                   'Could not load journeys',
-                  style: GoogleFonts.sourceSans3(color: AweColors.textSecondary),
+                  style:
+                      GoogleFonts.sourceSans3(color: AweColors.textSecondary),
                 ),
               );
             }
             return const Center(
-              child: CircularProgressIndicator(color: AweColors.accentTerracotta),
+              child:
+                  CircularProgressIndicator(color: AweColors.accentTerracotta),
             );
           },
         ),
@@ -78,7 +80,8 @@ class _JourneyCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: category.color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
@@ -101,7 +104,8 @@ class _JourneyCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: AweColors.surface,
                     borderRadius: BorderRadius.circular(12),
@@ -129,7 +133,7 @@ class _JourneyCard extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               journey.title,
-              style: GoogleFonts.dmSerifDisplay(
+              style: GoogleFonts.newsreader(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
                 color: AweColors.textPrimary,

@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
-import 'package:wanderwell/models/weather_data.dart';
-import 'package:wanderwell/core/network/dio_client.dart';
+import 'package:awe/models/weather_data.dart';
+import 'package:awe/core/network/dio_client.dart';
 
 class WeatherService {
   static final WeatherService _instance = WeatherService._internal();
@@ -22,7 +22,8 @@ class WeatherService {
   Future<WeatherData> fetchWeather({String? city}) async {
     // Backward-compat: if no coordinates are available, return a benign default
     // using Open-Meteo for a fixed location (0,0). Prefer using fetchWeatherAt.
-    debugPrint('[WeatherService] fetchWeather() called without coordinates; using fallback.');
+    debugPrint(
+        '[WeatherService] fetchWeather() called without coordinates; using fallback.');
     return fetchWeatherAt(0, 0, cityName: city ?? 'Unknown');
   }
 
@@ -86,7 +87,8 @@ class WeatherService {
       final now = DateTime.now();
       final hour = now.hour; // 0-23 in device local timezone
       final inferredIsDay = hour >= 6 && hour < 18;
-      debugPrint('[WeatherService] Using fallback weather. hour=$hour inferredIsDay=$inferredIsDay city=${cityName ?? 'Unknown'}');
+      debugPrint(
+          '[WeatherService] Using fallback weather. hour=$hour inferredIsDay=$inferredIsDay city=${cityName ?? 'Unknown'}');
 
       final fallback = WeatherData(
         city: cityName ?? 'Unknown',

@@ -67,6 +67,12 @@ class PremiumService {
     _initialized = true;
     debugPrint('[Premium] initialize() — uid: ${_uid ?? "none"}');
 
+    if (kIsWeb) {
+      // No in-app purchase / Play Store on web — just reflect Firestore status.
+      await _loadFromFirestore();
+      return;
+    }
+
     final available = await _iap.isAvailable();
     debugPrint('[Premium] Store available: $available');
     if (!available) {

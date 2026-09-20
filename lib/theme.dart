@@ -171,7 +171,7 @@ ThemeData get aweTheme => ThemeData(
     foregroundColor: AweColors.textPrimary,
     elevation: 0,
     scrolledUnderElevation: 0,
-    titleTextStyle: GoogleFonts.dmSerifDisplay(
+    titleTextStyle: GoogleFonts.newsreader(
       fontSize: FontSizes.titleLarge,
       fontWeight: FontWeight.w400,
       color: AweColors.textPrimary,
@@ -205,37 +205,37 @@ ThemeData get aweTheme => ThemeData(
     ),
   ),
   textTheme: TextTheme(
-    displayLarge: GoogleFonts.dmSerifDisplay(
+    displayLarge: GoogleFonts.newsreader(
       fontSize: FontSizes.displayLarge,
       fontWeight: FontWeight.w700,
       height: 1.15,
       color: AweColors.textPrimary,
     ),
-    displayMedium: GoogleFonts.dmSerifDisplay(
+    displayMedium: GoogleFonts.newsreader(
       fontSize: FontSizes.displayMedium,
       fontWeight: FontWeight.w700,
       height: 1.15,
       color: AweColors.textPrimary,
     ),
-    displaySmall: GoogleFonts.dmSerifDisplay(
+    displaySmall: GoogleFonts.newsreader(
       fontSize: FontSizes.displaySmall,
       fontWeight: FontWeight.w700,
       height: 1.2,
       color: AweColors.textPrimary,
     ),
-    headlineLarge: GoogleFonts.dmSerifDisplay(
+    headlineLarge: GoogleFonts.newsreader(
       fontSize: FontSizes.headlineLarge,
       fontWeight: FontWeight.w600,
       height: 1.2,
       color: AweColors.textPrimary,
     ),
-    headlineMedium: GoogleFonts.dmSerifDisplay(
+    headlineMedium: GoogleFonts.newsreader(
       fontSize: FontSizes.headlineMedium,
       fontWeight: FontWeight.w600,
       height: 1.25,
       color: AweColors.textPrimary,
     ),
-    headlineSmall: GoogleFonts.dmSerifDisplay(
+    headlineSmall: GoogleFonts.newsreader(
       fontSize: FontSizes.headlineSmall,
       fontWeight: FontWeight.w600,
       height: 1.25,

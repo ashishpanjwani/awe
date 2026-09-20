@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wanderwell/core/network/dio_client.dart';
-import 'package:wanderwell/models/quest_card.dart';
+import 'package:awe/core/network/dio_client.dart';
+import 'package:awe/models/quest_card.dart';
 
 class LocalBuzzItem {
   final String title;
@@ -62,7 +62,8 @@ class LocalContextService {
 
     final cached = await _readCache(cacheKey);
     if (cached != null) {
-      debugPrint('[LocalContext] Cache hit for "$city" (${cached.length} items)');
+      debugPrint(
+          '[LocalContext] Cache hit for "$city" (${cached.length} items)');
       return cached;
     }
 
@@ -71,9 +72,10 @@ class LocalContextService {
       _fetchSearx(city).catchError((_) => <LocalBuzzItem>[]),
     ]);
 
-    final merged = <LocalBuzzItem>[...results[0], ...results[1]].take(_maxTotalItems).toList();
-    debugPrint(
-        '[LocalContext] Fetched ${merged.length} items for "$city" '
+    final merged = <LocalBuzzItem>[...results[0], ...results[1]]
+        .take(_maxTotalItems)
+        .toList();
+    debugPrint('[LocalContext] Fetched ${merged.length} items for "$city" '
         '(${results[0].length} reddit, ${results[1].length} searx)');
 
     await _writeCache(cacheKey, merged);
@@ -88,13 +90,12 @@ class LocalContextService {
       final resp = await DioClient.instance.get<Map<String, dynamic>>(
         'https://www.reddit.com/r/$subreddit/hot.json',
         queryParameters: {'limit': 15, 'raw_json': 1},
-        options: Options(headers: {'User-Agent': 'wanderwell-app/1.0'}),
+        options: Options(headers: {'User-Agent': 'awe-app/1.0'}),
       );
 
       if (resp.statusCode != 200) return [];
 
-      final posts =
-          (resp.data?['data']?['children'] as List?) ?? [];
+      final posts = (resp.data?['data']?['children'] as List?) ?? [];
 
       final items = <LocalBuzzItem>[];
       for (final p in posts) {
@@ -106,7 +107,8 @@ class LocalContextService {
         final snippet = body.isNotEmpty
             ? body.substring(0, body.length.clamp(0, 150))
             : null;
-        items.add(LocalBuzzItem(title: title, snippet: snippet, source: 'reddit'));
+        items.add(
+            LocalBuzzItem(title: title, snippet: snippet, source: 'reddit'));
         if (items.length >= 5) break;
       }
       return items;
@@ -163,7 +165,8 @@ class LocalContextService {
           final snippet = desc.isNotEmpty
               ? desc.substring(0, desc.length.clamp(0, 150))
               : null;
-          items.add(LocalBuzzItem(title: title, snippet: snippet, source: 'web'));
+          items.add(
+              LocalBuzzItem(title: title, snippet: snippet, source: 'web'));
           if (items.length >= 3) break;
         }
         return items;
@@ -182,15 +185,20 @@ class LocalContextService {
 
     final cached = await _readQuestCache(cacheKey);
     if (cached != null) {
-      debugPrint('[LocalContext] Quest cache hit for "$city" (${cached.length} items)');
+      debugPrint(
+          '[LocalContext] Quest cache hit for "$city" (${cached.length} items)');
       return cached;
     }
 
     final results = await Future.wait([
-      _searxQuestSearch('"$city" must visit places', 'place').catchError((_) => <RawQuestItem>[]),
-      _searxQuestSearch('"$city" best food restaurants', 'food').catchError((_) => <RawQuestItem>[]),
-      _searxQuestSearch('site:instagram.com "$city" trending', 'trending').catchError((_) => <RawQuestItem>[]),
-      _searxQuestSearch('"$city" things to do this week', 'experience').catchError((_) => <RawQuestItem>[]),
+      _searxQuestSearch('"$city" must visit places', 'place')
+          .catchError((_) => <RawQuestItem>[]),
+      _searxQuestSearch('"$city" best food restaurants', 'food')
+          .catchError((_) => <RawQuestItem>[]),
+      _searxQuestSearch('site:instagram.com "$city" trending', 'trending')
+          .catchError((_) => <RawQuestItem>[]),
+      _searxQuestSearch('"$city" things to do this week', 'experience')
+          .catchError((_) => <RawQuestItem>[]),
       _fetchRedditQuests(city).catchError((_) => <RawQuestItem>[]),
     ]);
 
@@ -198,13 +206,15 @@ class LocalContextService {
     for (final list in results) {
       merged.addAll(list);
     }
-    debugPrint('[LocalContext] Fetched ${merged.length} quest items for "$city"');
+    debugPrint(
+        '[LocalContext] Fetched ${merged.length} quest items for "$city"');
 
     await _writeQuestCache(cacheKey, merged);
     return merged;
   }
 
-  Future<List<RawQuestItem>> _searxQuestSearch(String query, String categoryHint) async {
+  Future<List<RawQuestItem>> _searxQuestSearch(
+      String query, String categoryHint) async {
     for (final instance in _searxInstances) {
       try {
         final resp = await DioClient.instance.get<Map<String, dynamic>>(
@@ -221,8 +231,12 @@ class LocalContextService {
           if (title.isEmpty) continue;
           final desc = (r['content'] as String?)?.trim() ?? '';
           final url = (r['url'] as String?)?.trim();
-          final snippet = desc.isNotEmpty ? desc.substring(0, desc.length.clamp(0, 200)) : null;
-          final source = url != null && url.contains('instagram.com') ? 'instagram' : 'web';
+          final snippet = desc.isNotEmpty
+              ? desc.substring(0, desc.length.clamp(0, 200))
+              : null;
+          final source = url != null && url.contains('instagram.com')
+              ? 'instagram'
+              : 'web';
           items.add(RawQuestItem(
             title: title,
             snippet: snippet,
@@ -234,7 +248,8 @@ class LocalContextService {
         }
         return items;
       } on DioException catch (e) {
-        debugPrint('[LocalContext] SearXNG quest search $instance failed: ${e.message}');
+        debugPrint(
+            '[LocalContext] SearXNG quest search $instance failed: ${e.message}');
         continue;
       }
     }
@@ -247,7 +262,7 @@ class LocalContextService {
       final resp = await DioClient.instance.get<Map<String, dynamic>>(
         'https://www.reddit.com/r/$subreddit/hot.json',
         queryParameters: {'limit': 10, 'raw_json': 1},
-        options: Options(headers: {'User-Agent': 'wanderwell-app/1.0'}),
+        options: Options(headers: {'User-Agent': 'awe-app/1.0'}),
       );
 
       if (resp.statusCode != 200) return [];
@@ -259,9 +274,12 @@ class LocalContextService {
         final title = (d['title'] as String?)?.trim() ?? '';
         if (title.isEmpty) continue;
         final body = (d['selftext'] as String?)?.trim() ?? '';
-        final snippet = body.isNotEmpty ? body.substring(0, body.length.clamp(0, 200)) : null;
+        final snippet = body.isNotEmpty
+            ? body.substring(0, body.length.clamp(0, 200))
+            : null;
         final permalink = d['permalink'] as String?;
-        final url = permalink != null ? 'https://www.reddit.com$permalink' : null;
+        final url =
+            permalink != null ? 'https://www.reddit.com$permalink' : null;
         items.add(RawQuestItem(
           title: title,
           snippet: snippet,
@@ -312,13 +330,15 @@ class LocalContextService {
         key,
         jsonEncode({
           'ts': DateTime.now().millisecondsSinceEpoch,
-          'items': items.map((e) => {
-                'title': e.title,
-                'snippet': e.snippet,
-                'url': e.url,
-                'source': e.source,
-                'categoryHint': e.categoryHint,
-              }).toList(),
+          'items': items
+              .map((e) => {
+                    'title': e.title,
+                    'snippet': e.snippet,
+                    'url': e.url,
+                    'source': e.source,
+                    'categoryHint': e.categoryHint,
+                  })
+              .toList(),
         }),
       );
     } catch (e) {

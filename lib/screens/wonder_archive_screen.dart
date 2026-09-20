@@ -3,10 +3,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:wanderwell/data/wonder_categories.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/services/wonder_user_service.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/data/wonder_categories.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/services/wonder_user_service.dart';
+import 'package:awe/theme.dart';
 
 class WonderArchiveScreen extends StatefulWidget {
   const WonderArchiveScreen({super.key});
@@ -40,7 +40,8 @@ class _WonderArchiveScreenState extends State<WonderArchiveScreen> {
       final wonders = <Wonder>[];
       // Fetch in batches of 10 (Firestore whereIn limit)
       for (var i = 0; i < likedIds.length; i += 10) {
-        final batch = likedIds.sublist(i, i + 10 > likedIds.length ? likedIds.length : i + 10);
+        final batch = likedIds.sublist(
+            i, i + 10 > likedIds.length ? likedIds.length : i + 10);
         final snap = await _db
             .collection('daily_wonders')
             .where(FieldPath.documentId, whereIn: batch)
@@ -49,7 +50,8 @@ class _WonderArchiveScreenState extends State<WonderArchiveScreen> {
           final data = doc.data();
           data['id'] = doc.id;
           if (data['createdAt'] is Timestamp) {
-            data['createdAt'] = (data['createdAt'] as Timestamp).toDate().toIso8601String();
+            data['createdAt'] =
+                (data['createdAt'] as Timestamp).toDate().toIso8601String();
           }
           data.remove('updatedAt');
           if (data['status'] == 'ready') {
@@ -91,7 +93,8 @@ class _WonderArchiveScreenState extends State<WonderArchiveScreen> {
             elevation: 0,
             pinned: true,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AweColors.textPrimary),
+              icon: const Icon(Icons.arrow_back_ios_new,
+                  size: 20, color: AweColors.textPrimary),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
             centerTitle: true,
@@ -117,7 +120,7 @@ class _WonderArchiveScreenState extends State<WonderArchiveScreen> {
                     const SizedBox(height: 4),
                     Text(
                       'Wonders you loved',
-                      style: GoogleFonts.dmSerifDisplay(
+                      style: GoogleFonts.newsreader(
                         fontSize: 26,
                         color: AweColors.textPrimary,
                       ),
@@ -157,7 +160,9 @@ class _WonderArchiveScreenState extends State<WonderArchiveScreen> {
           // Content
           if (_isLoading)
             const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator(color: AweColors.accentTeal)),
+              child: Center(
+                  child:
+                      CircularProgressIndicator(color: AweColors.accentTeal)),
             )
           else if (_filteredWonders.isEmpty)
             SliverFillRemaining(
@@ -165,16 +170,24 @@ class _WonderArchiveScreenState extends State<WonderArchiveScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.favorite_border, size: 56, color: AweColors.textSecondary.withValues(alpha: 0.4)),
+                    Icon(Icons.favorite_border,
+                        size: 56,
+                        color: AweColors.textSecondary.withValues(alpha: 0.4)),
                     const SizedBox(height: 14),
                     Text(
-                      _wonders.isEmpty ? 'No liked wonders yet' : 'No matches in this category',
-                      style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: AweColors.textPrimary),
+                      _wonders.isEmpty
+                          ? 'No liked wonders yet'
+                          : 'No matches in this category',
+                      style: GoogleFonts.newsreader(
+                          fontSize: 20, color: AweColors.textPrimary),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      _wonders.isEmpty ? 'Like a daily wonder to save it here.' : 'Try another filter.',
-                      style: GoogleFonts.sourceSans3(fontSize: 15, color: AweColors.textSecondary),
+                      _wonders.isEmpty
+                          ? 'Like a daily wonder to save it here.'
+                          : 'Try another filter.',
+                      style: GoogleFonts.sourceSans3(
+                          fontSize: 15, color: AweColors.textSecondary),
                     ),
                   ],
                 ),
@@ -261,7 +274,8 @@ class _LikedWonderCard extends StatelessWidget {
     final category = WonderCategory.fromString(wonder.category);
     final hasImage = wonder.imageUrl.isNotEmpty;
     final date = DateTime.tryParse(wonder.id);
-    final dateStr = date != null ? DateFormat('d MMM yyyy').format(date) : wonder.id;
+    final dateStr =
+        date != null ? DateFormat('d MMM yyyy').format(date) : wonder.id;
 
     return GestureDetector(
       onTap: onTap,
@@ -295,14 +309,18 @@ class _LikedWonderCard extends StatelessWidget {
                           imageUrl: wonder.imageUrl,
                           fit: BoxFit.cover,
                           memCacheWidth: 220,
-                          placeholder: (context, url) => Container(color: category.color.withValues(alpha: 0.2)),
+                          placeholder: (context, url) => Container(
+                              color: category.color.withValues(alpha: 0.2)),
                         )
                       : Container(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [category.color.withValues(alpha: 0.3), category.color],
+                              colors: [
+                                category.color.withValues(alpha: 0.3),
+                                category.color
+                              ],
                             ),
                           ),
                         ),
@@ -317,7 +335,8 @@ class _LikedWonderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '◆ ${category.label.toUpperCase()} · $dateStr'.toUpperCase(),
+                      '◆ ${category.label.toUpperCase()} · $dateStr'
+                          .toUpperCase(),
                       style: GoogleFonts.ibmPlexMono(
                         fontSize: 9,
                         letterSpacing: 0.6,
@@ -329,7 +348,7 @@ class _LikedWonderCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       wonder.title,
-                      style: GoogleFonts.dmSerifDisplay(
+                      style: GoogleFonts.newsreader(
                         fontSize: 16,
                         height: 1.15,
                         color: AweColors.textPrimary,

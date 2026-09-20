@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:math' as math;
-import 'package:wanderwell/models/destination.dart';
-import 'package:wanderwell/services/destination_ai_service.dart';
+import 'package:awe/models/destination.dart';
+import 'package:awe/services/destination_ai_service.dart';
 
 class DestinationService {
   static final DestinationService _instance = DestinationService._internal();
@@ -93,7 +93,8 @@ class DestinationService {
   /// Prefix search by destination name or country.
   /// Returns up to [limit] items that start with the provided [query]
   /// (case-insensitive). Falls back to cache when offline.
-  Future<List<Destination>> searchDestinations(String query, {int limit = 8}) async {
+  Future<List<Destination>> searchDestinations(String query,
+      {int limit = 8}) async {
     if (query.trim().isEmpty) return [];
     final q = query.trim();
     final start = q;
@@ -180,7 +181,8 @@ class DestinationService {
         id: 'santorini',
         name: 'Santorini',
         country: 'Greece',
-        imageUrl: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=800&q=80',
+        imageUrl:
+            'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=800&q=80',
         rating: 4.8,
         description: 'Beautiful island with white buildings and blue domes',
         idealDays: 4,
@@ -191,7 +193,8 @@ class DestinationService {
         id: 'bali',
         name: 'Bali',
         country: 'Indonesia',
-        imageUrl: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800&q=80',
+        imageUrl:
+            'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800&q=80',
         rating: 4.7,
         description: 'Tropical paradise with temples and beaches',
         idealDays: 5,
@@ -202,7 +205,8 @@ class DestinationService {
         id: 'kyoto',
         name: 'Kyoto',
         country: 'Japan',
-        imageUrl: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800&q=80',
+        imageUrl:
+            'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800&q=80',
         rating: 4.9,
         description: 'Ancient temples and traditional culture',
         idealDays: 3,
@@ -213,7 +217,8 @@ class DestinationService {
         id: 'machu-picchu',
         name: 'Machu Picchu',
         country: 'Peru',
-        imageUrl: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?w=800&q=80',
+        imageUrl:
+            'https://images.unsplash.com/photo-1526392060635-9d6019884377?w=800&q=80',
         rating: 4.8,
         description: 'Ancient Incan ruins in the mountains',
         idealDays: 3,
@@ -224,7 +229,8 @@ class DestinationService {
         id: 'iceland',
         name: 'Iceland',
         country: 'Iceland',
-        imageUrl: 'https://images.unsplash.com/photo-1501854140801-50d01698950b?w=800&q=80',
+        imageUrl:
+            'https://images.unsplash.com/photo-1501854140801-50d01698950b?w=800&q=80',
         rating: 4.6,
         description: 'Land of fire and ice with stunning landscapes',
         idealDays: 6,
@@ -235,7 +241,8 @@ class DestinationService {
         id: 'swiss-alps',
         name: 'Swiss Alps',
         country: 'Switzerland',
-        imageUrl: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=800&q=80',
+        imageUrl:
+            'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=800&q=80',
         rating: 4.8,
         description: 'Majestic mountains and pristine lakes',
         idealDays: 4,
@@ -254,7 +261,10 @@ class DestinationService {
 
   Future<void> addDestination(Destination destination) async {
     try {
-      await _firestore.collection('destinations').doc(destination.id).set(destination.toJson());
+      await _firestore
+          .collection('destinations')
+          .doc(destination.id)
+          .set(destination.toJson());
     } catch (e) {
       print('Error adding destination: $e');
     }
@@ -273,7 +283,8 @@ class DestinationService {
   Future<String?> enrichDescriptionWithAI(Destination destination) async {
     try {
       final ai = DestinationAIService();
-      debugPrint('[DestinationService] Enriching description for ${destination.name} (${destination.country})');
+      debugPrint(
+          '[DestinationService] Enriching description for ${destination.name} (${destination.country})');
       final generated = await ai.generateRichDescription(
         name: destination.name,
         country: destination.country,
@@ -282,16 +293,19 @@ class DestinationService {
 
       final current = destination.description.trim();
       // Only persist if it's meaningfully longer (or current is empty)
-      final shouldPersist = current.isEmpty || generated.length >= (current.length + 60);
+      final shouldPersist =
+          current.isEmpty || generated.length >= (current.length + 60);
 
       if (shouldPersist) {
-        debugPrint('[DestinationService] Persisting enriched description for ${destination.id}; newLen=${generated.length}, oldLen=${current.length}');
+        debugPrint(
+            '[DestinationService] Persisting enriched description for ${destination.id}; newLen=${generated.length}, oldLen=${current.length}');
         await _firestore.collection('destinations').doc(destination.id).set({
           'description': generated,
           'updatedAt': Timestamp.fromDate(DateTime.now()),
         }, SetOptions(merge: true));
       } else {
-        debugPrint('[DestinationService] Skipped persist; improvement not significant (new=${generated.length}, old=${current.length})');
+        debugPrint(
+            '[DestinationService] Skipped persist; improvement not significant (new=${generated.length}, old=${current.length})');
       }
       return generated;
     } catch (e, st) {
@@ -308,7 +322,8 @@ class DestinationService {
     final ai = DestinationAIService();
     final buffer = StringBuffer();
     try {
-      debugPrint('[DestinationService] Streaming enrichment for ${destination.name} (${destination.country})');
+      debugPrint(
+          '[DestinationService] Streaming enrichment for ${destination.name} (${destination.country})');
       await for (final chunk in ai.generateRichDescriptionStream(
         name: destination.name,
         country: destination.country,
@@ -326,9 +341,11 @@ class DestinationService {
       try {
         final generated = buffer.toString().trim();
         final current = destination.description.trim();
-        final shouldPersist = generated.isNotEmpty && (current.isEmpty || generated.length >= (current.length + 60));
+        final shouldPersist = generated.isNotEmpty &&
+            (current.isEmpty || generated.length >= (current.length + 60));
         if (shouldPersist) {
-          debugPrint('[DestinationService] Persisting streamed description for ${destination.id}; newLen=${generated.length}, oldLen=${current.length}');
+          debugPrint(
+              '[DestinationService] Persisting streamed description for ${destination.id}; newLen=${generated.length}, oldLen=${current.length}');
           await _firestore.collection('destinations').doc(destination.id).set({
             'description': generated,
             'updatedAt': Timestamp.fromDate(DateTime.now()),

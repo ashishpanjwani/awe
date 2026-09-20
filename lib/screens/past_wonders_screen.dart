@@ -2,9 +2,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/data/wonder_categories.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/data/wonder_categories.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/services/wonder_user_service.dart';
+import 'package:awe/theme.dart';
 
 class PastWondersScreen extends StatefulWidget {
   const PastWondersScreen({super.key});
@@ -14,15 +15,37 @@ class PastWondersScreen extends StatefulWidget {
 }
 
 class _PastWondersScreenState extends State<PastWondersScreen> {
+  static const _pageSize = 20;
+  // A category-filtered page can come back mostly (or entirely) filtered
+  // out — this caps how many raw pages one _loadMore() call will fetch
+  // while hunting for more matches, so a rare category can't spin through
+  // the whole archive in one tap.
+  static const _maxFetchAttemptsPerLoad = 6;
+  static const _autoLoadThreshold = 8;
+
   final _db = FirebaseFirestore.instance;
-  List<Wonder> _wonders = [];
+  final _scrollController = ScrollController();
+
+  final List<Wonder> _wonders = [];
+  DocumentSnapshot<Map<String, dynamic>>? _cursor;
+  bool _hasMore = true;
   bool _isLoading = true;
-  String _filter = 'All';
+  bool _isLoadingMore = false;
+  bool _sortDescending = true;
+  WonderCategory? _categoryFilter;
+  Set<String> _keptIds = {};
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _scrollController.addListener(_onScroll);
+    _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   String _localDayKey() {
@@ -32,62 +55,137 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
     return '${now.year}-$mm-$dd';
   }
 
-  Future<void> _loadData() async {
+  Future<void> _bootstrap() async {
+    await _loadPage(reset: true);
+    final userState = await WonderUserService().getState();
+    if (mounted) setState(() => _keptIds = userState.savedWonderIds.toSet());
+  }
+
+  Future<void> _loadPage({bool reset = false, int minCount = 0}) async {
+    if (reset) {
+      setState(() {
+        _isLoading = true;
+        _wonders.clear();
+        _cursor = null;
+        _hasMore = true;
+      });
+    }
+    await _fetchNextRaw();
+    // A sort-direction flip resets pagination to page one — without this,
+    // switching from a scrolled-down "Newest first" list to "Oldest first"
+    // would visibly shrink back down to a single page, which reads as a
+    // bug even though it's just pagination restarting. Refetch enough
+    // pages to match however much was loaded before the toggle.
+    while (_hasMore && _wonders.length < minCount) {
+      await _fetchNextRaw();
+    }
+    if (mounted) setState(() => _isLoading = false);
+    _maybeAutoLoadMore();
+  }
+
+  /// Fetches one raw page in current sort order, date-bounded to "today or
+  /// earlier" on this device. Unfiltered by category — that's applied
+  /// client-side over whatever has been fetched so far (see
+  /// [_filteredWonders]), which keeps every query shaped like the
+  /// single-field index this collection already has, with no new composite
+  /// index to deploy just for a filter chip.
+  Future<int> _fetchNextRaw() async {
+    if (!_hasMore) return 0;
     try {
-      final todayKey = _localDayKey();
-      final snap = await _db
+      Query<Map<String, dynamic>> query = _db
           .collection('daily_wonders')
           .where('status', isEqualTo: 'ready')
-          .orderBy(FieldPath.documentId, descending: true)
-          .startAt([todayKey])
-          .limit(100)
-          .get();
+          .where(FieldPath.documentId, isLessThanOrEqualTo: _localDayKey())
+          .orderBy(FieldPath.documentId, descending: _sortDescending)
+          .limit(_pageSize);
+      if (_cursor != null) {
+        query = query.startAfterDocument(_cursor!);
+      }
 
-      final wonders = snap.docs.map((doc) {
+      final snap = await query.get();
+      final newWonders = snap.docs.map((doc) {
         final data = doc.data();
         data['id'] = doc.id;
         if (data['createdAt'] is Timestamp) {
-          data['createdAt'] = (data['createdAt'] as Timestamp).toDate().toIso8601String();
+          data['createdAt'] =
+              (data['createdAt'] as Timestamp).toDate().toIso8601String();
         }
         data.remove('updatedAt');
         return Wonder.fromJson(data);
       }).toList();
 
+      if (snap.docs.isNotEmpty) _cursor = snap.docs.last;
+      _hasMore = snap.docs.length == _pageSize;
       if (mounted) {
-        setState(() {
-          _wonders = wonders;
-          _isLoading = false;
-        });
+        setState(() => _wonders.addAll(newWonders));
+      } else {
+        _wonders.addAll(newWonders);
       }
+      return newWonders.length;
     } catch (e) {
-      debugPrint('[PastWonders] Load error: $e');
-      if (mounted) setState(() => _isLoading = false);
+      debugPrint('[PastWonders] page error: $e');
+      _hasMore = false;
+      return 0;
     }
   }
 
-  List<Wonder> get _filteredWonders {
-    if (_filter == 'All') return _wonders;
-    return _wonders.where((w) => w.category == _filter.toLowerCase()).toList();
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMore) return;
+    setState(() => _isLoadingMore = true);
+
+    final isFiltering = _categoryFilter != null;
+    var attempts = 0;
+    while (_hasMore && attempts < _maxFetchAttemptsPerLoad) {
+      final before = _filteredWonders.length;
+      await _fetchNextRaw();
+      attempts++;
+      if (!isFiltering || _filteredWonders.length > before) break;
+    }
+
+    if (mounted) setState(() => _isLoadingMore = false);
   }
 
-  String _sinceLabel() {
-    if (_wonders.isEmpty) return '';
-    final oldest = _wonders.last;
-    final date = DateTime.tryParse(oldest.id);
-    if (date == null) return '';
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${_wonders.length} days · since ${months[date.month - 1]} ${date.year}';
+  void _maybeAutoLoadMore() {
+    if (_hasMore && !_isLoadingMore && _filteredWonders.length < _autoLoadThreshold) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadMore());
+    }
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels > position.maxScrollExtent - 400) {
+      _loadMore();
+    }
+  }
+
+  void _toggleSort() {
+    final previousCount = _wonders.length;
+    setState(() => _sortDescending = !_sortDescending);
+    _loadPage(reset: true, minCount: previousCount);
+  }
+
+  void _setCategoryFilter(WonderCategory? category) {
+    setState(() => _categoryFilter = category);
+    _maybeAutoLoadMore();
+  }
+
+  List<Wonder> get _filteredWonders {
+    final category = _categoryFilter;
+    if (category == null) return _wonders;
+    return _wonders.where((w) => w.category == category.name).toList();
   }
 
   @override
   Widget build(BuildContext context) {
+    final filtered = _filteredWonders;
     return Scaffold(
       backgroundColor: AweColors.background,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AweColors.accentTeal))
           : CustomScrollView(
+              controller: _scrollController,
               slivers: [
-                // App bar — same pattern as Liked Wonders
                 SliverAppBar(
                   backgroundColor: AweColors.background,
                   surfaceTintColor: Colors.transparent,
@@ -98,7 +196,7 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   centerTitle: true,
-                  expandedHeight: 160,
+                  expandedHeight: 130,
                   flexibleSpace: FlexibleSpaceBar(
                     collapseMode: CollapseMode.pin,
                     background: Container(
@@ -110,7 +208,7 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'WONDER TRAIL',
+                            'THE ARCHIVE',
                             style: GoogleFonts.ibmPlexMono(
                               fontSize: 10.5,
                               letterSpacing: 1.8,
@@ -120,18 +218,11 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                           const SizedBox(height: 4),
                           Text(
                             'Every day, a story',
-                            style: GoogleFonts.dmSerifDisplay(
+                            style: GoogleFonts.newsreader(
                               fontSize: 26,
                               color: AweColors.textPrimary,
                             ),
                           ),
-                          if (_wonders.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              _sinceLabel(),
-                              style: GoogleFonts.sourceSans3(fontSize: 13, color: AweColors.textSecondary),
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -146,49 +237,109 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       children: [
-                        _FilterChip(label: 'All', isSelected: _filter == 'All', onTap: () => setState(() => _filter = 'All')),
+                        _FilterChip(
+                          label: 'All',
+                          isSelected: _categoryFilter == null,
+                          onTap: () => _setCategoryFilter(null),
+                        ),
                         ...WonderCategory.values.map((cat) => _FilterChip(
                               label: cat.label,
-                              isSelected: _filter == cat.label,
+                              isSelected: _categoryFilter == cat,
                               dotColor: cat.color,
-                              onTap: () => setState(() => _filter = cat.label),
+                              onTap: () => _setCategoryFilter(cat),
                             )),
                       ],
                     ),
                   ),
                 ),
 
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        InkWell(
+                          onTap: _toggleSort,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.swap_vert_rounded, size: 16, color: AweColors.textSecondary),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _sortDescending ? 'Newest first' : 'Oldest first',
+                                  style: GoogleFonts.sourceSans3(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AweColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
 
-                // Content
-                if (_filteredWonders.isEmpty)
+                if (filtered.isEmpty)
                   SliverFillRemaining(child: _buildEmptyState())
                 else
                   SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, i) {
+                        final wonder = filtered[i];
                         return Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: _TimelineItem(
-                            wonder: _filteredWonders[i],
-                            isFirst: i == 0,
-                            isLast: i == _filteredWonders.length - 1,
+                          child: Column(
+                            children: [
+                              _WonderRow(
+                                wonder: wonder,
+                                isKept: _keptIds.contains(wonder.id),
+                                onTap: () => Navigator.of(context)
+                                    .pushNamed('/wonder/daily/${wonder.id}'),
+                              ),
+                              if (i != filtered.length - 1)
+                                const Divider(height: 1, color: Color(0xFFECE3D4)),
+                            ],
                           ),
                         );
                       },
-                      childCount: _filteredWonders.length,
+                      childCount: filtered.length,
                     ),
                   ),
 
-                const SliverToBoxAdapter(child: SizedBox(height: 30)),
+                if (filtered.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Center(
+                        child: _isLoadingMore
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: AweColors.accentTeal),
+                              )
+                            : !_hasMore
+                                ? Text(
+                                    "That's the whole archive",
+                                    style: GoogleFonts.sourceSans3(fontSize: 12.5, color: AweColors.textSecondary),
+                                  )
+                                : const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
               ],
             ),
     );
   }
 
-
   Widget _buildEmptyState() {
-    final isFiltered = _filter != 'All' && _wonders.isNotEmpty;
+    final isFiltered = _categoryFilter != null;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 44),
@@ -208,15 +359,15 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
             const SizedBox(height: 24),
             Text(
               isFiltered
-                  ? 'No ${_filter.toLowerCase()} wonders—yet'
+                  ? 'No wonders match—yet'
                   : 'Your trail starts\ntomorrow morning',
               textAlign: TextAlign.center,
-              style: GoogleFonts.dmSerifDisplay(fontSize: 25, height: 1.1, color: AweColors.textPrimary),
+              style: GoogleFonts.newsreader(fontSize: 25, height: 1.1, color: AweColors.textPrimary),
             ),
             const SizedBox(height: 12),
             Text(
               isFiltered
-                  ? 'Keep opening Awe each day — one will find you.'
+                  ? 'Try a different category.'
                   : 'Open Awe each day to collect a wonder. They\'ll gather here — a trail of everywhere your curiosity has been.',
               textAlign: TextAlign.center,
               style: GoogleFonts.sourceSans3(fontSize: 14.5, height: 1.6, color: AweColors.textSecondary),
@@ -234,7 +385,7 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                     Column(
                       children: [
                         Text('DAY', style: GoogleFonts.ibmPlexMono(fontSize: 9, letterSpacing: 1.0, color: AweColors.accentTerracotta)),
-                        Text('001', style: GoogleFonts.dmSerifDisplay(fontSize: 26, height: 1, color: AweColors.textPrimary)),
+                        Text('001', style: GoogleFonts.newsreader(fontSize: 26, height: 1, color: AweColors.textPrimary)),
                       ],
                     ),
                     const SizedBox(width: 14),
@@ -242,7 +393,7 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("Tomorrow's wonder", style: GoogleFonts.dmSerifDisplay(fontSize: 16, color: const Color(0xFFBDB19C))),
+                          Text("Tomorrow's wonder", style: GoogleFonts.newsreader(fontSize: 16, color: const Color(0xFFBDB19C))),
                           const SizedBox(height: 3),
                           Text('ARRIVES AT SUNRISE', style: GoogleFonts.ibmPlexMono(fontSize: 9.5, letterSpacing: 0.6, color: const Color(0xFFC2B69E))),
                         ],
@@ -259,11 +410,12 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
   }
 }
 
-class _TimelineItem extends StatelessWidget {
+class _WonderRow extends StatelessWidget {
   final Wonder wonder;
-  final bool isFirst;
-  final bool isLast;
-  const _TimelineItem({required this.wonder, this.isFirst = false, this.isLast = false});
+  final bool isKept;
+  final VoidCallback onTap;
+
+  const _WonderRow({required this.wonder, required this.isKept, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -271,153 +423,97 @@ class _TimelineItem extends StatelessWidget {
     final date = DateTime.tryParse(wonder.id);
     const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     final mon = date != null ? months[date.month - 1] : '';
-    final day = date != null ? '${date.day}' : '';
+    final day = date != null ? date.day.toString().padLeft(2, '0') : '';
     final year = date != null ? '${date.year}' : '';
-    final hasImage = wonder.imageUrl.isNotEmpty;
+    final location = [wonder.place.name, wonder.place.country]
+        .where((s) => s.isNotEmpty)
+        .join(', ');
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Timeline column: line + dot + date
-          SizedBox(
-            width: 70,
-            child: Column(
-              children: [
-                // Line above dot
-                Container(
-                  width: 2,
-                  height: 16,
-                  color: isFirst ? Colors.transparent : const Color(0xFFE3D9C7),
-                ),
-                // Dot
-                Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: category.color,
-                    border: Border.all(color: AweColors.background, width: 3),
-                    boxShadow: [BoxShadow(color: category.color.withValues(alpha: 0.33), blurRadius: 0, spreadRadius: 2)],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // Date
-                Text(mon, style: GoogleFonts.ibmPlexMono(fontSize: 9.5, letterSpacing: 1.2, color: category.color)),
-                Text(day, style: GoogleFonts.dmSerifDisplay(fontSize: 27, height: 1, color: AweColors.textPrimary)),
-                const SizedBox(height: 1),
-                Text(year, style: GoogleFonts.ibmPlexMono(fontSize: 8.5, letterSpacing: 0.6, color: const Color(0xFFB0A48C))),
-                const SizedBox(height: 8),
-                // Line below date (extends to fill remaining space)
-                Expanded(
-                  child: Container(
-                    width: 2,
-                    color: isLast ? Colors.transparent : const Color(0xFFE3D9C7),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          // Card
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: GestureDetector(
-                onTap: () => Navigator.of(context).pushNamed('/wonder/daily/${wonder.id}'),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: const Color(0xFFECE3D4)),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF3C2D14).withValues(alpha: 0.1),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                        spreadRadius: -13,
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Thumbnail
-                      SizedBox(
-                        height: 120,
-                        width: double.infinity,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (hasImage)
-                              CachedNetworkImage(
-                                imageUrl: wonder.imageUrl,
-                                fit: BoxFit.cover,
-                                memCacheWidth: 500,
-                                placeholder: (context, url) => _categoryGradient(category),
-                              )
-                            else
-                              _categoryGradient(category),
-                            // Category badge
-                            Positioned(
-                              left: 10,
-                              top: 10,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.92),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text('◆ ', style: TextStyle(fontSize: 8, color: category.color)),
-                                    Text(
-                                      category.label.toUpperCase(),
-                                      style: GoogleFonts.ibmPlexMono(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.4,
-                                        color: category.color,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Content
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              wonder.title,
-                              style: GoogleFonts.dmSerifDisplay(fontSize: 17, height: 1.12, color: AweColors.textPrimary),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '${wonder.place.name} · ${wonder.place.country}',
-                              style: GoogleFonts.ibmPlexMono(fontSize: 9.5, letterSpacing: 0.6, color: AweColors.textSecondary),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 40,
+              child: Column(
+                children: [
+                  Text(mon, style: GoogleFonts.ibmPlexMono(fontSize: 9.5, letterSpacing: 1.0, fontWeight: FontWeight.w600, color: category.labelColor)),
+                  const SizedBox(height: 2),
+                  Text(day, style: GoogleFonts.newsreader(fontSize: 22, height: 1, fontWeight: FontWeight.w600, color: AweColors.textPrimary)),
+                  const SizedBox(height: 2),
+                  Text(year, style: GoogleFonts.ibmPlexMono(fontSize: 8, letterSpacing: 0.4, color: AweColors.textSecondary)),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: wonder.imageUrl.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: wonder.imageUrl,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 200,
+                        placeholder: (context, url) => _categoryGradient(category),
+                        errorWidget: (context, url, error) => _categoryGradient(category),
+                      )
+                    : _categoryGradient(category),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: category.color),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        category.label.toUpperCase(),
+                        style: GoogleFonts.ibmPlexMono(
+                          fontSize: 9.5,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w600,
+                          color: category.labelColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    wonder.title,
+                    style: GoogleFonts.newsreader(fontSize: 16.5, fontWeight: FontWeight.w600, height: 1.2, color: AweColors.textPrimary),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (location.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      location.toUpperCase(),
+                      style: GoogleFonts.ibmPlexMono(fontSize: 9.5, letterSpacing: 0.5, color: AweColors.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (isKept) ...[
+              const SizedBox(width: 8),
+              const Icon(Icons.bookmark, size: 18, color: AweColors.accentGold),
+            ],
+          ],
+        ),
       ),
     );
   }

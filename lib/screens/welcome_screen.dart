@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/services/auth_service.dart';
-import 'package:wanderwell/theme.dart';
-import 'package:wanderwell/widgets/cta_button.dart';
-import 'package:wanderwell/utils/browser_info.dart';
+import 'package:awe/services/auth_service.dart';
+import 'package:awe/theme.dart';
+import 'package:awe/widgets/cta_button.dart';
+import 'package:awe/utils/browser_info.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -28,7 +28,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     try {
       if (isInAppBrowser()) {
         try {
-          debugPrint('[Welcome] In-app browser detected. UA: ${userAgentString()}');
+          debugPrint(
+              '[Welcome] In-app browser detected. UA: ${userAgentString()}');
         } catch (_) {}
       }
     } catch (_) {}
@@ -152,7 +153,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         const SizedBox(height: 10),
                         Text(
                           'Awe',
-                          style: GoogleFonts.dmSerifDisplay(
+                          style: GoogleFonts.newsreader(
                             fontSize: 66,
                             height: 1,
                             color: AweColors.textPrimary,
@@ -177,7 +178,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         const SizedBox(height: 9),
                         Text(
                           'surprise you.',
-                          style: GoogleFonts.dmSerifDisplay(
+                          style: GoogleFonts.newsreader(
                             fontSize: 30,
                             fontStyle: FontStyle.italic,
                             height: 1.1,
@@ -191,9 +192,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                               : 'Continue with Google',
                           onPressed: _handleGoogleSignIn,
                           loading: _isLoading,
-                          leading: _isLoading
-                              ? null
-                              : const _GoogleLogoOrIcon(),
+                          leading:
+                              _isLoading ? null : const _GoogleLogoOrIcon(),
                         ),
                         const SizedBox(height: 28),
                       ],
@@ -232,8 +232,8 @@ class _GoogleLogoOrIcon extends StatelessWidget {
       height: 22,
       child: Image.asset(
         'assets/icons/google_logo.png',
-        errorBuilder: (context, error, stackTrace) =>
-            Icon(Icons.login, color: Theme.of(context).colorScheme.onSecondary, size: 22),
+        errorBuilder: (context, error, stackTrace) => Icon(Icons.login,
+            color: Theme.of(context).colorScheme.onSecondary, size: 22),
         fit: BoxFit.contain,
       ),
     );

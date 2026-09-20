@@ -1,8 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/models/wonder_user_state.dart';
+import 'package:awe/models/kept_wonder_details.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/models/wonder_user_state.dart';
 
 class WonderLikeCount {
   final int count;
@@ -22,7 +23,11 @@ class WonderUserService {
   DocumentReference? get _stateDoc {
     final uid = _uid;
     if (uid == null) return null;
-    return _db.collection('users').doc(uid).collection('wonder_state').doc('stats');
+    return _db
+        .collection('users')
+        .doc(uid)
+        .collection('wonder_state')
+        .doc('stats');
   }
 
   Future<WonderUserState> getState() async {
@@ -39,10 +44,10 @@ class WonderUserService {
         // One-time migration: if engagedWonderIds key was absent in Firestore,
         // fromJson already fell back to savedWonderIds in memory. Persist that
         // so future reads don't depend on the fallback.
-        if (!data.containsKey('engagedWonderIds') && _cached!.engagedWonderIds.isNotEmpty) {
-          doc
-              .set({'engagedWonderIds': _cached!.engagedWonderIds.toList()}, SetOptions(merge: true))
-              .catchError((_) {});
+        if (!data.containsKey('engagedWonderIds') &&
+            _cached!.engagedWonderIds.isNotEmpty) {
+          doc.set({'engagedWonderIds': _cached!.engagedWonderIds.toList()},
+              SetOptions(merge: true)).catchError((_) {});
         }
 
         return _cached!;
@@ -64,7 +69,8 @@ class WonderUserService {
     if (state.viewedDates.contains(today)) return;
 
     final newViewed = [...state.viewedDates, today];
-    final streak = _computeStreak(state.lastViewedDate, today, state.currentStreak);
+    final streak =
+        _computeStreak(state.lastViewedDate, today, state.currentStreak);
     final longest = streak > state.longestStreak ? streak : state.longestStreak;
 
     state = state.copyWith(
@@ -101,7 +107,8 @@ class WonderUserService {
       state = state.copyWith(engagedWonderIds: newEngaged);
       _cached = state;
       try {
-        await doc.set({'engagedWonderIds': newEngaged.toList()}, SetOptions(merge: true));
+        await doc.set(
+            {'engagedWonderIds': newEngaged.toList()}, SetOptions(merge: true));
       } catch (e) {
         debugPrint('[WonderUserService] markEngaged error: $e');
       }
@@ -168,6 +175,101 @@ class WonderUserService {
       debugPrint('[WonderUserService] Global like count update error: $e');
     }
   }
+
+  /// Ensures [wonder] is kept and records/updates the visitor's feeling and
+  /// note for it. Unlike [toggleSave] this never removes — safe to call
+  /// again when the "Keep this one" sheet reopens to edit an existing keep,
+  /// without accidentally flipping it back out.
+  Future<void> keepWonder(Wonder wonder, {String? feeling, String? note}) async {
+    final doc = _stateDoc;
+    if (doc == null) return;
+
+    var state = await getState();
+    final wasKept = state.isWonderSaved(wonder.id);
+
+    final saved = List<String>.from(state.savedWonderIds);
+    if (!wasKept) saved.add(wonder.id);
+
+    final trimmedNote =
+        (note == null || note.trim().isEmpty) ? null : note.trim();
+    final details = KeptWonderDetails(
+      feeling: feeling,
+      note: trimmedNote,
+      // Preserve the original keep time across edits.
+      keptAt: state.keepDetailsFor(wonder.id)?.keptAt ?? DateTime.now(),
+    );
+    final keptWonderDetails =
+        Map<String, KeptWonderDetails>.from(state.keptWonderDetails)
+          ..[wonder.id] = details;
+
+    state = state.copyWith(savedWonderIds: saved, keptWonderDetails: keptWonderDetails);
+    _cached = state;
+
+    try {
+      // Dotted field path so this only ever merges the one wonder's entry,
+      // never overwriting anyone else's within the same nested map.
+      await doc.set({
+        'savedWonderIds': saved,
+        'keptWonderDetails.${wonder.id}': details.toJson(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('[WonderUserService] keepWonder error: $e');
+    }
+
+    // Only the first keep moves Atlas stats or the global like count —
+    // resaving from the edit sheet is a revision, not a new like.
+    if (!wasKept) {
+      await markEngaged(wonder);
+      try {
+        await _db.collection('daily_wonders').doc(wonder.id).update({
+          'likeCount': FieldValue.increment(1),
+        });
+      } catch (e) {
+        debugPrint('[WonderUserService] Global like count update error: $e');
+      }
+    }
+  }
+
+  /// Removes a kept wonder entirely — the "Remove from Keep" option inside
+  /// the edit sheet. No-ops if it wasn't kept.
+  Future<void> unkeepWonder(String wonderId) async {
+    final doc = _stateDoc;
+    if (doc == null) return;
+
+    var state = await getState();
+    if (!state.isWonderSaved(wonderId)) return;
+
+    final saved = List<String>.from(state.savedWonderIds)..remove(wonderId);
+    final keptWonderDetails =
+        Map<String, KeptWonderDetails>.from(state.keptWonderDetails)
+          ..remove(wonderId);
+
+    state = state.copyWith(savedWonderIds: saved, keptWonderDetails: keptWonderDetails);
+    _cached = state;
+
+    try {
+      await doc.set({
+        'savedWonderIds': saved,
+        'keptWonderDetails.$wonderId': FieldValue.delete(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('[WonderUserService] unkeepWonder error: $e');
+    }
+
+    try {
+      await _db.collection('daily_wonders').doc(wonderId).update({
+        'likeCount': FieldValue.increment(-1),
+      });
+    } catch (e) {
+      debugPrint('[WonderUserService] Global like count update error: $e');
+    }
+  }
+
+  /// The visitor's saved feeling/note for a wonder, if any. Reads the
+  /// in-memory cache only — call [getState] first, same caveat as
+  /// [isWonderSaved].
+  KeptWonderDetails? getKeptDetails(String wonderId) =>
+      _cached?.keptWonderDetails[wonderId];
 
   Future<int> getLikeCount(String wonderId) async {
     try {

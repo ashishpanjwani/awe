@@ -4,12 +4,12 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/bloc/collections_cubit.dart';
-import 'package:wanderwell/data/wonder_categories.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/models/wonder_collection.dart';
-import 'package:wanderwell/services/premium_service.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/bloc/collections_cubit.dart';
+import 'package:awe/data/wonder_categories.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/models/wonder_collection.dart';
+import 'package:awe/services/premium_service.dart';
+import 'package:awe/theme.dart';
 
 class CollectionDetailScreen extends StatelessWidget {
   final String collectionId;
@@ -102,7 +102,8 @@ class _DetailContentState extends State<_DetailContent> {
                   : null,
               image: collection.coverImageUrl.isNotEmpty
                   ? DecorationImage(
-                      image: CachedNetworkImageProvider(collection.coverImageUrl),
+                      image:
+                          CachedNetworkImageProvider(collection.coverImageUrl),
                       fit: BoxFit.cover,
                     )
                   : null,
@@ -123,7 +124,8 @@ class _DetailContentState extends State<_DetailContent> {
                     Padding(
                       padding: const EdgeInsets.only(left: 4, top: 4),
                       child: IconButton(
-                        icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: Colors.white),
+                        icon: const Icon(Icons.arrow_back_ios_new,
+                            size: 20, color: Colors.white),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ),
@@ -135,11 +137,14 @@ class _DetailContentState extends State<_DetailContent> {
                           Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                                  border: Border.all(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.3)),
                                 ),
                                 child: Text(
                                   '${wonders.length} wonders',
@@ -154,9 +159,11 @@ class _DetailContentState extends State<_DetailContent> {
                               if (collection.isFree) ...[
                                 const SizedBox(width: 8),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF6F8C6A).withValues(alpha: 0.9),
+                                    color: const Color(0xFF6F8C6A)
+                                        .withValues(alpha: 0.9),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
@@ -175,7 +182,7 @@ class _DetailContentState extends State<_DetailContent> {
                           const SizedBox(height: 14),
                           Text(
                             collection.title,
-                            style: GoogleFonts.dmSerifDisplay(
+                            style: GoogleFonts.newsreader(
                               fontSize: 30,
                               height: 1.08,
                               color: Colors.white,
@@ -227,7 +234,8 @@ class _WonderRow extends StatelessWidget {
   final Wonder wonder;
   final int index;
   final bool isLocked;
-  const _WonderRow({required this.wonder, required this.index, required this.isLocked});
+  const _WonderRow(
+      {required this.wonder, required this.index, required this.isLocked});
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +270,7 @@ class _WonderRow extends StatelessWidget {
               child: Center(
                 child: Text(
                   '${index + 1}',
-                  style: GoogleFonts.dmSerifDisplay(
+                  style: GoogleFonts.newsreader(
                     fontSize: 16,
                     color: category.color,
                   ),
@@ -286,7 +294,7 @@ class _WonderRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     wonder.title,
-                    style: GoogleFonts.dmSerifDisplay(
+                    style: GoogleFonts.newsreader(
                       fontSize: 17,
                       height: 1.15,
                       color: isLocked

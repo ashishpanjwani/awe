@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:wanderwell/models/user.dart' as models;
+import 'package:awe/models/user.dart' as models;
 
 class AuthService {
   static final AuthService _instance = AuthService._internal();
@@ -120,9 +120,7 @@ class AuthService {
         // On web, use FirebaseAuth with popup/redirect instead of google_sign_in package
         final provider = firebase_auth.GoogleAuthProvider();
         // Add scopes to align with mobile sign-in
-        provider
-            .addScope('email')
-            .addScope('profile');
+        provider.addScope('email').addScope('profile');
         userCredential = await _auth.signInWithPopup(provider);
       } else {
         // Mobile (Android/iOS): use google_sign_in to retrieve tokens
@@ -130,7 +128,8 @@ class AuthService {
         final GoogleSignInAccount? googleUser = await _googleSignIn!.signIn();
         if (googleUser == null) return null;
 
-        final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
         final credential = firebase_auth.GoogleAuthProvider.credential(
           accessToken: googleAuth.accessToken,
           idToken: googleAuth.idToken,
@@ -151,7 +150,8 @@ class AuthService {
       try {
         final serverDoc = await userDoc.get();
         if (serverDoc.exists) {
-          _currentUser = models.User.fromJson({...serverDoc.data()!, 'id': firebaseUser.uid});
+          _currentUser = models.User.fromJson(
+              {...serverDoc.data()!, 'id': firebaseUser.uid});
         } else {
           // Create the user document (will queue if offline)
           await userDoc.set(_currentUser!.toJson(), SetOptions(merge: true));
@@ -160,9 +160,11 @@ class AuthService {
         if (e.code == 'unavailable') {
           // Offline: try cache, and queue a write for basic profile
           try {
-            final cachedDoc = await userDoc.get(const GetOptions(source: Source.cache));
+            final cachedDoc =
+                await userDoc.get(const GetOptions(source: Source.cache));
             if (cachedDoc.exists) {
-              _currentUser = models.User.fromJson({...cachedDoc.data()!, 'id': firebaseUser.uid});
+              _currentUser = models.User.fromJson(
+                  {...cachedDoc.data()!, 'id': firebaseUser.uid});
             }
           } catch (_) {}
           try {
@@ -220,7 +222,8 @@ class AuthService {
       debugPrint('[AuthService] Account deleted for uid=${user.uid}');
     } on firebase_auth.FirebaseAuthException catch (e) {
       // Common case: requires-recent-login
-      debugPrint('[AuthService] deleteAccount auth error: ${e.code} ${e.message}');
+      debugPrint(
+          '[AuthService] deleteAccount auth error: ${e.code} ${e.message}');
       rethrow;
     } catch (e) {
       debugPrint('[AuthService] deleteAccount unexpected error: $e');

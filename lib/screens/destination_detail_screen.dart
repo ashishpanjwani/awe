@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wanderwell/models/destination.dart';
-import 'package:wanderwell/services/itinerary_ai_service.dart';
-import 'package:wanderwell/services/destination_service.dart';
-import 'package:wanderwell/screens/loading_screen.dart';
-import 'package:wanderwell/theme.dart';
-import 'package:wanderwell/bloc/destination_detail_cubit.dart';
-import 'package:wanderwell/widgets/cta_button.dart';
+import 'package:awe/models/destination.dart';
+import 'package:awe/services/itinerary_ai_service.dart';
+import 'package:awe/services/destination_service.dart';
+import 'package:awe/screens/loading_screen.dart';
+import 'package:awe/theme.dart';
+import 'package:awe/bloc/destination_detail_cubit.dart';
+import 'package:awe/widgets/cta_button.dart';
 // Removed structured overview import; reverting to simple About section
 
 class DestinationDetailScreen extends StatefulWidget {

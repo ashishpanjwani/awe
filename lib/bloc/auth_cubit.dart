@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
-import 'package:wanderwell/models/user.dart' as models;
-import 'package:wanderwell/services/auth_service.dart';
+import 'package:awe/models/user.dart' as models;
+import 'package:awe/services/auth_service.dart';
 
 class AuthState extends Equatable {
   final models.User? user;
@@ -22,7 +22,8 @@ class AuthState extends Equatable {
 class AuthCubit extends Cubit<AuthState> {
   late final StreamSubscription _sub;
 
-  AuthCubit() : super(AuthState(user: AuthService().currentUser, loading: false)) {
+  AuthCubit()
+      : super(AuthState(user: AuthService().currentUser, loading: false)) {
     _sub = fb_auth.FirebaseAuth.instance.authStateChanges().listen((fUser) {
       final current = AuthService().currentUser; // kept in sync by AuthService
       emit(state.copyWith(user: current, loading: false));

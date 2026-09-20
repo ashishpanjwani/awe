@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
-import 'package:wanderwell/services/premium_service.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/services/premium_service.dart';
+import 'package:awe/theme.dart';
 
 class PaywallScreen extends StatefulWidget {
   const PaywallScreen({super.key});
@@ -37,11 +37,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
   void _watchPurchaseResult() {
     _purchaseWatchSub?.cancel();
-    _purchaseWatchSub = InAppPurchase.instance.purchaseStream.listen((purchases) {
+    _purchaseWatchSub =
+        InAppPurchase.instance.purchaseStream.listen((purchases) {
       for (final p in purchases) {
-        if (p.status == PurchaseStatus.purchased || p.status == PurchaseStatus.restored) {
+        if (p.status == PurchaseStatus.purchased ||
+            p.status == PurchaseStatus.restored) {
           if (mounted) setState(() => _processing = true);
-        } else if (p.status == PurchaseStatus.canceled || p.status == PurchaseStatus.error) {
+        } else if (p.status == PurchaseStatus.canceled ||
+            p.status == PurchaseStatus.error) {
           if (mounted) setState(() => _processing = false);
           _purchaseWatchSub?.cancel();
         }
@@ -68,7 +71,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 8, right: 8),
                     child: IconButton(
-                      icon: const Icon(Icons.close, color: AweColors.textSecondary),
+                      icon: const Icon(Icons.close,
+                          color: AweColors.textSecondary),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
@@ -89,17 +93,21 @@ class _PaywallScreenState extends State<PaywallScreen> {
                             gradient: RadialGradient(
                               center: Alignment(-0.3, -0.4),
                               radius: 0.7,
-                              colors: [AweColors.accentTeal.withValues(alpha: 0.3), AweColors.accentSlate],
+                              colors: [
+                                AweColors.accentTeal.withValues(alpha: 0.3),
+                                AweColors.accentSlate
+                              ],
                             ),
                           ),
-                          child: const Icon(Icons.auto_awesome, color: Colors.white, size: 32),
+                          child: const Icon(Icons.auto_awesome,
+                              color: Colors.white, size: 32),
                         ),
                         const SizedBox(height: 20),
                         // Title
                         Text(
                           'Unlock the full\nAwe experience',
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.dmSerifDisplay(
+                          style: GoogleFonts.newsreader(
                             fontSize: 28,
                             height: 1.1,
                             color: AweColors.textPrimary,
@@ -107,11 +115,17 @@ class _PaywallScreenState extends State<PaywallScreen> {
                         ),
                         const SizedBox(height: 24),
                         // Feature list
-                        _FeatureRow(icon: Icons.layers_outlined, text: 'All collections unlocked'),
+                        _FeatureRow(
+                            icon: Icons.layers_outlined,
+                            text: 'All collections unlocked'),
                         const SizedBox(height: 14),
-                        _FeatureRow(icon: Icons.history, text: 'Full Wonder Trail — every past wonder'),
+                        _FeatureRow(
+                            icon: Icons.history,
+                            text: 'Full Wonder Trail — every past wonder'),
                         const SizedBox(height: 14),
-                        _FeatureRow(icon: Icons.flight_takeoff, text: 'AI-powered trip itineraries'),
+                        _FeatureRow(
+                            icon: Icons.flight_takeoff,
+                            text: 'AI-powered trip itineraries'),
                         const SizedBox(height: 14),
                         const SizedBox(height: 18),
 
@@ -121,7 +135,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                             title: 'Monthly',
                             price: _resolvePrice(monthly),
                             period: '/month',
-                            badge: _hasFreeTrial(monthly) ? '7 days free' : null,
+                            badge:
+                                _hasFreeTrial(monthly) ? '7 days free' : null,
                             isSelected: _selectedPlan == 0,
                             onTap: () => setState(() => _selectedPlan = 0),
                           ),
@@ -141,7 +156,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 20),
                             child: Text(
                               'Subscriptions are loading...',
-                              style: GoogleFonts.sourceSans3(color: AweColors.textSecondary),
+                              style: GoogleFonts.sourceSans3(
+                                  color: AweColors.textSecondary),
                             ),
                           ),
 
@@ -153,7 +169,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           child: Container(
                             height: 54,
                             decoration: BoxDecoration(
-                              color: _loading ? AweColors.accentSlate.withValues(alpha: 0.5) : AweColors.accentSlate,
+                              color: _loading
+                                  ? AweColors.accentSlate.withValues(alpha: 0.5)
+                                  : AweColors.accentSlate,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Center(
@@ -161,7 +179,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
                                   ? const SizedBox(
                                       width: 24,
                                       height: 24,
-                                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.white),
                                     )
                                   : Text(
                                       _subscribeButtonLabel(
@@ -184,7 +204,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
                             await PremiumService().restorePurchases();
                             if (!context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Checking for previous purchases...')),
+                              const SnackBar(
+                                  content: Text(
+                                      'Checking for previous purchases...')),
                             );
                           },
                           child: Text(
@@ -203,18 +225,26 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             GestureDetector(
-                              onTap: () => Navigator.of(context).pushNamed('/terms'),
+                              onTap: () =>
+                                  Navigator.of(context).pushNamed('/terms'),
                               child: Text(
                                 'Terms',
-                                style: GoogleFonts.sourceSans3(fontSize: 12, color: AweColors.textSecondary),
+                                style: GoogleFonts.sourceSans3(
+                                    fontSize: 12,
+                                    color: AweColors.textSecondary),
                               ),
                             ),
-                            Text(' · ', style: TextStyle(color: AweColors.textSecondary)),
+                            Text(' · ',
+                                style:
+                                    TextStyle(color: AweColors.textSecondary)),
                             GestureDetector(
-                              onTap: () => Navigator.of(context).pushNamed('/privacy'),
+                              onTap: () =>
+                                  Navigator.of(context).pushNamed('/privacy'),
                               child: Text(
                                 'Privacy',
-                                style: GoogleFonts.sourceSans3(fontSize: 12, color: AweColors.textSecondary),
+                                style: GoogleFonts.sourceSans3(
+                                    fontSize: 12,
+                                    color: AweColors.textSecondary),
                               ),
                             ),
                           ],
@@ -280,7 +310,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
   }
 
   String _subscribeButtonLabel(ProductDetails? product) {
-    if (product != null && _hasFreeTrial(product)) return 'Start 7-Day Free Trial';
+    if (product != null && _hasFreeTrial(product))
+      return 'Start 7-Day Free Trial';
     return 'Subscribe Now';
   }
 
@@ -304,10 +335,12 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
   Future<void> _onSubscribe(BuildContext context) async {
     final premium = PremiumService();
-    final product = _selectedPlan == 1 ? premium.annualProduct : premium.monthlyProduct;
+    final product =
+        _selectedPlan == 1 ? premium.annualProduct : premium.monthlyProduct;
     if (product == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Subscription not available. Please try again.')),
+        const SnackBar(
+            content: Text('Subscription not available. Please try again.')),
       );
       return;
     }
@@ -394,7 +427,12 @@ class _PlanCard extends StatelessWidget {
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected
-              ? [BoxShadow(color: AweColors.accentSlate.withValues(alpha: 0.1), blurRadius: 12, offset: const Offset(0, 4))]
+              ? [
+                  BoxShadow(
+                      color: AweColors.accentSlate.withValues(alpha: 0.1),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4))
+                ]
               : null,
         ),
         child: Row(
@@ -406,7 +444,9 @@ class _PlanCard extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? AweColors.accentSlate : AweColors.navInactive,
+                  color: isSelected
+                      ? AweColors.accentSlate
+                      : AweColors.navInactive,
                   width: isSelected ? 6 : 2,
                 ),
               ),
@@ -439,7 +479,8 @@ class _PlanCard extends StatelessWidget {
             // Badge
             if (badge != null)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: const Color(0xFF6F8C6A).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),

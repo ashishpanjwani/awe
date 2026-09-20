@@ -1,4 +1,4 @@
-name: wanderwell
+name: awe
 description: "Flow is your serene travel companion, guiding you from a warm welcome to personalized itineraries and popular destinations, all within a beautifully designed dark travel theme."
 publish_to: "none"
 version: 2.0.2+5
@@ -42,7 +42,6 @@ dependencies:
   timezone: ^0.9.4
   flutter_timezone: ^5.1.0
   cloud_functions: ^6.0.4
-
 dev_dependencies:
   flutter_test:
     sdk: flutter

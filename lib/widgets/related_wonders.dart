@@ -1,10 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/data/wonder_categories.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/services/wonder_service.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/data/wonder_categories.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/services/wonder_service.dart';
+import 'package:awe/theme.dart';
 
 class RelatedWonders extends StatefulWidget {
   final Wonder currentWonder;
@@ -24,7 +24,8 @@ class _RelatedWondersState extends State<RelatedWonders> {
   }
 
   Future<void> _load() async {
-    final results = await WonderService().getRelatedWonders(widget.currentWonder);
+    final results =
+        await WonderService().getRelatedWonders(widget.currentWonder);
     if (mounted) setState(() => _related = results);
   }
 
@@ -43,7 +44,7 @@ class _RelatedWondersState extends State<RelatedWonders> {
               alignment: Alignment.centerLeft,
               child: Text(
                 'Related Wonders',
-                style: GoogleFonts.dmSerifDisplay(
+                style: GoogleFonts.newsreader(
                   fontSize: 22,
                   color: AweColors.textPrimary,
                 ),
@@ -62,7 +63,8 @@ class _RelatedWondersState extends State<RelatedWonders> {
                 final w = _related![index];
                 return _RelatedWonderCard(
                   wonder: w,
-                  onTap: () => Navigator.of(context).pushNamed('/wonder/daily/${w.id}'),
+                  onTap: () =>
+                      Navigator.of(context).pushNamed('/wonder/daily/${w.id}'),
                 );
               },
             ),
@@ -118,7 +120,7 @@ class _RelatedWonderCard extends StatelessWidget {
               style: GoogleFonts.ibmPlexMono(
                 fontSize: 9.5,
                 letterSpacing: 1.0,
-                color: cat.color,
+                color: cat.labelColor,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -126,7 +128,7 @@ class _RelatedWonderCard extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               wonder.title,
-              style: GoogleFonts.dmSerifDisplay(
+              style: GoogleFonts.newsreader(
                 fontSize: 16,
                 height: 1.15,
                 color: AweColors.textPrimary,

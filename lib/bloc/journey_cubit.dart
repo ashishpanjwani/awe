@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wanderwell/models/journey.dart';
-import 'package:wanderwell/services/journey_service.dart';
+import 'package:awe/models/journey.dart';
+import 'package:awe/services/journey_service.dart';
 
 abstract class JourneyState {}
 

@@ -3,11 +3,12 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/models/wonder_user_state.dart';
-import 'package:wanderwell/services/auth_service.dart';
-import 'package:wanderwell/services/premium_service.dart';
-import 'package:wanderwell/services/wonder_user_service.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/data/wonder_categories.dart';
+import 'package:awe/models/wonder_user_state.dart';
+import 'package:awe/services/auth_service.dart';
+import 'package:awe/services/premium_service.dart';
+import 'package:awe/services/wonder_user_service.dart';
+import 'package:awe/theme.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -41,31 +42,97 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) setState(() => _wonderState = state);
   }
 
+  // Sorted by count first, then by the enum/list's own fixed order — so a
+  // tie always resolves to the same answer instead of depending on
+  // whatever incidental order the underlying Map happened to iterate in.
+  static MapEntry<String, int>? _topEntry(
+      Map<String, int> counts, List<String> order) {
+    if (counts.isEmpty) return null;
+    final entries = counts.entries.toList()
+      ..sort((a, b) {
+        final byCount = b.value.compareTo(a.value);
+        if (byCount != 0) return byCount;
+        return order.indexOf(a.key).compareTo(order.indexOf(b.key));
+      });
+    return entries.first;
+  }
+
+  static const _feelingOrder = [
+    'Small',
+    'Curious',
+    'Unsettled',
+    'Homesick',
+    'Delighted'
+  ];
+
+  MapEntry<String, int>? get _topCategoryEntry => _topEntry(
+      _wonderState.categoryCounts,
+      WonderCategory.values.map((c) => c.name).toList());
+
+  MapEntry<String, int>? get _topEmotionEntry => _topEntry(
+      _wonderState.emotionCounts, WonderEmotion.values.map((e) => e.name).toList());
+
+  /// The feeling chip picked most often in the Keep sheet, tallied across
+  /// every wonder that's been kept. Null once none has been picked yet.
+  MapEntry<String, int>? get _topFeelingEntry {
+    final tally = <String, int>{};
+    for (final details in _wonderState.keptWonderDetails.values) {
+      final feeling = details.feeling;
+      if (feeling == null) continue;
+      tally[feeling] = (tally[feeling] ?? 0) + 1;
+    }
+    return _topEntry(tally, _feelingOrder);
+  }
+
   String _subscriptionSubtitle() {
     final svc = PremiumService();
     final type = svc.subscriptionType == 'annual' ? 'Annual' : 'Monthly';
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     final d = svc.expiryDate?.toLocal();
     if (d == null) return '$type plan';
-    if (svc.isOnTrial) return '$type · trial ends ${months[d.month - 1]} ${d.day}';
+    if (svc.isOnTrial)
+      return '$type · trial ends ${months[d.month - 1]} ${d.day}';
     return '$type · renews ${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 
   void _showSubscriptionSheet(BuildContext context) {
     final svc = PremiumService();
     final isAnnual = svc.subscriptionType == 'annual';
-    const months = ['January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'];
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
+    ];
 
-    String fmtDate(DateTime? d) => d != null
-        ? '${months[d.month - 1]} ${d.day}, ${d.year}'
-        : 'Unknown';
+    String fmtDate(DateTime? d) =>
+        d != null ? '${months[d.month - 1]} ${d.day}, ${d.year}' : 'Unknown';
 
     final onTrial = svc.isOnTrial && svc.expiryDate != null;
     final billingLabel = onTrial ? 'Charges applicable from' : 'Renews on';
     final billingDate = fmtDate(svc.expiryDate?.toLocal());
-    final priceStr = svc.subscriptionPriceFormatted ??
-        (isAnnual ? '—' : '—');
+    final priceStr = svc.subscriptionPriceFormatted ?? (isAnnual ? '—' : '—');
     final priceSuffix = isAnnual ? '/ year' : '/ month';
 
     showModalBottomSheet(
@@ -105,7 +172,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: AweColors.accentGold.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.workspace_premium, color: AweColors.accentGold, size: 22),
+                  child: const Icon(Icons.workspace_premium,
+                      color: AweColors.accentGold, size: 22),
                 ),
                 const SizedBox(width: 14),
                 Column(
@@ -113,7 +181,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Text(
                       'Awe Premium',
-                      style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: AweColors.textPrimary),
+                      style: GoogleFonts.newsreader(
+                          fontSize: 20, color: AweColors.textPrimary),
                     ),
                     Row(
                       children: [
@@ -128,7 +197,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(width: 5),
                         Text(
                           'Active',
-                          style: GoogleFonts.ibmPlexMono(fontSize: 11, color: Color(0xFF4CAF50)),
+                          style: GoogleFonts.ibmPlexMono(
+                              fontSize: 11, color: Color(0xFF4CAF50)),
                         ),
                       ],
                     ),
@@ -148,7 +218,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: Column(
                 children: [
-                  _SheetRow(label: 'Plan', value: isAnnual ? 'Annual' : 'Monthly'),
+                  _SheetRow(
+                      label: 'Plan', value: isAnnual ? 'Annual' : 'Monthly'),
                   const Divider(height: 1, color: Color(0xFFF0E8DA)),
                   if (svc.expiryDate != null) ...[
                     _SheetRow(label: billingLabel, value: billingDate),
@@ -162,7 +233,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 10),
               Text(
                 'Billing date syncs on next app open',
-                style: GoogleFonts.sourceSans3(fontSize: 12, color: const Color(0xFF9A8C70)),
+                style: GoogleFonts.sourceSans3(
+                    fontSize: 12, color: const Color(0xFF9A8C70)),
               ),
             ],
 
@@ -205,7 +277,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Center(
               child: Text(
                 'To cancel, tap Manage Subscription → Cancel',
-                style: GoogleFonts.sourceSans3(fontSize: 12.5, color: const Color(0xFF9A8C70)),
+                style: GoogleFonts.sourceSans3(
+                    fontSize: 12.5, color: const Color(0xFF9A8C70)),
               ),
             ),
           ],
@@ -217,15 +290,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    if (parts.isNotEmpty && parts[0].isNotEmpty) return parts[0][0].toUpperCase();
+    if (parts.isNotEmpty && parts[0].isNotEmpty)
+      return parts[0][0].toUpperCase();
     return '?';
   }
 
   static String _formatJoinDate(DateTime? dt) {
     if (dt == null) return '';
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     return '${months[dt.month - 1]} ${dt.year}';
   }
@@ -261,7 +345,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF142D3C).withValues(alpha: 0.6),
+                            color:
+                                const Color(0xFF142D3C).withValues(alpha: 0.6),
                             blurRadius: 24,
                             offset: const Offset(0, 10),
                             spreadRadius: -10,
@@ -270,12 +355,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       child: (user?.photoUrl?.isNotEmpty ?? false)
                           ? ClipOval(
-                              child: CachedNetworkImage(imageUrl: user!.photoUrl!, fit: BoxFit.cover),
+                              child: CachedNetworkImage(
+                                  imageUrl: user!.photoUrl!, fit: BoxFit.cover),
                             )
                           : Center(
                               child: Text(
                                 _initials(userName),
-                                style: GoogleFonts.dmSerifDisplay(
+                                style: GoogleFonts.newsreader(
                                   fontSize: 32,
                                   color: Colors.white,
                                 ),
@@ -288,7 +374,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         Text(
                           userName,
-                          style: GoogleFonts.dmSerifDisplay(
+                          style: GoogleFonts.newsreader(
                             fontSize: 26,
                             color: AweColors.textPrimary,
                           ),
@@ -296,9 +382,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         if (PremiumService().isPremium) ...[
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: AweColors.accentGold.withValues(alpha: 0.15),
+                              color:
+                                  AweColors.accentGold.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -345,87 +433,126 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                   child: IntrinsicHeight(
                     child: Row(
                       children: [
                         // Streak
                         Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 16, horizontal: 6),
                             child: Column(
                               children: [
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.local_fire_department, size: 15, color: const Color(0xFFC18B2C)),
+                                    Icon(Icons.local_fire_department,
+                                        size: 15,
+                                        color: const Color(0xFFC18B2C)),
                                     const SizedBox(width: 5),
                                     Text(
                                       '${_wonderState.currentStreak}',
-                                      style: GoogleFonts.dmSerifDisplay(fontSize: 26, height: 1, color: AweColors.textPrimary),
+                                      style: GoogleFonts.newsreader(
+                                          fontSize: 26,
+                                          height: 1,
+                                          color: AweColors.textPrimary),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
                                   'DAY STREAK',
-                                  style: GoogleFonts.ibmPlexMono(fontSize: 9, letterSpacing: 0.8, color: const Color(0xFF9A8C70)),
+                                  style: GoogleFonts.ibmPlexMono(
+                                      fontSize: 9,
+                                      letterSpacing: 0.8,
+                                      color: const Color(0xFF9A8C70)),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   'BEST ${_wonderState.longestStreak}',
-                                  style: GoogleFonts.ibmPlexMono(fontSize: 9, letterSpacing: 0.4, color: const Color(0xFFC2B69E)),
+                                  style: GoogleFonts.ibmPlexMono(
+                                      fontSize: 9,
+                                      letterSpacing: 0.4,
+                                      color: const Color(0xFFC2B69E)),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        Container(width: 1, color: const Color(0xFFECE3D4), margin: const EdgeInsets.symmetric(vertical: 14)),
+                        Container(
+                            width: 1,
+                            color: const Color(0xFFECE3D4),
+                            margin: const EdgeInsets.symmetric(vertical: 14)),
                         // Wonders
                         Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 16, horizontal: 6),
                             child: Column(
                               children: [
                                 Text(
                                   '${_wonderState.totalWondersViewed}',
-                                  style: GoogleFonts.dmSerifDisplay(fontSize: 26, height: 1, color: AweColors.textPrimary),
+                                  style: GoogleFonts.newsreader(
+                                      fontSize: 26,
+                                      height: 1,
+                                      color: AweColors.textPrimary),
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
                                   'WONDERS',
-                                  style: GoogleFonts.ibmPlexMono(fontSize: 9, letterSpacing: 0.8, color: const Color(0xFF9A8C70)),
+                                  style: GoogleFonts.ibmPlexMono(
+                                      fontSize: 9,
+                                      letterSpacing: 0.8,
+                                      color: const Color(0xFF9A8C70)),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   'VIEWED',
-                                  style: GoogleFonts.ibmPlexMono(fontSize: 9, letterSpacing: 0.4, color: const Color(0xFFC2B69E)),
+                                  style: GoogleFonts.ibmPlexMono(
+                                      fontSize: 9,
+                                      letterSpacing: 0.4,
+                                      color: const Color(0xFFC2B69E)),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        Container(width: 1, color: const Color(0xFFECE3D4), margin: const EdgeInsets.symmetric(vertical: 14)),
+                        Container(
+                            width: 1,
+                            color: const Color(0xFFECE3D4),
+                            margin: const EdgeInsets.symmetric(vertical: 14)),
                         // Countries
                         Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 16, horizontal: 6),
                             child: Column(
                               children: [
                                 Text(
                                   '${_wonderState.countriesDiscovered.length}',
-                                  style: GoogleFonts.dmSerifDisplay(fontSize: 26, height: 1, color: AweColors.textPrimary),
+                                  style: GoogleFonts.newsreader(
+                                      fontSize: 26,
+                                      height: 1,
+                                      color: AweColors.textPrimary),
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
                                   'COUNTRIES',
-                                  style: GoogleFonts.ibmPlexMono(fontSize: 9, letterSpacing: 0.8, color: const Color(0xFF9A8C70)),
+                                  style: GoogleFonts.ibmPlexMono(
+                                      fontSize: 9,
+                                      letterSpacing: 0.8,
+                                      color: const Color(0xFF9A8C70)),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   'EXPLORED',
-                                  style: GoogleFonts.ibmPlexMono(fontSize: 9, letterSpacing: 0.4, color: const Color(0xFFC2B69E)),
+                                  style: GoogleFonts.ibmPlexMono(
+                                      fontSize: 9,
+                                      letterSpacing: 0.4,
+                                      color: const Color(0xFFC2B69E)),
                                 ),
                               ],
                             ),
@@ -435,6 +562,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
+              ),
+
+              const SizedBox(height: 22),
+
+              // "What Awe has noticed" — surfaces categoryCounts/
+              // emotionCounts/feeling data that's tracked on every keep but
+              // was never shown anywhere. Hides itself once there's nothing
+              // to say yet (i.e. nothing kept).
+              _NoticedCard(
+                categoryEntry: _topCategoryEntry,
+                emotionEntry: _topEmotionEntry,
+                feelingEntry: _topFeelingEntry,
+                totalKept: _wonderState.engagedWonderIds.length,
               ),
 
               const SizedBox(height: 22),
@@ -466,7 +606,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           title: 'Upgrade to Premium',
                           subtitle: 'Unlock all collections & features',
                           showBorder: true,
-                          onTap: () => Navigator.of(context).pushNamed('/paywall'),
+                          onTap: () =>
+                              Navigator.of(context).pushNamed('/paywall'),
                         )
                       else
                         _CollectionRow(
@@ -481,9 +622,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         icon: Icons.favorite_outline,
                         iconColor: const Color(0xFFB5483D),
                         title: 'Liked Wonders',
-                        subtitle: '${_wonderState.savedWonderIds.length} wonders you loved',
+                        subtitle:
+                            '${_wonderState.savedWonderIds.length} wonders you loved',
                         showBorder: true,
-                        onTap: () => Navigator.of(context).pushNamed('/wonder/archive'),
+                        onTap: () =>
+                            Navigator.of(context).pushNamed('/wonder/archive'),
                       ),
                       // _CollectionRow(
                       //   icon: Icons.route,
@@ -499,7 +642,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         title: 'Saved Itineraries',
                         subtitle: 'Trips in progress',
                         showBorder: false,
-                        onTap: () => Navigator.of(context).pushNamed('/saved_itineraries'),
+                        onTap: () => Navigator.of(context)
+                            .pushNamed('/saved_itineraries'),
                       ),
                     ],
                   ),
@@ -554,13 +698,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+/// "What draws you" (top content category + editorial mood, from
+/// [WonderUserState.categoryCounts]/[emotionCounts]) and "how it's left you"
 class _CollectionRow extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final String title;
   final String subtitle;
   final bool showBorder;
-  final VoidCallback onTap;
+  // Null renders as a plain informational row: no chevron, no tap target.
+  // Used for the "Drawn to"/"Mostly felt" rows, which have nowhere to go.
+  final VoidCallback? onTap;
 
   const _CollectionRow({
     required this.icon,
@@ -568,7 +716,7 @@ class _CollectionRow extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.showBorder,
-    required this.onTap,
+    this.onTap,
   });
 
   @override
@@ -609,10 +757,214 @@ class _CollectionRow extends StatelessWidget {
                 ],
               ),
             ),
-            Text('>', style: TextStyle(fontSize: 21, color: const Color(0xFFCDC3B0))),
+            if (onTap != null)
+              Text('>',
+                  style:
+                      TextStyle(fontSize: 21, color: const Color(0xFFCDC3B0))),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "What Awe has noticed" — a sentence built from up to three independent
+/// clauses (category, editorial mood, self-reported feeling), each
+/// degrading on its own rather than as one all-or-nothing block, followed
+/// by the literal numbers behind it. Pure local string composition, no AI:
+/// the whole space is 6 categories x 6 emotions x 5 feelings, i.e. 17
+/// hand-authored fragments (see WonderCategory.pluralLabel and
+/// WonderEmotion.middleClause), not a generation problem.
+class _NoticedCard extends StatelessWidget {
+  const _NoticedCard({
+    required this.categoryEntry,
+    required this.emotionEntry,
+    required this.feelingEntry,
+    required this.totalKept,
+  });
+
+  final MapEntry<String, int>? categoryEntry;
+  final MapEntry<String, int>? emotionEntry;
+  final MapEntry<String, int>? feelingEntry;
+  final int totalKept;
+
+  static const _feelingClauses = {
+    'Small': SentenceFragment('They tend to leave you feeling ', 'small', '.'),
+    'Curious':
+        SentenceFragment('They tend to leave you feeling ', 'curious', '.'),
+    'Unsettled': SentenceFragment(
+        'They tend to leave you feeling a little ', 'unsettled', '.'),
+    'Homesick':
+        SentenceFragment('They tend to leave you feeling ', 'homesick', '.'),
+    'Delighted':
+        SentenceFragment('They tend to leave you feeling ', 'delighted', '.'),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final category =
+        categoryEntry != null ? WonderCategory.fromString(categoryEntry!.key) : null;
+    // Nothing kept yet — nothing to notice.
+    if (category == null) return const SizedBox.shrink();
+    final emotion =
+        emotionEntry != null ? WonderEmotion.fromString(emotionEntry!.key) : null;
+    final feeling = feelingEntry?.key;
+    final feelingClause = feeling != null ? _feelingClauses[feeling] : null;
+
+    Iterable<InlineSpan> highlighted(String text, Color color) => [
+          TextSpan(
+            text: text,
+            style: TextStyle(
+              color: color,
+              decoration: TextDecoration.underline,
+              decorationColor: color,
+            ),
+          ),
+        ];
+
+    final sentence = <InlineSpan>[
+      const TextSpan(text: 'You keep '),
+      ...highlighted(category.pluralLabel, category.labelColor),
+      const TextSpan(text: ' more than anything else'),
+      if (emotion != null) ...[
+        TextSpan(text: ', ${emotion.middleClause.prefix}'),
+        ...highlighted(emotion.middleClause.highlight, emotion.labelColor),
+        if (emotion.middleClause.suffix.isNotEmpty)
+          TextSpan(text: emotion.middleClause.suffix),
+      ],
+      const TextSpan(text: '.'),
+      if (feelingClause != null) ...[
+        TextSpan(text: ' ${feelingClause.prefix}'),
+        ...highlighted(feelingClause.highlight, AweColors.accentSlate),
+        TextSpan(text: feelingClause.suffix),
+      ],
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: const Color(0xFFECE3D4)),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF3C2D14).withValues(alpha: 0.1),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+              spreadRadius: -16,
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'WHAT AWE HAS NOTICED',
+              style: GoogleFonts.ibmPlexMono(
+                fontSize: 9,
+                letterSpacing: 1.4,
+                color: const Color(0xFF9A8C70),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text.rich(
+              TextSpan(
+                style: GoogleFonts.newsreader(
+                  fontSize: 19,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                  color: AweColors.textPrimary,
+                ),
+                children: sentence,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(height: 1, color: const Color(0xFFF0E8DA)),
+            const SizedBox(height: 14),
+            _BreakdownRow(
+              dotColor: category.labelColor,
+              label: 'MOST KEPT',
+              value: category.label,
+              count: '${categoryEntry!.value} of $totalKept',
+            ),
+            if (emotion != null) ...[
+              const SizedBox(height: 10),
+              _BreakdownRow(
+                dotColor: emotion.labelColor,
+                label: 'USUAL MOOD',
+                value: emotion.label,
+                count: '${emotionEntry!.value} of $totalKept',
+              ),
+            ],
+            if (feelingEntry != null) ...[
+              const SizedBox(height: 10),
+              _BreakdownRow(
+                dotColor: AweColors.accentSlate,
+                label: 'YOU SAID',
+                value: feeling!,
+                count: '${feelingEntry!.value} times',
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BreakdownRow extends StatelessWidget {
+  const _BreakdownRow({
+    required this.dotColor,
+    required this.label,
+    required this.value,
+    required this.count,
+  });
+
+  final Color dotColor;
+  final String label;
+  final String value;
+  final String count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
+        ),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 92,
+          child: Text(
+            label,
+            style: GoogleFonts.ibmPlexMono(
+              fontSize: 9,
+              letterSpacing: 1.0,
+              color: const Color(0xFF9A8C70),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: GoogleFonts.newsreader(
+              fontSize: 14.5,
+              color: AweColors.textPrimary,
+            ),
+          ),
+        ),
+        Text(
+          count,
+          style: GoogleFonts.sourceSans3(
+            fontSize: 12,
+            color: const Color(0xFFC2B69E),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -639,18 +991,22 @@ class _SettingsRow extends StatelessWidget {
           color: Colors.white,
           border: Border.all(color: const Color(0xFFECE3D4)),
           borderRadius: radiusTop
-              ? const BorderRadius.vertical(top: Radius.circular(14), bottom: Radius.circular(4))
-              : const BorderRadius.vertical(top: Radius.circular(4), bottom: Radius.circular(14)),
+              ? const BorderRadius.vertical(
+                  top: Radius.circular(14), bottom: Radius.circular(4))
+              : const BorderRadius.vertical(
+                  top: Radius.circular(4), bottom: Radius.circular(14)),
         ),
         child: Row(
           children: [
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.sourceSans3(fontSize: 15, color: const Color(0xFF3A342B)),
+                style: GoogleFonts.sourceSans3(
+                    fontSize: 15, color: const Color(0xFF3A342B)),
               ),
             ),
-            Text('>', style: TextStyle(fontSize: 20, color: const Color(0xFFCDC3B0))),
+            Text('>',
+                style: TextStyle(fontSize: 20, color: const Color(0xFFCDC3B0))),
           ],
         ),
       ),
@@ -673,7 +1029,8 @@ class _SheetRow extends StatelessWidget {
         children: [
           Text(
             label,
-            style: GoogleFonts.sourceSans3(fontSize: 14.5, color: const Color(0xFF9A8C70)),
+            style: GoogleFonts.sourceSans3(
+                fontSize: 14.5, color: const Color(0xFF9A8C70)),
           ),
           Text(
             value,

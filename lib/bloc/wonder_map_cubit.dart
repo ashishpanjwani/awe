@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/models/wonder_user_state.dart';
-import 'package:wanderwell/services/wonder_user_service.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/models/wonder_user_state.dart';
+import 'package:awe/services/wonder_user_service.dart';
 
 abstract class WonderMapState {}
 

@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/services/wonder_image_service.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/services/wonder_image_service.dart';
 
 class WonderService {
   WonderService._();
@@ -31,7 +31,8 @@ class WonderService {
 
       if (!refresh) {
         try {
-          final cached = await docRef.get(const GetOptions(source: Source.cache));
+          final cached =
+              await docRef.get(const GetOptions(source: Source.cache));
           if (cached.exists) {
             final w = _parseDoc(cached, key);
             if (w != null) {
@@ -102,7 +103,8 @@ class WonderService {
     if (wonder.imageUrl.isNotEmpty) return wonder;
 
     try {
-      final query = '${wonder.place.name} ${wonder.place.country} ${wonder.category}';
+      final query =
+          '${wonder.place.name} ${wonder.place.country} ${wonder.category}';
       final result = await WonderImageService().fetchImage(query);
       if (result == null) return wonder;
 
@@ -136,7 +138,8 @@ class WonderService {
     if (title == null || title.isEmpty) return null;
     data['id'] = key;
     if (data['createdAt'] is Timestamp) {
-      data['createdAt'] = (data['createdAt'] as Timestamp).toDate().toIso8601String();
+      data['createdAt'] =
+          (data['createdAt'] as Timestamp).toDate().toIso8601String();
     }
     if (data['updatedAt'] is Timestamp) {
       data.remove('updatedAt');
@@ -159,7 +162,8 @@ class WonderService {
         if (w != null) {
           _memoKey = w.id;
           _memoWonder = w;
-          debugPrint('[WonderService] Falling back to latest wonder: ${w.title}');
+          debugPrint(
+              '[WonderService] Falling back to latest wonder: ${w.title}');
           return w;
         }
       }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/models/itinerary.dart';
-import 'package:wanderwell/services/auth_service.dart';
-import 'package:wanderwell/services/itinerary_repository.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/models/itinerary.dart';
+import 'package:awe/services/auth_service.dart';
+import 'package:awe/services/itinerary_repository.dart';
+import 'package:awe/theme.dart';
 
 class SavedItinerariesScreen extends StatelessWidget {
   const SavedItinerariesScreen({super.key});
@@ -18,13 +18,15 @@ class SavedItinerariesScreen extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AweColors.textPrimary),
+          icon: const Icon(Icons.arrow_back_ios_new,
+              size: 20, color: AweColors.textPrimary),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         centerTitle: true,
         title: Text(
           'Saved Itineraries',
-          style: GoogleFonts.dmSerifDisplay(fontSize: 22, color: AweColors.textPrimary),
+          style: GoogleFonts.newsreader(
+              fontSize: 22, color: AweColors.textPrimary),
         ),
       ),
       body: user == null
@@ -33,7 +35,9 @@ class SavedItinerariesScreen extends StatelessWidget {
               stream: ItineraryRepository.instance.streamForUser(user.id),
               builder: (context, snap) {
                 if (snap.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator(color: AweColors.accentTeal));
+                  return const Center(
+                      child: CircularProgressIndicator(
+                          color: AweColors.accentTeal));
                 }
                 final items = snap.data ?? const <Itinerary>[];
                 if (items.isEmpty) return const _EmptySaved();
@@ -57,8 +61,10 @@ class _ItineraryListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        final payload = Map<String, dynamic>.from(it.data)..['__savedId'] = it.id;
-        Navigator.of(context).pushNamed('/itinerary_result', arguments: payload);
+        final payload = Map<String, dynamic>.from(it.data)
+          ..['__savedId'] = it.id;
+        Navigator.of(context)
+            .pushNamed('/itinerary_result', arguments: payload);
       },
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -83,7 +89,8 @@ class _ItineraryListTile extends StatelessWidget {
                 color: AweColors.accentGold.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.bookmark, color: AweColors.accentGold, size: 22),
+              child: const Icon(Icons.bookmark,
+                  color: AweColors.accentGold, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -112,7 +119,8 @@ class _ItineraryListTile extends StatelessWidget {
                 ],
               ),
             ),
-            Text('>', style: TextStyle(fontSize: 21, color: const Color(0xFFCDC3B0))),
+            Text('>',
+                style: TextStyle(fontSize: 21, color: const Color(0xFFCDC3B0))),
           ],
         ),
       ),
@@ -120,15 +128,30 @@ class _ItineraryListTile extends StatelessWidget {
   }
 
   String _isoToPretty(DateTime d) {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 
-  String _range(DateTime s, DateTime e) => '${_isoToPretty(s)} - ${_isoToPretty(e)}';
+  String _range(DateTime s, DateTime e) =>
+      '${_isoToPretty(s)} - ${_isoToPretty(e)}';
 
   int _days(DateTime s, DateTime e) => e.difference(s).inDays + 1;
 
-  String _defaultName() => '${it.destination} (${_range(it.startDate, it.endDate)})';
+  String _defaultName() =>
+      '${it.destination} (${_range(it.startDate, it.endDate)})';
 
   String _titleText() => it.destination.isNotEmpty ? it.destination : it.name;
 
@@ -137,7 +160,8 @@ class _ItineraryListTile extends StatelessWidget {
     final days = _days(it.startDate, it.endDate);
     final base = '$range · ${days}d';
     final def = _defaultName();
-    if (it.name.isEmpty || it.name == def || it.name == it.destination) return base;
+    if (it.name.isEmpty || it.name == def || it.name == it.destination)
+      return base;
     return '$base · ${it.name}';
   }
 }
@@ -153,17 +177,21 @@ class _EmptySaved extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.bookmark_border, size: 64, color: AweColors.textSecondary.withValues(alpha: 0.4)),
+            Icon(Icons.bookmark_border,
+                size: 64,
+                color: AweColors.textSecondary.withValues(alpha: 0.4)),
             const SizedBox(height: 12),
             Text(
               'No saved itineraries yet',
-              style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: AweColors.textPrimary),
+              style: GoogleFonts.newsreader(
+                  fontSize: 20, color: AweColors.textPrimary),
             ),
             const SizedBox(height: 6),
             Text(
               'Save your favorite plans to revisit them anytime.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.sourceSans3(fontSize: 15, color: AweColors.textSecondary, height: 1.5),
+              style: GoogleFonts.sourceSans3(
+                  fontSize: 15, color: AweColors.textSecondary, height: 1.5),
             ),
           ],
         ),
@@ -183,12 +211,15 @@ class _NotSignedIn extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_outline, size: 64, color: AweColors.textSecondary.withValues(alpha: 0.4)),
+            Icon(Icons.lock_outline,
+                size: 64,
+                color: AweColors.textSecondary.withValues(alpha: 0.4)),
             const SizedBox(height: 12),
             Text(
               'Please sign in to view saved itineraries',
               textAlign: TextAlign.center,
-              style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: AweColors.textPrimary),
+              style: GoogleFonts.newsreader(
+                  fontSize: 20, color: AweColors.textPrimary),
             ),
           ],
         ),

@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wanderwell/models/quest_card.dart';
-import 'package:wanderwell/services/foursquare_service.dart';
-import 'package:wanderwell/services/google_cse_service.dart';
-import 'package:wanderwell/services/local_context_service.dart';
+import 'package:awe/models/quest_card.dart';
+import 'package:awe/services/foursquare_service.dart';
+import 'package:awe/services/google_cse_service.dart';
+import 'package:awe/services/local_context_service.dart';
 
 class QuestRagService {
   QuestRagService._();
@@ -80,7 +80,8 @@ class QuestRagService {
         title: buzz.title,
         description: buzz.snippet ?? '',
         source: 'Reddit',
-        actionUrl: 'https://www.google.com/search?q=${Uri.encodeComponent('${buzz.title} $city')}',
+        actionUrl:
+            'https://www.google.com/search?q=${Uri.encodeComponent('${buzz.title} $city')}',
       ));
     }
 
@@ -103,7 +104,8 @@ class QuestRagService {
     return QuestCard(
       type: type,
       title: v.name,
-      description: '${v.category}${v.neighborhood != null ? ' in ${v.neighborhood}' : ''}$ratingStr',
+      description:
+          '${v.category}${v.neighborhood != null ? ' in ${v.neighborhood}' : ''}$ratingStr',
       location: v.neighborhood,
       source: source,
       actionUrl: v.mapsUrl,
@@ -111,7 +113,8 @@ class QuestRagService {
   }
 
   String _foodSource(FoursquareVenue v) {
-    if (v.rating != null && v.rating! >= 8.0) return 'Top-rated (${v.rating}/10)';
+    if (v.rating != null && v.rating! >= 8.0)
+      return 'Top-rated (${v.rating}/10)';
     if (v.rating != null) return 'Rated ${v.rating}/10';
     return 'Well-reviewed';
   }
@@ -170,13 +173,17 @@ class QuestRagService {
   }
 
   /// Gemini ONLY polishes descriptions — never invents places
-  Future<List<QuestCard>> _polishDescriptions(List<QuestCard> cards, String city) async {
+  Future<List<QuestCard>> _polishDescriptions(
+      List<QuestCard> cards, String city) async {
     if (cards.isEmpty) return cards;
 
     try {
-      final model = FirebaseAI.googleAI().generativeModel(model: 'gemini-3.1-flash-lite');
+      final model =
+          FirebaseAI.googleAI().generativeModel(model: 'gemini-3.1-flash-lite');
 
-      final rawData = cards.map((c) => '- ${c.title} (${c.type}, source: ${c.source})').join('\n');
+      final rawData = cards
+          .map((c) => '- ${c.title} (${c.type}, source: ${c.source})')
+          .join('\n');
 
       final prompt = '''
 Here are real verified places in "$city". Write a catchy 2-sentence description for each one.
@@ -207,22 +214,26 @@ Output ONLY this JSON array (same order, same count):
       final text = resp.text;
       if (text == null || text.trim().isEmpty) return cards;
 
-      final cleaned = text.replaceAll('```json', '').replaceAll('```', '').trim();
+      final cleaned =
+          text.replaceAll('```json', '').replaceAll('```', '').trim();
       final descriptions = (jsonDecode(cleaned) as List).cast<String>();
 
       if (descriptions.length != cards.length) {
-        debugPrint('[QuestRag] Description count mismatch: ${descriptions.length} vs ${cards.length}');
+        debugPrint(
+            '[QuestRag] Description count mismatch: ${descriptions.length} vs ${cards.length}');
         return cards;
       }
 
-      return List.generate(cards.length, (i) => QuestCard(
-        type: cards[i].type,
-        title: cards[i].title,
-        description: descriptions[i],
-        location: cards[i].location,
-        source: cards[i].source,
-        actionUrl: cards[i].actionUrl,
-      ));
+      return List.generate(
+          cards.length,
+          (i) => QuestCard(
+                type: cards[i].type,
+                title: cards[i].title,
+                description: descriptions[i],
+                location: cards[i].location,
+                source: cards[i].source,
+                actionUrl: cards[i].actionUrl,
+              ));
     } catch (e) {
       debugPrint('[QuestRag] Polish failed (using raw descriptions): $e');
       return cards;

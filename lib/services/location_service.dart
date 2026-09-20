@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:wanderwell/services/location_types.dart';
+import 'package:awe/services/location_types.dart';
 
 // Use conditional provider to avoid MissingPluginException on web.
 // On mobile (Android/iOS), we use Geolocator. On Web, we use browser Geolocation API.
-import 'package:wanderwell/services/location_service_provider_mobile.dart'
-    if (dart.library.html) 'package:wanderwell/services/location_service_provider_web.dart';
+import 'package:awe/services/location_service_provider_mobile.dart'
+    if (dart.library.html) 'package:awe/services/location_service_provider_web.dart';
 
 class LocationService {
   static final LocationService _instance = LocationService._internal();
@@ -48,7 +48,7 @@ class LocationService {
         'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lon&zoom=10&addressdetails=1');
     try {
       final res = await http.get(uri,
-          headers: {'User-Agent': 'wanderwell-app/1.0 (https://example.com)'});
+          headers: {'User-Agent': 'awe-app/1.0 (https://example.com)'});
       if (res.statusCode != 200) {
         debugPrint('[LocationService] Nominatim HTTP ${res.statusCode}');
         return 'Current Location';
@@ -84,7 +84,7 @@ class LocationService {
     try {
       final uri = Uri.parse('https://ipapi.co/json/');
       final res = await http.get(uri, headers: {
-        'User-Agent': 'wanderwell-app/1.0 (https://example.com)'
+        'User-Agent': 'awe-app/1.0 (https://example.com)'
       }).timeout(const Duration(seconds: 5));
       if (res.statusCode == 200) {
         final data =
@@ -115,7 +115,7 @@ class LocationService {
     try {
       final uri = Uri.parse('https://ipinfo.io/json');
       final res = await http.get(uri, headers: {
-        'User-Agent': 'wanderwell-app/1.0 (https://example.com)'
+        'User-Agent': 'awe-app/1.0 (https://example.com)'
       }).timeout(const Duration(seconds: 5));
       if (res.statusCode != 200) return null;
       final data =

@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/models/wonder_collection.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/models/wonder_collection.dart';
 
 class CollectionService {
   CollectionService._();
@@ -11,6 +11,20 @@ class CollectionService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   List<WonderCollection>? _cachedCollections;
 
+  // DateTime.now() is already the device's own local time/timezone in Dart —
+  // no plugin needed. Wonder doc ids are 'YYYY-MM-DD' day keys, and some can
+  // already be marked ready for a date that's "tomorrow" here but "today"
+  // in a timezone further ahead (e.g. already past midnight there while
+  // it's still evening in India) — this key bounds every trail/count query
+  // to the reader's own local day, same as WonderService.getTodayWonder and
+  // the old PastWondersScreen already did.
+  String _localDayKey() {
+    final now = DateTime.now();
+    final mm = now.month.toString().padLeft(2, '0');
+    final dd = now.day.toString().padLeft(2, '0');
+    return '${now.year}-$mm-$dd';
+  }
+
   // ── Collections ─────────────────────────────────────────────────────────
 
   Future<List<WonderCollection>> getCollections() async {
@@ -19,14 +33,19 @@ class CollectionService {
     try {
       final snap = await _db.collection('collections').get();
 
-      final collections = snap.docs.map((doc) {
-        final data = doc.data();
-        data['id'] = doc.id;
-        return WonderCollection.fromJson(data);
-      }).toList().reversed.toList();
+      final collections = snap.docs
+          .map((doc) {
+            final data = doc.data();
+            data['id'] = doc.id;
+            return WonderCollection.fromJson(data);
+          })
+          .toList()
+          .reversed
+          .toList();
 
       _cachedCollections = collections;
-      debugPrint('[CollectionService] Loaded ${collections.length} collections');
+      debugPrint(
+          '[CollectionService] Loaded ${collections.length} collections');
       return collections;
     } catch (e) {
       debugPrint('[CollectionService] Firestore error: $e');
@@ -45,7 +64,8 @@ class CollectionService {
 
   // ── Wonders (from wonders/ collection ONLY) ─────────────────────────────
 
-  Future<List<Wonder>> getWondersForCollection(WonderCollection collection) async {
+  Future<List<Wonder>> getWondersForCollection(
+      WonderCollection collection) async {
     final wonderMap = <String, Wonder>{};
 
     if (collection.wonderIds.isNotEmpty) {
@@ -60,7 +80,8 @@ class CollectionService {
             final data = doc.data();
             data['id'] = doc.id;
             if (data['createdAt'] is Timestamp) {
-              data['createdAt'] = (data['createdAt'] as Timestamp).toDate().toIso8601String();
+              data['createdAt'] =
+                  (data['createdAt'] as Timestamp).toDate().toIso8601String();
             }
             data.remove('updatedAt');
             wonderMap[doc.id] = Wonder.fromJson(data);
@@ -84,7 +105,8 @@ class CollectionService {
         final data = doc.data()!;
         data['id'] = doc.id;
         if (data['createdAt'] is Timestamp) {
-          data['createdAt'] = (data['createdAt'] as Timestamp).toDate().toIso8601String();
+          data['createdAt'] =
+              (data['createdAt'] as Timestamp).toDate().toIso8601String();
         }
         data.remove('updatedAt');
         return Wonder.fromJson(data);
@@ -103,6 +125,10 @@ class CollectionService {
           .collection('daily_wonders')
           .where('status', isEqualTo: 'ready')
           .orderBy(FieldPath.documentId, descending: true)
+          // Descending order, so "start at" today's key means "today or
+          // earlier" — excludes anything already marked ready for a date
+          // that hasn't arrived yet on this device.
+          .startAt([_localDayKey()])
           .limit(limit)
           .get();
 
@@ -110,7 +136,8 @@ class CollectionService {
         final data = doc.data();
         data['id'] = doc.id;
         if (data['createdAt'] is Timestamp) {
-          data['createdAt'] = (data['createdAt'] as Timestamp).toDate().toIso8601String();
+          data['createdAt'] =
+              (data['createdAt'] as Timestamp).toDate().toIso8601String();
         }
         data.remove('updatedAt');
         return Wonder.fromJson(data);
@@ -118,6 +145,23 @@ class CollectionService {
     } catch (e) {
       debugPrint('[CollectionService] Wonder trail error: $e');
       return [];
+    }
+  }
+
+  /// Total number of published wonders — used to number the trail ("Day
+  /// 89") without downloading every wonder just to count them.
+  Future<int> getReadyWonderCount() async {
+    try {
+      final agg = await _db
+          .collection('daily_wonders')
+          .where('status', isEqualTo: 'ready')
+          .where(FieldPath.documentId, isLessThanOrEqualTo: _localDayKey())
+          .count()
+          .get();
+      return agg.count ?? 0;
+    } catch (e) {
+      debugPrint('[CollectionService] getReadyWonderCount error: $e');
+      return 0;
     }
   }
 
@@ -141,7 +185,8 @@ class CollectionService {
   List<List<T>> _chunk<T>(List<T> list, int size) {
     final chunks = <List<T>>[];
     for (var i = 0; i < list.length; i += size) {
-      chunks.add(list.sublist(i, i + size > list.length ? list.length : i + size));
+      chunks.add(
+          list.sublist(i, i + size > list.length ? list.length : i + size));
     }
     return chunks;
   }

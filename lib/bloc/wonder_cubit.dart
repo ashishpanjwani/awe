@@ -1,8 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/models/wonder_user_state.dart';
-import 'package:wanderwell/services/wonder_service.dart';
-import 'package:wanderwell/services/wonder_user_service.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/models/wonder_user_state.dart';
+import 'package:awe/services/wonder_service.dart';
+import 'package:awe/services/wonder_user_service.dart';
+import 'package:awe/widgets/wonder_page_tint.dart';
 
 abstract class WonderState {}
 
@@ -14,7 +15,8 @@ class WonderLoaded extends WonderState {
   final Wonder wonder;
   final WonderUserState userState;
   final int globalLikeCount;
-  WonderLoaded(this.wonder, this.userState, this.globalLikeCount);
+  final WonderPageTint tint;
+  WonderLoaded(this.wonder, this.userState, this.globalLikeCount, this.tint);
 }
 
 class WonderError extends WonderState {
@@ -34,23 +36,30 @@ class WonderCubit extends Cubit<WonderState> {
       await WonderUserService().markStreak();
       final userState = await WonderUserService().getState();
       final likeCount = await WonderUserService().getLikeCount(wonder.id);
-      emit(WonderLoaded(wonder, userState, likeCount));
+      // Resolved before emitting, so the page renders already tinted —
+      // no color snap once the screen is visible.
+      final tint = await WonderPageTint.fromImageUrl(wonder.imageUrl);
+      emit(WonderLoaded(wonder, userState, likeCount, tint));
     } catch (e) {
       emit(WonderError(e.toString()));
     }
   }
 
-  Future<void> toggleLike(String wonderId) async {
+  Future<void> keepWonder(Wonder wonder, {String? feeling, String? note}) async {
     final current = state;
     if (current is! WonderLoaded) return;
-    final wasLiked = current.userState.isWonderSaved(wonderId);
-    await WonderUserService().toggleSave(wonderId);
-    // Only update stats on like, not on unlike
-    if (!wasLiked) {
-      await WonderUserService().markEngaged(current.wonder);
-    }
+    await WonderUserService().keepWonder(wonder, feeling: feeling, note: note);
+    final updatedState = await WonderUserService().getState();
+    final likeCount = await WonderUserService().getLikeCount(wonder.id);
+    emit(WonderLoaded(current.wonder, updatedState, likeCount, current.tint));
+  }
+
+  Future<void> unkeepWonder(String wonderId) async {
+    final current = state;
+    if (current is! WonderLoaded) return;
+    await WonderUserService().unkeepWonder(wonderId);
     final updatedState = await WonderUserService().getState();
     final likeCount = await WonderUserService().getLikeCount(wonderId);
-    emit(WonderLoaded(current.wonder, updatedState, likeCount));
+    emit(WonderLoaded(current.wonder, updatedState, likeCount, current.tint));
   }
 }

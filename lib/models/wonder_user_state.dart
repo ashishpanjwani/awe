@@ -1,3 +1,5 @@
+import 'package:awe/models/kept_wonder_details.dart';
+
 class WonderUserState {
   final List<String> viewedDates;
   final List<String> savedWonderIds;
@@ -10,6 +12,11 @@ class WonderUserState {
   final Map<String, int> emotionCounts;
   final int totalWondersViewed;
   final String notificationTime;
+  // Per-wonder feeling/note captured in the "Keep this one" sheet. Keyed by
+  // wonderId; membership here always mirrors savedWonderIds (a kept wonder
+  // may have an entry with null feeling/note, but an entry never outlives
+  // its id being in savedWonderIds — see WonderUserService.keepWonder).
+  final Map<String, KeptWonderDetails> keptWonderDetails;
 
   const WonderUserState({
     this.viewedDates = const [],
@@ -23,6 +30,7 @@ class WonderUserState {
     this.emotionCounts = const {},
     this.totalWondersViewed = 0,
     this.notificationTime = '08:30',
+    this.keptWonderDetails = const {},
   });
 
   factory WonderUserState.fromJson(Map<String, dynamic> json) {
@@ -51,6 +59,10 @@ class WonderUserState {
           const {},
       totalWondersViewed: (json['totalWondersViewed'] as num?)?.toInt() ?? 0,
       notificationTime: (json['notificationTime'] as String?) ?? '08:30',
+      keptWonderDetails: (json['keptWonderDetails'] as Map<String, dynamic>?)
+              ?.map((k, v) => MapEntry(
+                  k, KeptWonderDetails.fromJson(v as Map<String, dynamic>))) ??
+          const {},
     );
   }
 
@@ -66,6 +78,8 @@ class WonderUserState {
         'emotionCounts': emotionCounts,
         'totalWondersViewed': totalWondersViewed,
         'notificationTime': notificationTime,
+        'keptWonderDetails':
+            keptWonderDetails.map((k, v) => MapEntry(k, v.toJson())),
       };
 
   WonderUserState copyWith({
@@ -80,6 +94,7 @@ class WonderUserState {
     Map<String, int>? emotionCounts,
     int? totalWondersViewed,
     String? notificationTime,
+    Map<String, KeptWonderDetails>? keptWonderDetails,
   }) {
     return WonderUserState(
       viewedDates: viewedDates ?? this.viewedDates,
@@ -93,8 +108,12 @@ class WonderUserState {
       emotionCounts: emotionCounts ?? this.emotionCounts,
       totalWondersViewed: totalWondersViewed ?? this.totalWondersViewed,
       notificationTime: notificationTime ?? this.notificationTime,
+      keptWonderDetails: keptWonderDetails ?? this.keptWonderDetails,
     );
   }
 
   bool isWonderSaved(String wonderId) => savedWonderIds.contains(wonderId);
+
+  KeptWonderDetails? keepDetailsFor(String wonderId) =>
+      keptWonderDetails[wonderId];
 }

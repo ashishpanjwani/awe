@@ -5,10 +5,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fba;
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart';
-import 'package:wanderwell/models/quest_models.dart';
-import 'package:wanderwell/services/local_context_service.dart';
-import 'package:wanderwell/services/location_service.dart';
-import 'package:wanderwell/utils/app_utils.dart';
+import 'package:awe/models/quest_models.dart';
+import 'package:awe/services/local_context_service.dart';
+import 'package:awe/services/location_service.dart';
+import 'package:awe/utils/app_utils.dart';
 
 enum QuestEntryType { quest, microAdventure }
 
@@ -39,7 +39,8 @@ class _DailyContext {
     final now = DateTime.now();
 
     // 1. Start Location fetch immediately
-    final loc = await LocationService().getCurrentLocationWithName(allowIpFallback: false);
+    final loc = await LocationService()
+        .getCurrentLocationWithName(allowIpFallback: false);
 
     final place = loc?.name ?? 'your area';
     final lat = loc?.lat;
@@ -58,7 +59,8 @@ class _DailyContext {
     // 3. Compute time context synchronously (which is fast)
     final season = QuestService._seasonForStatic(now, lat: lat);
     final dayPart = QuestService._dayPeriodStatic(now);
-    final isWeekend = (now.weekday == DateTime.saturday || now.weekday == DateTime.sunday);
+    final isWeekend =
+        (now.weekday == DateTime.saturday || now.weekday == DateTime.sunday);
 
     return _DailyContext(
       place: place,
@@ -109,8 +111,8 @@ class QuestService {
       DailyQuests generated;
       try {
         // Fetch context once for the generation attempt
-        final context = await _DailyContext.fetch(); 
-        generated = await _generateDailyAI(context: context); 
+        final context = await _DailyContext.fetch();
+        generated = await _generateDailyAI(context: context);
       } catch (e, st) {
         debugPrint('[QuestService] _generateDailyAI failed, falling back. $e');
         debugPrint('$st');
@@ -149,7 +151,8 @@ class QuestService {
 
       QuestOfTheMoment newQuest;
       try {
-        newQuest = await _generateQuestAI(context: context, avoidTitle: prevTitle);
+        newQuest =
+            await _generateQuestAI(context: context, avoidTitle: prevTitle);
       } catch (e, st) {
         debugPrint('[QuestService] _generateQuestAI failed, falling back. $e');
         debugPrint('$st');
@@ -196,7 +199,8 @@ class QuestService {
 
       MicroAdventure newMicro;
       try {
-        newMicro = await _generateMicroAI(context: context, avoidTitle: prevTitle);
+        newMicro =
+            await _generateMicroAI(context: context, avoidTitle: prevTitle);
       } catch (e, st) {
         debugPrint('[QuestService] _generateMicroAI failed, falling back. $e');
         debugPrint('$st');
@@ -323,17 +327,17 @@ class QuestService {
   Future<DailyQuests> _generateDailyAI({required _DailyContext context}) async {
     final nowKey = AppUtils.todayKey();
 
-    debugPrint('[QuestService] Generating for: ${context.place} ${context.lat},${context.lon} | buzz=${context.localBuzz.length}');
+    debugPrint(
+        '[QuestService] Generating for: ${context.place} ${context.lat},${context.lon} | buzz=${context.localBuzz.length}');
 
     // Run quest (JSON mode + Reddit buzz) and micro-adventure (grounded) in parallel.
     // Grounded micro falls back to the standard JSON path if it fails.
     final results = await Future.wait([
       _generateQuestFromDailyContext(context: context),
-      _generateMicroAIGrounded(context: context)
-          .catchError((e) {
-            debugPrint('[QuestService] Grounded micro failed, falling back: $e');
-            return _generateMicroAI(context: context);
-          }),
+      _generateMicroAIGrounded(context: context).catchError((e) {
+        debugPrint('[QuestService] Grounded micro failed, falling back: $e');
+        return _generateMicroAI(context: context);
+      }),
     ]);
 
     return DailyQuests(
@@ -360,21 +364,26 @@ class QuestService {
     );
 
     final text = resp.text;
-    if (text == null || text.trim().isEmpty) throw Exception('Empty response from model');
+    if (text == null || text.trim().isEmpty)
+      throw Exception('Empty response from model');
 
-    final decoded = jsonDecode(_sanitizeJson(_extractFirstJsonObject(text))) as Map<String, dynamic>;
-    return _questFromLLM((decoded['quest'] ?? {}) as Map<String, dynamic>, fallbackPlace: context.place);
+    final decoded = jsonDecode(_sanitizeJson(_extractFirstJsonObject(text)))
+        as Map<String, dynamic>;
+    return _questFromLLM((decoded['quest'] ?? {}) as Map<String, dynamic>,
+        fallbackPlace: context.place);
   }
 
-  Future<QuestOfTheMoment> _generateQuestAI({required _DailyContext context, String? avoidTitle}) async {
-    debugPrint('[QuestService] generateQuestAI: ${context.place} ${context.lat},${context.lon}');
+  Future<QuestOfTheMoment> _generateQuestAI(
+      {required _DailyContext context, String? avoidTitle}) async {
+    debugPrint(
+        '[QuestService] generateQuestAI: ${context.place} ${context.lat},${context.lon}');
 
     final model = FirebaseAI.googleAI().generativeModel(model: _modelName);
     final prompt = _buildQuestOnlyPrompt(
       context: context,
       avoidTitle: avoidTitle,
     );
-    
+
     // Up to 3 attempts to avoid repeating titles
     for (int attempt = 0; attempt < 3; attempt++) {
       final resp = await model.generateContent(
@@ -403,8 +412,10 @@ class QuestService {
     return _generateQuestAvoiding(titleContext, avoidTitle: avoidTitle);
   }
 
-  Future<MicroAdventure> _generateMicroAI({required _DailyContext context, String? avoidTitle}) async {
-    debugPrint('[QuestService] generateMicroAI: ${context.place} ${context.lat},${context.lon}');
+  Future<MicroAdventure> _generateMicroAI(
+      {required _DailyContext context, String? avoidTitle}) async {
+    debugPrint(
+        '[QuestService] generateMicroAI: ${context.place} ${context.lat},${context.lon}');
 
     final model = FirebaseAI.googleAI().generativeModel(model: _modelName);
     final prompt = _buildMicroOnlyPrompt(
@@ -478,7 +489,8 @@ Keep it safe, low-cost or free, feasible in 60 minutes.$avoid
       final micro = _parseMicroFromFreeText(text, fallbackPlace: context.place);
       if (avoidTitle != null && _isSimilarTitle(micro.title, avoidTitle)) {
         // Similar to previous — return as-is rather than looping; the caller can retry
-        debugPrint('[QuestService] Grounded micro similar to previous, using anyway');
+        debugPrint(
+            '[QuestService] Grounded micro similar to previous, using anyway');
       }
       return micro;
     } catch (e, st) {
@@ -516,7 +528,8 @@ Keep it safe, low-cost or free, feasible in 60 minutes.$avoid
         ? '(${context.lat!.toStringAsFixed(2)},${context.lon!.toStringAsFixed(2)})'
         : '';
 
-    final contextLine = 'Context: season=${context.season}; time=${context.dayPart}; '
+    final contextLine =
+        'Context: season=${context.season}; time=${context.dayPart}; '
         '${context.isWeekend ? 'weekend' : 'weekday'}'
         '${context.weather != null ? '; weather=${context.weather!}' : ''}.';
 
@@ -565,7 +578,8 @@ Rules:
   /// Returns an empty string if there are no items.
   String _buildBuzzSection(List<LocalBuzzItem> items) {
     if (items.isEmpty) return '';
-    final buf = StringBuffer('\nLOCAL BUZZ (what locals and Instagram are saying about this city right now):\n');
+    final buf = StringBuffer(
+        '\nLOCAL BUZZ (what locals and Instagram are saying about this city right now):\n');
     for (final item in items.take(6)) {
       final tag = item.source == 'reddit' ? '[Community]' : '[Web]';
       buf.write('- $tag ${item.title}');
@@ -579,14 +593,17 @@ Rules:
   }
 
   // 🎯 REFINED PROMPT: Pushes for concrete experiential activities
-  String _buildQuestOnlyPrompt({required _DailyContext context, String? avoidTitle}) {
-    final locLine = (context.lat != null && context.lon != null) ? 
-        '(${context.lat!.toStringAsFixed(2)},${context.lon!.toStringAsFixed(2)})' : '';
+  String _buildQuestOnlyPrompt(
+      {required _DailyContext context, String? avoidTitle}) {
+    final locLine = (context.lat != null && context.lon != null)
+        ? '(${context.lat!.toStringAsFixed(2)},${context.lon!.toStringAsFixed(2)})'
+        : '';
     final avoid = (avoidTitle == null || avoidTitle.trim().isEmpty)
         ? ''
         : '\nAvoid repeating, paraphrasing, or using the same landmark/theme as: "$avoidTitle". Choose a different local hook.';
     final wx = context.weather != null ? '; weather=${context.weather}' : '';
-    final personalizationInstruction = 'Use location/coordinates to imagine a realistic local setting (e.g., architecture, terrain).';
+    final personalizationInstruction =
+        'Use location/coordinates to imagine a realistic local setting (e.g., architecture, terrain).';
 
     return '''
 System instruction: Output ONLY JSON for a single quest object.
@@ -606,14 +623,17 @@ Rules:
   }
 
   // 🎯 REFINED PROMPT: Pushes for concrete experiential activities
-  String _buildMicroOnlyPrompt({required _DailyContext context, String? avoidTitle}) {
-    final locLine = (context.lat != null && context.lon != null) ? 
-        '(${context.lat!.toStringAsFixed(2)},${context.lon!.toStringAsFixed(2)})' : '';
+  String _buildMicroOnlyPrompt(
+      {required _DailyContext context, String? avoidTitle}) {
+    final locLine = (context.lat != null && context.lon != null)
+        ? '(${context.lat!.toStringAsFixed(2)},${context.lon!.toStringAsFixed(2)})'
+        : '';
     final avoid = (avoidTitle == null || avoidTitle.trim().isEmpty)
         ? ''
         : '\nAvoid repeating, paraphrasing, or using the same landmark/theme as: "$avoidTitle". Use a different angle or area.';
     final wx = context.weather != null ? '; weather=${context.weather}' : '';
-    final personalizationInstruction = 'Use location/coordinates to imagine a realistic, **EXPERIENCE-DRIVEN** local activity type (e.g., regional cuisine cooking, local artisan workshop, city-specific hiking trail).';
+    final personalizationInstruction =
+        'Use location/coordinates to imagine a realistic, **EXPERIENCE-DRIVEN** local activity type (e.g., regional cuisine cooking, local artisan workshop, city-specific hiking trail).';
 
     return '''
 System instruction: Output ONLY JSON for a micro adventure object.

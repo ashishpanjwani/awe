@@ -1,33 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:wanderwell/firebase_options.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/firebase_options.dart';
+import 'package:awe/theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wanderwell/bloc/auth_cubit.dart';
-import 'package:wanderwell/widgets/app_viewport.dart';
-import 'package:wanderwell/screens/splash_screen.dart';
-import 'package:wanderwell/widgets/bottom_nav_shell.dart';
-import 'package:wanderwell/screens/welcome_screen.dart';
-import 'package:wanderwell/screens/onboarding_screen.dart';
-import 'package:wanderwell/screens/itinerary_builder_screen.dart';
-import 'package:wanderwell/screens/loading_screen.dart';
-import 'package:wanderwell/screens/itinerary_result_screen.dart';
-import 'package:wanderwell/screens/quest_screen.dart';
-import 'package:wanderwell/screens/profile_screen.dart';
-import 'package:wanderwell/screens/saved_itineraries_screen.dart';
-import 'package:wanderwell/screens/privacy_policy_screen.dart';
-import 'package:wanderwell/screens/terms_and_conditions_screen.dart';
-import 'package:wanderwell/screens/settings_screen.dart';
-import 'package:wanderwell/screens/wonder_archive_screen.dart';
-import 'package:wanderwell/screens/paywall_screen.dart';
-import 'package:wanderwell/services/premium_service.dart';
-import 'package:wanderwell/screens/past_wonders_screen.dart';
-import 'package:wanderwell/screens/collection_detail_screen.dart';
-import 'package:wanderwell/screens/wonder_reader_screen.dart';
-import 'package:wanderwell/screens/journey_list_screen.dart';
-import 'package:wanderwell/screens/journey_detail_screen.dart';
-import 'package:wanderwell/services/auth_service.dart';
-import 'package:wanderwell/services/notification_service.dart';
+import 'package:awe/bloc/auth_cubit.dart';
+import 'package:awe/widgets/app_viewport.dart';
+import 'package:awe/screens/splash_screen.dart';
+import 'package:awe/widgets/bottom_nav_shell.dart';
+import 'package:awe/screens/welcome_screen.dart';
+import 'package:awe/screens/onboarding_screen.dart';
+import 'package:awe/screens/itinerary_builder_screen.dart';
+import 'package:awe/screens/loading_screen.dart';
+import 'package:awe/screens/itinerary_result_screen.dart';
+import 'package:awe/screens/quest_screen.dart';
+import 'package:awe/screens/profile_screen.dart';
+import 'package:awe/screens/saved_itineraries_screen.dart';
+import 'package:awe/screens/privacy_policy_screen.dart';
+import 'package:awe/screens/terms_and_conditions_screen.dart';
+import 'package:awe/screens/settings_screen.dart';
+import 'package:awe/screens/wonder_archive_screen.dart';
+import 'package:awe/screens/paywall_screen.dart';
+import 'package:awe/services/premium_service.dart';
+import 'package:awe/screens/past_wonders_screen.dart';
+import 'package:awe/screens/collection_detail_screen.dart';
+import 'package:awe/screens/wonder_reader_screen.dart';
+import 'package:awe/screens/journey_list_screen.dart';
+import 'package:awe/screens/journey_detail_screen.dart';
+import 'package:awe/services/auth_service.dart';
+import 'package:awe/services/notification_service.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -105,7 +105,8 @@ class FlowApp extends StatelessWidget {
           },
           '/itinerary_result': (context) {
             final args = ModalRoute.of(context)!.settings.arguments;
-            final map = (args is Map<String, dynamic>) ? args : <String, dynamic>{};
+            final map =
+                (args is Map<String, dynamic>) ? args : <String, dynamic>{};
             return ItineraryResultScreen(data: map);
           },
           // '/quest': (context) => const QuestScreen(), // Quest feature temporarily disabled
@@ -115,7 +116,8 @@ class FlowApp extends StatelessWidget {
           '/terms': (context) => const TermsAndConditionsScreen(),
           '/settings': (context) => const SettingsScreen(),
           '/onboarding': (context) => OnboardingScreen(
-                onFinished: () => Navigator.of(context).pushNamedAndRemoveUntil('/', (r) => false),
+                onFinished: () => Navigator.of(context)
+                    .pushNamedAndRemoveUntil('/', (r) => false),
               ),
         },
         onGenerateRoute: (settings) {
@@ -141,7 +143,8 @@ class FlowApp extends StatelessWidget {
             final id = name.substring('/wonder/read/'.length);
             return MaterialPageRoute(
               settings: RouteSettings(name: name),
-              builder: (_) => WonderReaderScreen(wonderId: id, source: 'wonders'),
+              builder: (_) =>
+                  WonderReaderScreen(wonderId: id, source: 'wonders'),
             );
           }
 
@@ -187,7 +190,8 @@ class _RootDeciderState extends State<_RootDecider> {
     // Use a subscription instead of StreamBuilder so the build method
     // only re-runs when auth state genuinely changes (login ↔ logout),
     // not on every stream re-emission during navigation transitions.
-    _authSub = firebase_auth.FirebaseAuth.instance.authStateChanges().listen((user) {
+    _authSub =
+        firebase_auth.FirebaseAuth.instance.authStateChanges().listen((user) {
       final loggedIn = user != null || AuthService().isLoggedIn;
       if (_isLoggedIn != loggedIn && mounted) {
         setState(() => _isLoggedIn = loggedIn);

@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:wanderwell/bloc/wonder_cubit.dart';
-import 'package:wanderwell/data/wonder_categories.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/models/wonder_user_state.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/bloc/wonder_cubit.dart';
+import 'package:awe/data/wonder_categories.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/models/wonder_user_state.dart';
+import 'package:awe/theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:wanderwell/widgets/related_wonders.dart';
+import 'package:awe/widgets/keep_wonder_sheet.dart';
+import 'package:awe/widgets/login_prompt_sheet.dart';
+import 'package:awe/widgets/related_wonders.dart';
+import 'package:awe/widgets/wonder_action_row.dart';
+import 'package:awe/widgets/wonder_page_tint.dart';
 
 class DailyWonderScreen extends StatelessWidget {
   const DailyWonderScreen({super.key});
@@ -35,6 +38,7 @@ class _DailyWonderView extends StatelessWidget {
             wonder: state.wonder,
             userState: state.userState,
             globalLikeCount: state.globalLikeCount,
+            tint: state.tint,
           );
         }
         if (state is WonderError) {
@@ -44,12 +48,18 @@ class _DailyWonderView extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.auto_awesome, size: 48, color: AweColors.textSecondary.withValues(alpha: 0.4)),
+                  Icon(Icons.auto_awesome,
+                      size: 48,
+                      color: AweColors.textSecondary.withValues(alpha: 0.4)),
                   const SizedBox(height: 16),
-                  Text('Couldn\'t load today\'s wonder', style: GoogleFonts.sourceSans3(color: AweColors.textSecondary)),
+                  Text('Couldn\'t load today\'s wonder',
+                      style: GoogleFonts.sourceSans3(
+                          color: AweColors.textSecondary)),
                   const SizedBox(height: 12),
                   TextButton(
-                    onPressed: () => context.read<WonderCubit>().loadTodayWonder(refresh: true),
+                    onPressed: () => context
+                        .read<WonderCubit>()
+                        .loadTodayWonder(refresh: true),
                     child: const Text('Try again'),
                   ),
                 ],
@@ -89,24 +99,54 @@ class _DailyWonderView extends StatelessWidget {
   }
 }
 
+/// Gates on sign-in, then opens the "Keep this one" sheet — reopening it
+/// pre-filled if this wonder is already kept, so it acts as an edit rather
+/// than a fresh keep.
+Future<void> _onKeepTap(
+    BuildContext context, Wonder wonder, WonderUserState userState) async {
+  final cubit = context.read<WonderCubit>();
+  final signedIn = await requireLogin(
+    context,
+    headline: 'Save what moves you',
+    body: "Sign in to keep this one and start building your Atlas.",
+  );
+  if (!signedIn || !context.mounted) return;
+  final isKept = userState.isWonderSaved(wonder.id);
+  final existing = userState.keepDetailsFor(wonder.id);
+  await showKeepWonderSheet(
+    context,
+    isEditing: isKept,
+    initialFeeling: existing?.feeling,
+    initialNote: existing?.note,
+    onSave: (feeling, note) =>
+        cubit.keepWonder(wonder, feeling: feeling, note: note),
+    onRemove: isKept ? () => cubit.unkeepWonder(wonder.id) : null,
+  );
+}
+
 class _WonderContent extends StatelessWidget {
   final Wonder wonder;
   final WonderUserState userState;
   final int globalLikeCount;
-  const _WonderContent({required this.wonder, required this.userState, required this.globalLikeCount});
+  final WonderPageTint tint;
+  const _WonderContent(
+      {required this.wonder,
+      required this.userState,
+      required this.globalLikeCount,
+      required this.tint});
 
   @override
   Widget build(BuildContext context) {
     final category = WonderCategory.fromString(wonder.category);
-    final emotion = WonderEmotion.fromString(wonder.emotion);
     final isSaved = userState.isWonderSaved(wonder.id);
-    final storyParagraphs = wonder.story.split('\n').where((p) => p.trim().isNotEmpty).toList();
+    final storyParagraphs =
+        wonder.story.split('\n').where((p) => p.trim().isNotEmpty).toList();
 
     return Scaffold(
-      backgroundColor: AweColors.background,
+      backgroundColor: tint.background,
       body: CustomScrollView(
         slivers: [
-          // Hero — clean image, no overlay
+          // Hero — dissolves into the tinted page rather than cutting off
           SliverToBoxAdapter(
             child: SizedBox(
               height: MediaQuery.of(context).size.height * 0.64,
@@ -114,52 +154,43 @@ class _WonderContent extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   _buildHeroImage(),
-                  // Category pill — top right
-                  Positioned(
-                    top: MediaQuery.of(context).padding.top + 14,
-                    right: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                  // One continuous fade over the whole photo — barely
+                  // touches it up top, only fully resolves near the very
+                  // bottom. A flat wash + a short fixed-height fade isn't
+                  // enough on a dark photo: a light wash barely lightens
+                  // near-black pixels, so the melt only reads as a seam
+                  // right at the end. Spanning the whole image and easing
+                  // in early gives it room to dissolve gradually instead.
+                  Positioned.fill(
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: category.color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            category.label.toUpperCase(),
-                            style: GoogleFonts.ibmPlexMono(
-                              fontSize: 11,
-                              letterSpacing: 1.0,
-                              fontWeight: FontWeight.w500,
-                              color: AweColors.textPrimary,
-                            ),
-                          ),
-                        ],
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0, 0.45, 0.68, 0.82, 0.92, 1],
+                          colors: [
+                            tint.background.withValues(alpha: 0.05),
+                            tint.background.withValues(alpha: 0.08),
+                            tint.background.withValues(alpha: 0.22),
+                            tint.background.withValues(alpha: 0.5),
+                            tint.background.withValues(alpha: 0.8),
+                            tint.background,
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  // Location — bottom right
+                  // Category/date sit on the fade, where the photo has
+                  // already dissolved enough into the tint to stay legible.
                   Positioned(
-                    right: 16,
+                    left: 24,
                     bottom: 14,
                     child: Text(
-                      '${wonder.place.name.toUpperCase()}, ${wonder.place.region.toUpperCase()}',
+                      '${category.label.toUpperCase()} · ${DateFormat('d MMMM yyyy').format(DateTime.now()).toUpperCase()}',
                       style: GoogleFonts.ibmPlexMono(
-                        fontSize: 9.5,
-                        letterSpacing: 1.2,
-                        color: Colors.white.withValues(alpha: 0.9),
-                        shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
+                        fontSize: 10.5,
+                        letterSpacing: 1.4,
+                        color: tint.accent,
                       ),
                     ),
                   ),
@@ -170,40 +201,32 @@ class _WonderContent extends StatelessWidget {
           // Title section — below image
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 22, 24, 4),
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${emotion.label.toUpperCase()} · ${DateFormat('d MMMM yyyy').format(DateTime.now()).toUpperCase()}',
-                    style: GoogleFonts.ibmPlexMono(
-                      fontSize: 10.5,
-                      letterSpacing: 1.4,
-                      color: emotion.color,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
                     wonder.title,
-                    style: GoogleFonts.dmSerifDisplay(
+                    style: GoogleFonts.newsreader(
                       fontSize: 36,
                       height: 1.1,
-                      color: AweColors.accentSlate,
+                      color: tint.title,
                       letterSpacing: -0.3,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     wonder.subtitle,
-                    style: GoogleFonts.dmSerifDisplay(
+                    style: GoogleFonts.newsreader(
                       fontSize: 16,
                       fontStyle: FontStyle.italic,
                       height: 1.5,
-                      color: AweColors.textSecondary,
+                      color: tint.subtitle,
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Container(width: 40, height: 2, color: AweColors.accentGold),
+                  Container(width: 40, height: 2, color: tint.accent),
                 ],
               ),
             ),
@@ -234,7 +257,8 @@ class _WonderContent extends StatelessWidget {
                           style: GoogleFonts.ibmPlexMono(
                             fontSize: 10,
                             letterSpacing: 0.3,
-                            color: AweColors.textSecondary.withValues(alpha: 0.5),
+                            color:
+                                AweColors.textSecondary.withValues(alpha: 0.5),
                           ),
                         ),
                       ],
@@ -243,7 +267,8 @@ class _WonderContent extends StatelessWidget {
                   if (userState.currentStreak > 0) ...[
                     const SizedBox(width: 10),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 5),
                       decoration: BoxDecoration(
                         color: AweColors.streakBackground,
                         borderRadius: BorderRadius.circular(30),
@@ -251,7 +276,8 @@ class _WonderContent extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.local_fire_department, size: 13, color: AweColors.streakFlame),
+                          Icon(Icons.local_fire_department,
+                              size: 13, color: AweColors.streakFlame),
                           const SizedBox(width: 6),
                           Text(
                             '${userState.currentStreak}',
@@ -282,7 +308,7 @@ class _WonderContent extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 17),
                       child: Text(
                         para,
-                        style: GoogleFonts.sourceSans3(
+                        style: GoogleFonts.newsreader(
                           fontSize: 16.5,
                           height: 1.74,
                           color: AweColors.textBody,
@@ -294,7 +320,7 @@ class _WonderContent extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 17),
                     child: Text(
                       para,
-                      style: GoogleFonts.sourceSans3(
+                      style: GoogleFonts.newsreader(
                         fontSize: 16.5,
                         height: 1.74,
                         color: AweColors.textBody,
@@ -344,123 +370,15 @@ class _WonderContent extends StatelessWidget {
             ),
           // Actions
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(28, 0, 28, 34),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 34),
             sliver: SliverToBoxAdapter(
-              child: Row(
-                children: [
-                  // Save
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => context.read<WonderCubit>().toggleLike(wonder.id),
-                      child: Container(
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: isSaved ? AweColors.sparkBackground : AweColors.cardSurface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: isSaved ? AweColors.accentTeal.withValues(alpha: 0.3) : AweColors.divider),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              isSaved ? Icons.favorite : Icons.favorite_border,
-                              size: 22,
-                              color: isSaved ? const Color(0xFFB5483D) : AweColors.textPrimary,
-                            ),
-                            const SizedBox(width: 8),
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isSaved ? 'Liked' : 'Like',
-                                  style: GoogleFonts.sourceSans3(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: isSaved ? const Color(0xFFB5483D) : AweColors.textPrimary,
-                                  ),
-                                ),
-                                if (globalLikeCount > 0)
-                                  Text(
-                                    '$globalLikeCount ${globalLikeCount == 1 ? 'like' : 'likes'}',
-                                    style: GoogleFonts.ibmPlexMono(
-                                      fontSize: 10,
-                                      color: AweColors.textSecondary,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  // Share
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        SharePlus.instance.share(
-                          ShareParams(
-                            title: wonder.title,
-                            text: '${wonder.title}\n\n"${wonder.subtitle}"\n\n— Discovered on Awe\nhttps://play.google.com/store/apps/details?id=com.feelsgood.awe',
-                          ),
-                        );
-                      },
-                      child: Container(
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: AweColors.cardSurface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AweColors.divider),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.north_east, size: 18, color: AweColors.textPrimary),
-                            const SizedBox(height: 5),
-                            Text(
-                              'Share',
-                              style: GoogleFonts.sourceSans3(fontSize: 12.5, color: AweColors.textPrimary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  // Plan a trip
-                  Expanded(
-                    flex: 2,
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pushNamed(
-                        '/itinerary',
-                        arguments: {'destination': '${wonder.place.name}, ${wonder.place.country}'},
-                      ),
-                      child: Container(
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: AweColors.buttonPrimary,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text('✈ ', style: const TextStyle(fontSize: 15)),
-                            Text(
-                              'Plan a trip',
-                              style: GoogleFonts.sourceSans3(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              child: WonderActionRow(
+                wonder: wonder,
+                isKept: isSaved,
+                onKeepTap: () => _onKeepTap(context, wonder, userState),
+                globalLikeCount: globalLikeCount,
+                feeling: userState.keepDetailsFor(wonder.id)?.feeling,
+                note: userState.keepDetailsFor(wonder.id)?.note,
               ),
             ),
           ),
@@ -501,4 +419,3 @@ class _WonderContent extends StatelessWidget {
     );
   }
 }
-

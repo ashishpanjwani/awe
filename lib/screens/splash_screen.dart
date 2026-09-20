@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/services/auth_service.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/services/auth_service.dart';
+import 'package:awe/theme.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -118,8 +118,8 @@ class _SplashScreenState extends State<SplashScreen>
                     AnimatedBuilder(
                       animation: _floatController,
                       builder: (context, child) {
-                        final t = Curves.easeInOut
-                            .transform(_floatController.value);
+                        final t =
+                            Curves.easeInOut.transform(_floatController.value);
                         return Transform.translate(
                           offset: Offset(0, -12.0 * t),
                           child: child,
@@ -147,7 +147,7 @@ class _SplashScreenState extends State<SplashScreen>
                     const SizedBox(height: 16),
                     Text(
                       'Awe',
-                      style: GoogleFonts.dmSerifDisplay(
+                      style: GoogleFonts.newsreader(
                         fontSize: 62,
                         height: 1,
                         color: AweColors.textPrimary,

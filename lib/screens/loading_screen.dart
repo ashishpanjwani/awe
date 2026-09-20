@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/theme.dart';
 
 class LoadingScreen extends StatefulWidget {
   const LoadingScreen({
@@ -43,7 +43,8 @@ class _LoadingScreenState extends State<LoadingScreen> {
       setState(() => _index = (_index + 1) % _lines.length);
     });
 
-    if (widget.initialProgressText != null && widget.initialProgressText!.trim().isNotEmpty) {
+    if (widget.initialProgressText != null &&
+        widget.initialProgressText!.trim().isNotEmpty) {
       _liveLine = widget.initialProgressText;
     }
 
@@ -58,12 +59,14 @@ class _LoadingScreenState extends State<LoadingScreen> {
     if (task != null) {
       task.then((data) {
         if (!mounted) return;
-        Navigator.of(context).pushReplacementNamed('/itinerary_result', arguments: data);
+        Navigator.of(context)
+            .pushReplacementNamed('/itinerary_result', arguments: data);
       }).catchError((e, st) {
         debugPrint('[LoadingScreen] Generation failed: $e');
         debugPrintStack(stackTrace: st);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Generation failed: $e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Generation failed: $e')));
         Navigator.of(context).pop();
       });
     }
@@ -88,26 +91,30 @@ class _LoadingScreenState extends State<LoadingScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Lottie.asset('assets/animations/camping_car.json', repeat: true),
+                    Lottie.asset('assets/animations/camping_car.json',
+                        repeat: true),
                     const SizedBox(height: 16),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 350),
                       switchInCurve: Curves.easeOutCubic,
                       switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (Widget child, Animation<double> animation) {
+                      transitionBuilder:
+                          (Widget child, Animation<double> animation) {
                         final slideAnim = Tween<Offset>(
                           begin: const Offset(0, 0.10),
                           end: Offset.zero,
-                        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
+                        ).animate(CurvedAnimation(
+                            parent: animation, curve: Curves.easeOutCubic));
                         return FadeTransition(
                           opacity: animation,
-                          child: SlideTransition(position: slideAnim, child: child),
+                          child: SlideTransition(
+                              position: slideAnim, child: child),
                         );
                       },
                       child: Text(
                         _liveLine ?? _lines[_index],
                         key: ValueKey<String>(_liveLine ?? _lines[_index]),
-                        style: GoogleFonts.dmSerifDisplay(
+                        style: GoogleFonts.newsreader(
                           fontSize: 18,
                           color: AweColors.accentTeal,
                         ),
@@ -128,7 +135,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                 children: [
                   Text(
                     'Almost there!',
-                    style: GoogleFonts.dmSerifDisplay(
+                    style: GoogleFonts.newsreader(
                       fontSize: 18,
                       color: AweColors.textPrimary,
                     ),

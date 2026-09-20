@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/models/wonder_collection.dart';
-import 'package:wanderwell/services/collection_service.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/models/wonder_collection.dart';
+import 'package:awe/services/collection_service.dart';
 
 abstract class CollectionsState {}
 
@@ -48,7 +48,8 @@ class CollectionsCubit extends Cubit<CollectionsState> {
         emit(CollectionsError('Collection not found'));
         return;
       }
-      final wonders = await CollectionService().getWondersForCollection(collection);
+      final wonders =
+          await CollectionService().getWondersForCollection(collection);
       emit(CollectionDetailLoaded(collection, wonders));
     } catch (e) {
       debugPrint('[CollectionsCubit] Error: $e');

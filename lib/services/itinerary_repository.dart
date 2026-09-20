@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
-import 'package:wanderwell/models/itinerary.dart';
+import 'package:awe/models/itinerary.dart';
 
 class ItineraryRepository {
   ItineraryRepository._();

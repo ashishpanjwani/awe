@@ -13,10 +13,10 @@ class QuestScreen extends StatelessWidget {
 
 /*
 import 'package:flutter/foundation.dart';
-import 'package:wanderwell/services/location_service.dart';
-import 'package:wanderwell/models/quest_models.dart';
-import 'package:wanderwell/services/quest_service.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/services/location_service.dart';
+import 'package:awe/models/quest_models.dart';
+import 'package:awe/services/quest_service.dart';
+import 'package:awe/theme.dart';
 
 class QuestScreen extends StatefulWidget {
   const QuestScreen({super.key});

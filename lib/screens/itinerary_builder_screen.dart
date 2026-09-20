@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/theme.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
-import 'package:wanderwell/services/photon_service.dart';
-import 'package:wanderwell/models/place_suggestion.dart';
-import 'package:wanderwell/services/itinerary_ai_service.dart';
-import 'package:wanderwell/services/premium_service.dart';
-
+import 'package:awe/services/photon_service.dart';
+import 'package:awe/models/place_suggestion.dart';
+import 'package:awe/services/itinerary_ai_service.dart';
+import 'package:awe/services/premium_service.dart';
 
 class ItineraryBuilderScreen extends StatefulWidget {
   final String? initialDestination;
@@ -52,18 +51,50 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
   ];
   int _diversityIndex = 1;
 
-  final List<String> _partyOptions = const ['Couple', 'Family', 'Friends', 'Solo'];
+  final List<String> _partyOptions = const [
+    'Couple',
+    'Family',
+    'Friends',
+    'Solo'
+  ];
   int _partyIndex = 0;
 
   final List<String> _dietaryOptions = const [
-    'No preference', 'Vegetarian', 'Vegan', 'Pescatarian',
-    'Halal', 'Kosher', 'Gluten-free', 'Jain',
+    'No preference',
+    'Vegetarian',
+    'Vegan',
+    'Pescatarian',
+    'Halal',
+    'Kosher',
+    'Gluten-free',
+    'Jain',
   ];
   int _dietaryIndex = 0;
 
   String _formatLongDate(DateTime d) {
-    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const monthsAbbr = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const weekdays = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday'
+    ];
+    const monthsAbbr = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
     final w = weekdays[(d.weekday - 1).clamp(0, 6)];
     final m = monthsAbbr[(d.month - 1).clamp(0, 11)];
     return '$w, ${d.day} $m ${d.year}';
@@ -73,7 +104,8 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
   void initState() {
     super.initState();
     _photon.prewarm();
-    if (widget.initialDestination != null && widget.initialDestination!.isNotEmpty) {
+    if (widget.initialDestination != null &&
+        widget.initialDestination!.isNotEmpty) {
       _destinationCtrl.text = widget.initialDestination!;
     }
   }
@@ -132,7 +164,8 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
             ),
             suggestionsCallback: (pattern) async {
               try {
-                return await _photon.autocomplete(pattern, limit: 8, lang: 'en');
+                return await _photon.autocomplete(pattern,
+                    limit: 8, lang: 'en');
               } catch (e) {
                 debugPrint('Typeahead search error: $e');
                 return [];
@@ -152,7 +185,8 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
                       color: AweColors.accentTeal.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.location_on_outlined, color: AweColors.accentTeal, size: 22),
+                    child: const Icon(Icons.location_on_outlined,
+                        color: AweColors.accentTeal, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -190,9 +224,11 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
               return Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border(bottom: BorderSide(color: AweColors.divider, width: 1)),
+                  border: Border(
+                      bottom: BorderSide(color: AweColors.divider, width: 1)),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -203,7 +239,8 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
                         color: AweColors.accentTeal.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.place_outlined, color: AweColors.accentTeal, size: 16),
+                      child: const Icon(Icons.place_outlined,
+                          color: AweColors.accentTeal, size: 16),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -281,7 +318,9 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
         children: [
           _SelectionRow(
             icon: Icons.calendar_today_outlined,
-            label: _startDate == null ? 'Select Start Date' : _formatLongDate(_startDate!),
+            label: _startDate == null
+                ? 'Select Start Date'
+                : _formatLongDate(_startDate!),
             onTap: () async {
               final now = DateTime.now();
               final first = DateTime(now.year, now.month, now.day);
@@ -295,11 +334,11 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
                   return Theme(
                     data: Theme.of(ctx).copyWith(
                       colorScheme: Theme.of(ctx).colorScheme.copyWith(
-                        primary: AweColors.accentSlate,
-                        onPrimary: Colors.white,
-                        surface: Colors.white,
-                        onSurface: AweColors.textPrimary,
-                      ),
+                            primary: AweColors.accentSlate,
+                            onPrimary: Colors.white,
+                            surface: Colors.white,
+                            onSurface: AweColors.textPrimary,
+                          ),
                     ),
                     child: child!,
                   );
@@ -308,7 +347,8 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
               if (picked != null) {
                 setState(() {
                   _startDate = DateTime(picked.year, picked.month, picked.day);
-                  if (_endDate != null && _endDate!.isBefore(_startDate!)) _endDate = null;
+                  if (_endDate != null && _endDate!.isBefore(_startDate!))
+                    _endDate = null;
                 });
               }
             },
@@ -316,7 +356,9 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
           const SizedBox(height: 12),
           _SelectionRow(
             icon: Icons.event_outlined,
-            label: _endDate == null ? 'Select End Date' : _formatLongDate(_endDate!),
+            label: _endDate == null
+                ? 'Select End Date'
+                : _formatLongDate(_endDate!),
             onTap: () async {
               final now = DateTime.now();
               final baseFirst = DateTime(now.year, now.month, now.day);
@@ -331,18 +373,19 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
                   return Theme(
                     data: Theme.of(ctx).copyWith(
                       colorScheme: Theme.of(ctx).colorScheme.copyWith(
-                        primary: AweColors.accentSlate,
-                        onPrimary: Colors.white,
-                        surface: Colors.white,
-                        onSurface: AweColors.textPrimary,
-                      ),
+                            primary: AweColors.accentSlate,
+                            onPrimary: Colors.white,
+                            surface: Colors.white,
+                            onSurface: AweColors.textPrimary,
+                          ),
                     ),
                     child: child!,
                   );
                 },
               );
               if (picked != null) {
-                setState(() => _endDate = DateTime(picked.year, picked.month, picked.day));
+                setState(() =>
+                    _endDate = DateTime(picked.year, picked.month, picked.day));
               }
             },
           ),
@@ -529,15 +572,18 @@ extension on _ItineraryBuilderScreenState {
     }
     final dest = _destinationCtrl.text.trim();
     if (dest.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a destination.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enter a destination.')));
       return;
     }
     if (_startDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a start date.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a start date.')));
       return;
     }
     if (_endDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select an end date.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select an end date.')));
       return;
     }
 
@@ -547,13 +593,18 @@ extension on _ItineraryBuilderScreenState {
     Navigator.of(context).pushNamed(
       '/loading',
       arguments: {
-        'generateTask': _generate(dest, affordability, styles, flexibility, null),
+        'generateTask':
+            _generate(dest, affordability, styles, flexibility, null),
       },
     );
   }
 
   Future<Map<String, dynamic>> _generate(
-    String dest, String affordability, List<String> styles, String flexibility, StreamController<String>? progress,
+    String dest,
+    String affordability,
+    List<String> styles,
+    String flexibility,
+    StreamController<String>? progress,
   ) async {
     final ai = ItineraryAIService();
     final diversity = switch (_diversityIndex) {
@@ -578,7 +629,9 @@ extension on _ItineraryBuilderScreenState {
       flexibility: flexibility,
       travelParty: party,
       travelers: travelers,
-      dietaryPreference: _dietaryOptions[_dietaryIndex] == 'No preference' ? null : _dietaryOptions[_dietaryIndex],
+      dietaryPreference: _dietaryOptions[_dietaryIndex] == 'No preference'
+          ? null
+          : _dietaryOptions[_dietaryIndex],
       diversityPreference: diversity,
       onProgress: (s) => progress?.add(s),
       mustSee: _parseMustInclude(),
@@ -618,7 +671,8 @@ extension _IncludePlaces on _ItineraryBuilderScreenState {
           ),
           fillColor: Colors.white,
           filled: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         ),
       ),
     );
@@ -627,7 +681,8 @@ extension _IncludePlaces on _ItineraryBuilderScreenState {
   List<String>? _parseMustInclude() {
     final raw = _IncludePlaces._includeCtrl.text.trim();
     if (raw.isEmpty) return null;
-    final parts = raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final parts =
+        raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     return parts.isEmpty ? null : parts;
   }
 }
@@ -688,7 +743,8 @@ class _ItineraryScrollBodyState extends State<_ItineraryScrollBody> {
           toolbarHeight: kToolbarHeight,
           collapsedHeight: kToolbarHeight,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AweColors.textPrimary),
+            icon: const Icon(Icons.arrow_back_ios_new,
+                size: 20, color: AweColors.textPrimary),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           flexibleSpace: FlexibleSpaceBar(
@@ -715,7 +771,7 @@ class _ItineraryScrollBodyState extends State<_ItineraryScrollBody> {
                         const SizedBox(height: 6),
                         Text(
                           'Dream. Plan.\nGo.',
-                          style: GoogleFonts.dmSerifDisplay(
+                          style: GoogleFonts.newsreader(
                             fontSize: 36,
                             height: 1.08,
                             color: AweColors.textPrimary,
@@ -809,7 +865,8 @@ class _SectionBlock extends StatelessWidget {
       children: [
         Text(
           title,
-          style: GoogleFonts.dmSerifDisplay(fontSize: 18, color: AweColors.textPrimary),
+          style: GoogleFonts.newsreader(
+              fontSize: 18, color: AweColors.textPrimary),
         ),
         const SizedBox(height: 14),
         child,
@@ -822,7 +879,8 @@ class _SelectionRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _SelectionRow({required this.icon, required this.label, required this.onTap});
+  const _SelectionRow(
+      {required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -858,7 +916,8 @@ class _SelectionRow extends StatelessWidget {
                 ),
               ),
             ),
-            Text('>', style: TextStyle(fontSize: 20, color: const Color(0xFFCDC3B0))),
+            Text('>',
+                style: TextStyle(fontSize: 20, color: const Color(0xFFCDC3B0))),
           ],
         ),
       ),
@@ -871,7 +930,11 @@ class _PillChip extends StatelessWidget {
   final bool selected;
   final Color accent;
   final VoidCallback onTap;
-  const _PillChip({required this.label, required this.selected, required this.accent, required this.onTap});
+  const _PillChip(
+      {required this.label,
+      required this.selected,
+      required this.accent,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -912,7 +975,8 @@ class _SquareTile extends StatelessWidget {
   final _StyleOption option;
   final bool selected;
   final VoidCallback onTap;
-  const _SquareTile({required this.option, required this.selected, required this.onTap});
+  const _SquareTile(
+      {required this.option, required this.selected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -933,7 +997,9 @@ class _SquareTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(option.icon, color: selected ? option.color : AweColors.textSecondary, size: 22),
+            Icon(option.icon,
+                color: selected ? option.color : AweColors.textSecondary,
+                size: 22),
             const SizedBox(height: 10),
             Text(
               option.label,

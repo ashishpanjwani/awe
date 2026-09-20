@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:wanderwell/bloc/quests_tab_cubit.dart';
-import 'package:wanderwell/models/quest_card.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/bloc/quests_tab_cubit.dart';
+import 'package:awe/models/quest_card.dart';
+import 'package:awe/theme.dart';
 
 class QuestsTabScreen extends StatelessWidget {
   const QuestsTabScreen({super.key});
@@ -30,7 +30,13 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
   String _filter = 'All';
   bool _cityDropdownOpen = false;
 
-  static const _chipLabels = ['All', '📍 Places', '🍜 Food', '✨ Experiences', '🔥 Trending'];
+  static const _chipLabels = [
+    'All',
+    '📍 Places',
+    '🍜 Food',
+    '✨ Experiences',
+    '🔥 Trending'
+  ];
 
   String _chipKey(String label) {
     if (label == 'All') return 'All';
@@ -39,7 +45,8 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
 
   bool _matchesFilter(QuestCard q) {
     if (_filter == 'All') return true;
-    if (_filter == 'Trending') return q.source?.toLowerCase().contains('trending') ?? false;
+    if (_filter == 'Trending')
+      return q.source?.toLowerCase().contains('trending') ?? false;
     if (_filter == 'Places') return q.type == 'place';
     if (_filter == 'Food') return q.type == 'food';
     if (_filter == 'Experiences') return q.type == 'experience';
@@ -60,23 +67,34 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
         bottom: false,
         child: BlocBuilder<QuestsTabCubit, QuestsTabState>(
           builder: (context, state) {
-            final city = state is QuestsTabLoaded ? state.city
-                : state is QuestsTabLoading ? state.city
-                : state is QuestsTabError ? state.city : '';
-            final allQuests = state is QuestsTabLoaded ? state.quests : <QuestCard>[];
+            final city = state is QuestsTabLoaded
+                ? state.city
+                : state is QuestsTabLoading
+                    ? state.city
+                    : state is QuestsTabError
+                        ? state.city
+                        : '';
+            final allQuests =
+                state is QuestsTabLoaded ? state.quests : <QuestCard>[];
             final filtered = allQuests.where(_matchesFilter).toList();
-            final trendingCount = allQuests.where((q) => q.source?.toLowerCase().contains('trending') ?? false).length;
+            final trendingCount = allQuests
+                .where((q) =>
+                    q.source?.toLowerCase().contains('trending') ?? false)
+                .length;
 
             return Stack(
               children: [
                 Column(
                   children: [
                     // Header
-                    _buildHeader(context, city, allQuests.length, trendingCount),
+                    _buildHeader(
+                        context, city, allQuests.length, trendingCount),
                     // Filter chips
                     _buildFilterChips(),
                     // Content
-                    Expanded(child: _buildContent(context, state, filtered, allQuests, city)),
+                    Expanded(
+                        child: _buildContent(
+                            context, state, filtered, allQuests, city)),
                   ],
                 ),
                 // City dropdown overlay
@@ -89,7 +107,8 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, String city, int totalCount, int trendingCount) {
+  Widget _buildHeader(
+      BuildContext context, String city, int totalCount, int trendingCount) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
       decoration: const BoxDecoration(
@@ -119,12 +138,13 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
                     color: AweColors.sparkBackground,
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: const Icon(Icons.location_on, size: 16, color: AweColors.accentTeal),
+                  child: const Icon(Icons.location_on,
+                      size: 16, color: AweColors.accentTeal),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   city.isNotEmpty ? city : '...',
-                  style: GoogleFonts.dmSerifDisplay(
+                  style: GoogleFonts.newsreader(
                     fontSize: 27,
                     color: AweColors.textPrimary,
                   ),
@@ -138,7 +158,9 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    _cityDropdownOpen ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                    _cityDropdownOpen
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
                     size: 16,
                     color: const Color(0xFF7A7060),
                   ),
@@ -180,7 +202,9 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
                 color: isActive ? AweColors.textPrimary : Colors.white,
                 borderRadius: BorderRadius.circular(30),
                 border: Border.all(
-                  color: isActive ? AweColors.textPrimary : const Color(0xFFE3DCCD),
+                  color: isActive
+                      ? AweColors.textPrimary
+                      : const Color(0xFFE3DCCD),
                 ),
               ),
               child: Text(
@@ -188,7 +212,8 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
                 style: GoogleFonts.sourceSans3(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: isActive ? AweColors.background : const Color(0xFF6E6557),
+                  color:
+                      isActive ? AweColors.background : const Color(0xFF6E6557),
                 ),
               ),
             ),
@@ -198,17 +223,23 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
     );
   }
 
-  Widget _buildContent(BuildContext context, QuestsTabState state, List<QuestCard> filtered, List<QuestCard> all, String city) {
+  Widget _buildContent(BuildContext context, QuestsTabState state,
+      List<QuestCard> filtered, List<QuestCard> all, String city) {
     if (state is QuestsTabLoading) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: AweColors.accentTeal)),
+            SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: AweColors.accentTeal)),
             const SizedBox(height: 16),
             Text(
               'Finding quests in ${state.city}...',
-              style: GoogleFonts.ibmPlexMono(fontSize: 12, color: AweColors.textSecondary),
+              style: GoogleFonts.ibmPlexMono(
+                  fontSize: 12, color: AweColors.textSecondary),
             ),
           ],
         ),
@@ -220,7 +251,8 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Couldn\'t load quests', style: GoogleFonts.sourceSans3(color: AweColors.textSecondary)),
+            Text('Couldn\'t load quests',
+                style: GoogleFonts.sourceSans3(color: AweColors.textSecondary)),
             const SizedBox(height: 12),
             TextButton(
               onPressed: () => context.read<QuestsTabCubit>().refresh(),
@@ -235,9 +267,9 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
     QuestCard? featured;
     if (_filter == 'All' || _filter == 'Trending' || _filter == 'Experiences') {
       featured = all.cast<QuestCard?>().firstWhere(
-        (q) => q!.source?.toLowerCase().contains('trending') ?? false,
-        orElse: () => null,
-      );
+            (q) => q!.source?.toLowerCase().contains('trending') ?? false,
+            orElse: () => null,
+          );
     }
 
     final listQuests = filtered.where((q) => q != featured).toList();
@@ -249,12 +281,17 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Nothing here yet', style: GoogleFonts.dmSerifDisplay(fontSize: 21, color: AweColors.textPrimary)),
+              Text('Nothing here yet',
+                  style: GoogleFonts.newsreader(
+                      fontSize: 21, color: AweColors.textPrimary)),
               const SizedBox(height: 6),
               Text(
                 'No ${_filter.toLowerCase()} quests in $city right now. Try another filter.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.sourceSans3(fontSize: 13.5, height: 1.5, color: AweColors.textSecondary),
+                style: GoogleFonts.sourceSans3(
+                    fontSize: 13.5,
+                    height: 1.5,
+                    color: AweColors.textSecondary),
               ),
             ],
           ),
@@ -304,7 +341,11 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
                   children: [
                     Icon(Icons.route, size: 22, color: AweColors.accentSlate),
                     const SizedBox(height: 8),
-                    Text('Build Itinerary', style: GoogleFonts.sourceSans3(fontSize: 13, fontWeight: FontWeight.w600, color: AweColors.textPrimary)),
+                    Text('Build Itinerary',
+                        style: GoogleFonts.sourceSans3(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AweColors.textPrimary)),
                   ],
                 ),
               ),
@@ -313,7 +354,8 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
           const SizedBox(width: 12),
           Expanded(
             child: GestureDetector(
-              onTap: () => Navigator.of(context).pushNamed('/saved_itineraries'),
+              onTap: () =>
+                  Navigator.of(context).pushNamed('/saved_itineraries'),
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -323,9 +365,14 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
                 ),
                 child: Column(
                   children: [
-                    Icon(Icons.bookmark_outline, size: 22, color: AweColors.accentSlate),
+                    Icon(Icons.bookmark_outline,
+                        size: 22, color: AweColors.accentSlate),
                     const SizedBox(height: 8),
-                    Text('Saved Trips', style: GoogleFonts.sourceSans3(fontSize: 13, fontWeight: FontWeight.w600, color: AweColors.textPrimary)),
+                    Text('Saved Trips',
+                        style: GoogleFonts.sourceSans3(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AweColors.textPrimary)),
                   ],
                 ),
               ),
@@ -352,7 +399,12 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
               color: Colors.white,
               border: Border.all(color: AweColors.border),
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 40, offset: const Offset(0, 18))],
+              boxShadow: [
+                BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.15),
+                    blurRadius: 40,
+                    offset: const Offset(0, 18))
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,7 +413,10 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
                   padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
                   child: Text(
                     'CHANGE CITY',
-                    style: GoogleFonts.ibmPlexMono(fontSize: 9.5, letterSpacing: 1.4, color: const Color(0xFFA08A64)),
+                    style: GoogleFonts.ibmPlexMono(
+                        fontSize: 9.5,
+                        letterSpacing: 1.4,
+                        color: const Color(0xFFA08A64)),
                   ),
                 ),
                 _CityOption(
@@ -386,20 +441,24 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: AweColors.background,
-          title: Text('Search City', style: GoogleFonts.dmSerifDisplay(fontSize: 20)),
+          title: Text('Search City',
+              style: GoogleFonts.newsreader(fontSize: 20)),
           content: TextField(
             controller: _searchController,
             autofocus: true,
             decoration: InputDecoration(
               hintText: 'Enter a city name...',
-              hintStyle: GoogleFonts.sourceSans3(color: AweColors.textSecondary),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              hintStyle:
+                  GoogleFonts.sourceSans3(color: AweColors.textSecondary),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: AweColors.accentTeal),
               ),
             ),
-            style: GoogleFonts.sourceSans3(fontSize: 16, color: AweColors.textPrimary),
+            style: GoogleFonts.sourceSans3(
+                fontSize: 16, color: AweColors.textPrimary),
             onSubmitted: (value) {
               if (value.trim().isNotEmpty) {
                 context.read<QuestsTabCubit>().loadQuests(value.trim());
@@ -411,7 +470,8 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text('Cancel', style: TextStyle(color: AweColors.textSecondary)),
+              child: Text('Cancel',
+                  style: TextStyle(color: AweColors.textSecondary)),
             ),
             TextButton(
               onPressed: () {
@@ -422,7 +482,8 @@ class _QuestsTabViewState extends State<_QuestsTabView> {
                   Navigator.of(dialogContext).pop();
                 }
               },
-              child: Text('Search', style: TextStyle(color: AweColors.accentTeal)),
+              child:
+                  Text('Search', style: TextStyle(color: AweColors.accentTeal)),
             ),
           ],
         );
@@ -447,7 +508,12 @@ class _FeaturedHeroCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           gradient: _gradientForType(quest.type),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 34, offset: const Offset(0, 16))],
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withValues(alpha: 0.2),
+                blurRadius: 34,
+                offset: const Offset(0, 16))
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Container(
@@ -467,26 +533,35 @@ class _FeaturedHeroCard extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.92),
                       borderRadius: BorderRadius.circular(30),
                     ),
                     child: Text(
                       '◆ ${_typeLabel(quest.type)}',
-                      style: GoogleFonts.sourceSans3(fontSize: 11, fontWeight: FontWeight.w700, color: _colorForType(quest.type)),
+                      style: GoogleFonts.sourceSans3(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: _colorForType(quest.type)),
                     ),
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: const Color(0xFFB5483D).withValues(alpha: 0.92),
                       borderRadius: BorderRadius.circular(30),
                     ),
                     child: Text(
                       '🔥 #1 TRENDING',
-                      style: GoogleFonts.ibmPlexMono(fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 0.5, color: Colors.white),
+                      style: GoogleFonts.ibmPlexMono(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                          color: Colors.white),
                     ),
                   ),
                 ],
@@ -495,7 +570,8 @@ class _FeaturedHeroCard extends StatelessWidget {
               // Title
               Text(
                 quest.title,
-                style: GoogleFonts.dmSerifDisplay(fontSize: 24, height: 1.1, color: Colors.white),
+                style: GoogleFonts.newsreader(
+                    fontSize: 24, height: 1.1, color: Colors.white),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -503,7 +579,10 @@ class _FeaturedHeroCard extends StatelessWidget {
               // Description
               Text(
                 quest.description,
-                style: GoogleFonts.sourceSans3(fontSize: 13.5, height: 1.45, color: Colors.white.withValues(alpha: 0.84)),
+                style: GoogleFonts.sourceSans3(
+                    fontSize: 13.5,
+                    height: 1.45,
+                    color: Colors.white.withValues(alpha: 0.84)),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -511,11 +590,13 @@ class _FeaturedHeroCard extends StatelessWidget {
               // Source
               if (quest.source != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                    border:
+                        Border.all(color: Colors.white.withValues(alpha: 0.28)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -524,7 +605,10 @@ class _FeaturedHeroCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         quest.source!,
-                        style: GoogleFonts.sourceSans3(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white),
+                        style: GoogleFonts.sourceSans3(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white),
                       ),
                     ],
                   ),
@@ -546,7 +630,8 @@ class _QuestListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isTrending = quest.source?.toLowerCase().contains('trending') ?? false;
+    final isTrending =
+        quest.source?.toLowerCase().contains('trending') ?? false;
 
     return GestureDetector(
       onTap: () => _openUrl(quest.actionUrl),
@@ -556,7 +641,12 @@ class _QuestListCard extends StatelessWidget {
           color: Colors.white,
           border: Border.all(color: AweColors.border),
           borderRadius: BorderRadius.circular(18),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 6))],
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 16,
+                offset: const Offset(0, 6))
+          ],
         ),
         child: Row(
           children: [
@@ -573,14 +663,19 @@ class _QuestListCard extends StatelessWidget {
                       alignment: Alignment.topLeft,
                       child: Container(
                         margin: const EdgeInsets.all(7),
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFB5483D).withValues(alpha: 0.94),
+                          color:
+                              const Color(0xFFB5483D).withValues(alpha: 0.94),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           '🔥',
-                          style: GoogleFonts.ibmPlexMono(fontSize: 9, fontWeight: FontWeight.w600, color: Colors.white),
+                          style: GoogleFonts.ibmPlexMono(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white),
                         ),
                       ),
                     )
@@ -616,7 +711,8 @@ class _QuestListCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 3),
-                            const Icon(Icons.north_east, size: 10, color: Color(0xFF9A8C70)),
+                            const Icon(Icons.north_east,
+                                size: 10, color: Color(0xFF9A8C70)),
                           ],
                         ),
                     ],
@@ -624,7 +720,7 @@ class _QuestListCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     quest.title,
-                    style: GoogleFonts.dmSerifDisplay(
+                    style: GoogleFonts.newsreader(
                       fontSize: 19,
                       height: 1.1,
                       color: AweColors.textPrimary,
@@ -675,7 +771,8 @@ class _CityOption extends StatelessWidget {
   final String name;
   final bool isSearch;
   final VoidCallback onTap;
-  const _CityOption({required this.name, this.isSearch = false, required this.onTap});
+  const _CityOption(
+      {required this.name, this.isSearch = false, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -713,35 +810,60 @@ class _CityOption extends StatelessWidget {
 LinearGradient _gradientForType(String type) {
   switch (type) {
     case 'place':
-      return const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFCFE0EA), Color(0xFF356D8E)]);
+      return const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFCFE0EA), Color(0xFF356D8E)]);
     case 'food':
-      return const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFECD9A2), Color(0xFF9A6F1F)]);
+      return const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFECD9A2), Color(0xFF9A6F1F)]);
     case 'experience':
-      return const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFDDD2E6), Color(0xFF5F4F7A)]);
+      return const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFDDD2E6), Color(0xFF5F4F7A)]);
     case 'trending':
-      return const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE6C4B8), Color(0xFFB5483D)]);
+      return const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE6C4B8), Color(0xFFB5483D)]);
     default:
-      return const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFCFE0EA), Color(0xFF356D8E)]);
+      return const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFCFE0EA), Color(0xFF356D8E)]);
   }
 }
 
 Color _colorForType(String type) {
   switch (type) {
-    case 'place': return const Color(0xFF2F6F8F);
-    case 'food': return const Color(0xFFC0902F);
-    case 'experience': return const Color(0xFF7A6A93);
-    case 'trending': return const Color(0xFFB5483D);
-    default: return const Color(0xFF2F6F8F);
+    case 'place':
+      return const Color(0xFF2F6F8F);
+    case 'food':
+      return const Color(0xFFC0902F);
+    case 'experience':
+      return const Color(0xFF7A6A93);
+    case 'trending':
+      return const Color(0xFFB5483D);
+    default:
+      return const Color(0xFF2F6F8F);
   }
 }
 
 String _typeLabel(String type) {
   switch (type) {
-    case 'place': return 'PLACE';
-    case 'food': return 'FOOD';
-    case 'experience': return 'EXPERIENCE';
-    case 'trending': return 'TRENDING';
-    default: return 'QUEST';
+    case 'place':
+      return 'PLACE';
+    case 'food':
+      return 'FOOD';
+    case 'experience':
+      return 'EXPERIENCE';
+    case 'trending':
+      return 'TRENDING';
+    default:
+      return 'QUEST';
   }
 }
 
@@ -749,15 +871,19 @@ Widget _sourceIcon(String? source, Color? overrideColor) {
   if (source == null) return const SizedBox.shrink();
   final s = source.toLowerCase();
   if (s.contains('instagram')) {
-    return Icon(Icons.camera_alt_outlined, size: 13, color: overrideColor ?? const Color(0xFFB5483D));
+    return Icon(Icons.camera_alt_outlined,
+        size: 13, color: overrideColor ?? const Color(0xFFB5483D));
   }
   if (s.contains('reddit')) {
-    return Icon(Icons.forum_outlined, size: 13, color: overrideColor ?? const Color(0xFFC0694A));
+    return Icon(Icons.forum_outlined,
+        size: 13, color: overrideColor ?? const Color(0xFFC0694A));
   }
   if (s.contains('local')) {
-    return Icon(Icons.location_on, size: 13, color: overrideColor ?? const Color(0xFF6F8C6A));
+    return Icon(Icons.location_on,
+        size: 13, color: overrideColor ?? const Color(0xFF6F8C6A));
   }
-  return Icon(Icons.language, size: 13, color: overrideColor ?? const Color(0xFF7A6A93));
+  return Icon(Icons.language,
+      size: 13, color: overrideColor ?? const Color(0xFF7A6A93));
 }
 
 Future<void> _openUrl(String? url) async {

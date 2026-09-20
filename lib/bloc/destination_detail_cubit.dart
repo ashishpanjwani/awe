@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wanderwell/models/destination.dart';
-import 'package:wanderwell/services/destination_service.dart';
+import 'package:awe/models/destination.dart';
+import 'package:awe/services/destination_service.dart';
 
 part 'destination_detail_state.dart';
 
@@ -29,7 +29,8 @@ class DestinationDetailCubit extends Cubit<DestinationDetailState> {
     // If not forcing and we already have a fairly rich text, skip
     if (!force && (state.description.trim().length >= 180)) return;
     // Reset and start agentic steps
-    emit(state.copyWith(loadingDescription: true, description: '', aiStepIndex: 0));
+    emit(state.copyWith(
+        loadingDescription: true, description: '', aiStepIndex: 0));
 
     // Kick off a soft step ticker to make progress visible while the model runs.
     bool cancelled = false;
@@ -54,9 +55,11 @@ class DestinationDetailCubit extends Cubit<DestinationDetailState> {
     unawaited(stepTicker());
 
     try {
-      debugPrint('[DestinationDetailCubit] Enriching description (deterministic stream) for ${state.destination.name}');
+      debugPrint(
+          '[DestinationDetailCubit] Enriching description (deterministic stream) for ${state.destination.name}');
       // Generate the final text once (avoids fragile web streaming issues), then drip-feed it.
-      final full = await _destinationService.enrichDescriptionWithAI(state.destination);
+      final full =
+          await _destinationService.enrichDescriptionWithAI(state.destination);
       final text = (full ?? '').trim();
       if (text.isEmpty) {
         // Leave the placeholder; we'll finish without emitting text.
@@ -65,7 +68,8 @@ class DestinationDetailCubit extends Cubit<DestinationDetailState> {
 
       // Pseudo-stream the text so the user sees it building up.
       final buffer = StringBuffer();
-      await for (final chunk in _destinationService.pseudoStreamFromFullText(text)) {
+      await for (final chunk
+          in _destinationService.pseudoStreamFromFullText(text)) {
         buffer.write(chunk);
         emit(state.copyWith(description: buffer.toString()));
       }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:timeline_tile/timeline_tile.dart';
-import 'package:wanderwell/theme.dart';
-import 'package:wanderwell/services/auth_service.dart';
-import 'package:wanderwell/services/itinerary_repository.dart';
+import 'package:awe/theme.dart';
+import 'package:awe/services/auth_service.dart';
+import 'package:awe/services/itinerary_repository.dart';
 
 class ItineraryResultScreen extends StatefulWidget {
   const ItineraryResultScreen({super.key, required this.data});
@@ -43,7 +43,8 @@ class _ItineraryResultScreenState extends State<ItineraryResultScreen>
       _savedId = metaSavedId;
     }
     if (_days.isNotEmpty) {
-      _tabController = TabController(length: _days.length.clamp(1, 30), vsync: this);
+      _tabController =
+          TabController(length: _days.length.clamp(1, 30), vsync: this);
       _tabController!.animation?.addListener(() {
         setState(() => _tabAnimationValue = _tabController!.animation!.value);
       });
@@ -78,7 +79,8 @@ class _ItineraryResultScreenState extends State<ItineraryResultScreen>
           subtitle: _formatDateRange(_startDate, _endDate),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AweColors.textPrimary),
+          icon: const Icon(Icons.arrow_back_ios_new,
+              size: 20, color: AweColors.textPrimary),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         centerTitle: true,
@@ -86,7 +88,8 @@ class _ItineraryResultScreenState extends State<ItineraryResultScreen>
           if (_openedFromSaved)
             IconButton(
               tooltip: 'Delete itinerary',
-              icon: const Icon(Icons.delete_outline, color: AweColors.accentTerracotta),
+              icon: const Icon(Icons.delete_outline,
+                  color: AweColors.accentTerracotta),
               onPressed: () => _onDeletePressed(context),
             )
           else if ((widget.data['error'] as String?)?.isNotEmpty == true)
@@ -112,9 +115,12 @@ class _ItineraryResultScreenState extends State<ItineraryResultScreen>
             : PreferredSize(
                 preferredSize: const Size.fromHeight(60),
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 16, right: 16, bottom: 10),
+                  padding:
+                      const EdgeInsets.only(left: 16, right: 16, bottom: 10),
                   child: _DayPillTabs(
-                    labels: [for (int i = 0; i < days.length; i++) 'Day ${i + 1}'],
+                    labels: [
+                      for (int i = 0; i < days.length; i++) 'Day ${i + 1}'
+                    ],
                     index: _index,
                     progress: _tabAnimationValue,
                     onChanged: (i) {
@@ -136,7 +142,9 @@ class _ItineraryResultScreenState extends State<ItineraryResultScreen>
                     date: day['date'] as String? ?? '',
                     title: day['title'] as String? ?? '',
                     summary: day['summary'] as String? ?? '',
-                    activities: (day['activities'] as List?)?.cast<Map<String, dynamic>>() ?? const [],
+                    activities: (day['activities'] as List?)
+                            ?.cast<Map<String, dynamic>>() ??
+                        const [],
                   ),
               ],
             ),
@@ -148,9 +156,23 @@ extension on _ItineraryResultScreenState {
   String? _formatDateRange(DateTime? s, DateTime? e) {
     if (s == null || e == null) return null;
     String fmt(DateTime d) {
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec'
+      ];
       return '${months[d.month - 1]} ${d.day}, ${d.year}';
     }
+
     return '${fmt(s)} - ${fmt(e)}';
   }
 
@@ -173,10 +195,12 @@ extension on _ItineraryResultScreenState {
       builder: (ctx) {
         return AlertDialog(
           backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
             'Save Itinerary',
-            style: GoogleFonts.dmSerifDisplay(fontSize: 22, color: AweColors.textPrimary),
+            style: GoogleFonts.newsreader(
+                fontSize: 22, color: AweColors.textPrimary),
           ),
           content: TextField(
             controller: nameCtrl,
@@ -185,7 +209,8 @@ extension on _ItineraryResultScreenState {
             cursorColor: AweColors.accentTeal,
             decoration: InputDecoration(
               labelText: 'Name',
-              labelStyle: GoogleFonts.sourceSans3(color: AweColors.textSecondary),
+              labelStyle:
+                  GoogleFonts.sourceSans3(color: AweColors.textSecondary),
               focusedBorder: const UnderlineInputBorder(
                 borderSide: BorderSide(color: AweColors.accentTeal),
               ),
@@ -194,11 +219,16 @@ extension on _ItineraryResultScreenState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: GoogleFonts.sourceSans3(color: AweColors.textSecondary)),
+              child: Text('Cancel',
+                  style:
+                      GoogleFonts.sourceSans3(color: AweColors.textSecondary)),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, nameCtrl.text.trim()),
-              child: Text('Save', style: GoogleFonts.sourceSans3(fontWeight: FontWeight.w600, color: AweColors.accentTeal)),
+              child: Text('Save',
+                  style: GoogleFonts.sourceSans3(
+                      fontWeight: FontWeight.w600,
+                      color: AweColors.accentTeal)),
             ),
           ],
         );
@@ -219,21 +249,24 @@ extension on _ItineraryResultScreenState {
         data: widget.data,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Itinerary saved')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Itinerary saved')));
       setState(() {
         _isSaved = true;
         _savedId = id;
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to save: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Failed to save: $e')));
     }
   }
 
   Future<void> _onUnsavePressed(BuildContext context) async {
     final user = AuthService().currentUser;
     if (user == null || _savedId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You need to be signed in.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('You need to be signed in.')));
       return;
     }
     try {
@@ -243,10 +276,12 @@ extension on _ItineraryResultScreenState {
         _isSaved = false;
         _savedId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Removed from saved itineraries')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Removed from saved itineraries')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to remove: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Failed to remove: $e')));
     }
   }
 
@@ -254,13 +289,15 @@ extension on _ItineraryResultScreenState {
     final user = AuthService().currentUser;
     final id = _savedId;
     if (user == null || id == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Missing itinerary id or user')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Missing itinerary id or user')));
       return;
     }
     await _showConfirmBottomSheet(
       context,
       title: 'Delete this itinerary?',
-      message: 'This will permanently remove it from your saved itineraries. You can always generate a new one later.',
+      message:
+          'This will permanently remove it from your saved itineraries. You can always generate a new one later.',
       confirmLabel: 'Delete',
       icon: Icons.delete_outline,
       iconColor: Colors.redAccent,
@@ -304,14 +341,16 @@ extension on _ItineraryResultScreenState {
                       const SizedBox(width: 8),
                       Text(
                         title,
-                        style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: AweColors.textPrimary),
+                        style: GoogleFonts.newsreader(
+                            fontSize: 20, color: AweColors.textPrimary),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
                     message,
-                    style: GoogleFonts.sourceSans3(fontSize: 15, height: 1.5, color: AweColors.textBody),
+                    style: GoogleFonts.sourceSans3(
+                        fontSize: 15, height: 1.5, color: AweColors.textBody),
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -322,10 +361,14 @@ extension on _ItineraryResultScreenState {
                             minimumSize: const Size.fromHeight(52),
                             foregroundColor: AweColors.textPrimary,
                             side: const BorderSide(color: AweColors.border),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14)),
                           ),
-                          onPressed: running ? null : () => Navigator.of(ctx).pop(),
-                          child: Text('Cancel', style: GoogleFonts.sourceSans3(fontWeight: FontWeight.w600)),
+                          onPressed:
+                              running ? null : () => Navigator.of(ctx).pop(),
+                          child: Text('Cancel',
+                              style: GoogleFonts.sourceSans3(
+                                  fontWeight: FontWeight.w600)),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -335,7 +378,8 @@ extension on _ItineraryResultScreenState {
                             minimumSize: const Size.fromHeight(52),
                             backgroundColor: Colors.redAccent,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14)),
                           ),
                           onPressed: running
                               ? null
@@ -347,7 +391,9 @@ extension on _ItineraryResultScreenState {
                                   } catch (e) {
                                     if (ctx.mounted) {
                                       ScaffoldMessenger.of(ctx).showSnackBar(
-                                        const SnackBar(content: Text('Something went wrong. Please try again.')),
+                                        const SnackBar(
+                                            content: Text(
+                                                'Something went wrong. Please try again.')),
                                       );
                                     }
                                     setModalState(() => running = false);
@@ -357,9 +403,14 @@ extension on _ItineraryResultScreenState {
                               ? const SizedBox(
                                   height: 24,
                                   width: 24,
-                                  child: CircularProgressIndicator(strokeWidth: 2.6, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)),
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2.6,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                          Colors.white)),
                                 )
-                              : Text(confirmLabel, style: GoogleFonts.sourceSans3(fontWeight: FontWeight.w600)),
+                              : Text(confirmLabel,
+                                  style: GoogleFonts.sourceSans3(
+                                      fontWeight: FontWeight.w600)),
                         ),
                       ),
                     ],
@@ -400,13 +451,15 @@ class _EmptyView extends StatelessWidget {
               Text(
                 "We couldn't generate your itinerary",
                 textAlign: TextAlign.center,
-                style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: AweColors.textPrimary),
+                style: GoogleFonts.newsreader(
+                    fontSize: 20, color: AweColors.textPrimary),
               ),
               const SizedBox(height: 8),
               Text(
                 'The service looks a bit busy right now. Please try again in a little while.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.sourceSans3(fontSize: 15, color: AweColors.textSecondary, height: 1.5),
+                style: GoogleFonts.sourceSans3(
+                    fontSize: 15, color: AweColors.textSecondary, height: 1.5),
               ),
             ],
           ),
@@ -429,13 +482,15 @@ class _EmptyView extends StatelessWidget {
             Text(
               'No itinerary to show yet',
               textAlign: TextAlign.center,
-              style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: AweColors.textPrimary),
+              style: GoogleFonts.newsreader(
+                  fontSize: 20, color: AweColors.textPrimary),
             ),
             const SizedBox(height: 8),
             Text(
               'Please go back and try generating again.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.sourceSans3(fontSize: 15, color: AweColors.textSecondary, height: 1.5),
+              style: GoogleFonts.sourceSans3(
+                  fontSize: 15, color: AweColors.textSecondary, height: 1.5),
             ),
           ],
         ),
@@ -478,13 +533,17 @@ class _DayTimeline extends StatelessWidget {
               if (title.isNotEmpty)
                 Text(
                   cleanInline(title),
-                  style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: AweColors.textPrimary),
+                  style: GoogleFonts.newsreader(
+                      fontSize: 20, color: AweColors.textPrimary),
                 ),
               if (summary.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
                   cleanInline(summary),
-                  style: GoogleFonts.sourceSans3(fontSize: 14, color: AweColors.textSecondary, height: 1.5),
+                  style: GoogleFonts.sourceSans3(
+                      fontSize: 14,
+                      color: AweColors.textSecondary,
+                      height: 1.5),
                   textHeightBehavior: const TextHeightBehavior(
                     applyHeightToFirstAscent: false,
                     applyHeightToLastDescent: false,
@@ -507,7 +566,8 @@ class _DayTimeline extends StatelessWidget {
 }
 
 class _TimelineTileCard extends StatelessWidget {
-  const _TimelineTileCard({required this.activity, required this.isFirst, required this.isLast});
+  const _TimelineTileCard(
+      {required this.activity, required this.isFirst, required this.isLast});
   final Map<String, dynamic> activity;
   final bool isFirst;
   final bool isLast;
@@ -556,7 +616,8 @@ class _TimelineTileCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(_iconForTimeOfDay(tod), color: AweColors.accentSlate, size: 18),
+                Icon(_iconForTimeOfDay(tod),
+                    color: AweColors.accentSlate, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -570,14 +631,16 @@ class _TimelineTileCard extends StatelessWidget {
                 ),
                 if (cost.isNotEmpty)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: AweColors.chipBackground,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       cost,
-                      style: GoogleFonts.ibmPlexMono(color: AweColors.textSecondary, fontSize: 11),
+                      style: GoogleFonts.ibmPlexMono(
+                          color: AweColors.textSecondary, fontSize: 11),
                     ),
                   ),
               ],
@@ -586,12 +649,16 @@ class _TimelineTileCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(Icons.place_outlined, size: 16, color: AweColors.textSecondary),
+                  const Icon(Icons.place_outlined,
+                      size: 16, color: AweColors.textSecondary),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       location,
-                      style: GoogleFonts.sourceSans3(color: AweColors.textSecondary, fontSize: 13, height: 1.4),
+                      style: GoogleFonts.sourceSans3(
+                          color: AweColors.textSecondary,
+                          fontSize: 13,
+                          height: 1.4),
                       textHeightBehavior: const TextHeightBehavior(
                         applyHeightToFirstAscent: false,
                         applyHeightToLastDescent: false,
@@ -605,7 +672,8 @@ class _TimelineTileCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 notes,
-                style: GoogleFonts.sourceSans3(color: AweColors.textBody, fontSize: 14, height: 1.5),
+                style: GoogleFonts.sourceSans3(
+                    color: AweColors.textBody, fontSize: 14, height: 1.5),
                 textHeightBehavior: const TextHeightBehavior(
                   applyHeightToFirstAscent: false,
                   applyHeightToLastDescent: false,
@@ -653,12 +721,16 @@ class _TwoLineTitle extends StatelessWidget {
       children: [
         Text(
           title,
-          style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: AweColors.textPrimary),
+          style: GoogleFonts.newsreader(
+              fontSize: 20, color: AweColors.textPrimary),
         ),
         if (subtitle != null)
           Text(
             subtitle!,
-            style: GoogleFonts.ibmPlexMono(fontSize: 11, letterSpacing: 0.3, color: AweColors.textSecondary),
+            style: GoogleFonts.ibmPlexMono(
+                fontSize: 11,
+                letterSpacing: 0.3,
+                color: AweColors.textSecondary),
           ),
       ],
     );
@@ -668,7 +740,11 @@ class _TwoLineTitle extends StatelessWidget {
 // ─── Day pill tabs ─────────────────────────────────────────────────────────
 
 class _DayPillTabs extends StatefulWidget {
-  const _DayPillTabs({required this.labels, required this.index, this.progress, required this.onChanged});
+  const _DayPillTabs(
+      {required this.labels,
+      required this.index,
+      this.progress,
+      required this.onChanged});
   final List<String> labels;
   final int index;
   final double? progress;
@@ -700,7 +776,9 @@ class _DayPillTabsState extends State<_DayPillTabs> {
   @override
   Widget build(BuildContext context) {
     final totalWidth = widget.labels.length * _tileWidth;
-    final effectiveLeft = (widget.progress ?? widget.index.toDouble()) * _tileWidth + _pillPadding;
+    final effectiveLeft =
+        (widget.progress ?? widget.index.toDouble()) * _tileWidth +
+            _pillPadding;
 
     return SingleChildScrollView(
       controller: _scroll,
@@ -720,7 +798,8 @@ class _DayPillTabsState extends State<_DayPillTabs> {
                 duration: const Duration(milliseconds: 120),
                 curve: Curves.easeOutCubic,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular((_height - _pillPadding * 2) / 2),
+                  borderRadius:
+                      BorderRadius.circular((_height - _pillPadding * 2) / 2),
                   color: AweColors.accentSlate,
                 ),
               ),
@@ -742,8 +821,11 @@ class _DayPillTabsState extends State<_DayPillTabs> {
                         overflow: TextOverflow.fade,
                         softWrap: false,
                         style: GoogleFonts.sourceSans3(
-                          color: isSelected ? Colors.white : AweColors.textSecondary,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                          color: isSelected
+                              ? Colors.white
+                              : AweColors.textSecondary,
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w600,
                           fontSize: 14,
                         ),
                       ),

@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
-import 'package:wanderwell/models/place_suggestion.dart';
-import 'package:wanderwell/core/network/dio_client.dart';
+import 'package:awe/models/place_suggestion.dart';
+import 'package:awe/core/network/dio_client.dart';
 
 /// Service to fetch place autocomplete suggestions from Photon (Komoot) API.
 /// Public endpoint, no API key required.
@@ -32,7 +32,8 @@ class PhotonService {
 
   /// Returns up to [limit] suggestions for the [query].
   /// Filters for common administrative/settlement types.
-  Future<List<PlaceSuggestion>> autocomplete(String query, {int limit = 8, String lang = 'en'}) async {
+  Future<List<PlaceSuggestion>> autocomplete(String query,
+      {int limit = 8, String lang = 'en'}) async {
     final q = query.trim();
     if (q.isEmpty) return [];
 
@@ -63,12 +64,23 @@ class PhotonService {
       } else {
         root = jsonDecode(jsonEncode(body)) as Map<String, dynamic>;
       }
-      final features = (root['features'] as List?)?.cast<Map<String, dynamic>>() ?? const <Map<String, dynamic>>[];
+      final features =
+          (root['features'] as List?)?.cast<Map<String, dynamic>>() ??
+              const <Map<String, dynamic>>[];
 
       final allowed = <String>{
-        'city', 'town', 'village', 'hamlet', 'suburb',
-        'state', 'region', 'province', 'county', 'district',
-        'country', 'island',
+        'city',
+        'town',
+        'village',
+        'hamlet',
+        'suburb',
+        'state',
+        'region',
+        'province',
+        'county',
+        'district',
+        'country',
+        'island',
       };
 
       final results = features

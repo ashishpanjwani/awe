@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wanderwell/models/quest_card.dart';
-import 'package:wanderwell/services/location_service.dart';
-import 'package:wanderwell/services/quest_rag_service.dart';
+import 'package:awe/models/quest_card.dart';
+import 'package:awe/services/location_service.dart';
+import 'package:awe/services/quest_rag_service.dart';
 
 abstract class QuestsTabState {}
 

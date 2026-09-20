@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:wanderwell/theme.dart';
-import 'package:wanderwell/services/auth_service.dart';
-import 'package:wanderwell/services/notification_service.dart';
-import 'package:wanderwell/bloc/auth_cubit.dart';
-import 'package:wanderwell/screens/welcome_screen.dart';
+import 'package:awe/theme.dart';
+import 'package:awe/services/auth_service.dart';
+import 'package:awe/services/notification_service.dart';
+import 'package:awe/bloc/auth_cubit.dart';
+import 'package:awe/screens/welcome_screen.dart';
 // import 'package:cloud_functions/cloud_functions.dart'; // Expand Collections
 
 class SettingsScreen extends StatefulWidget {
@@ -33,7 +33,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadVersion() async {
     final info = await PackageInfo.fromPlatform();
-    if (mounted) setState(() => _version = '${info.version}+${info.buildNumber}');
+    if (mounted)
+      setState(() => _version = '${info.version}+${info.buildNumber}');
   }
 
   Future<void> _toggleNotifications(bool value) async {
@@ -42,7 +43,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!granted) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enable notifications in device settings')),
+          const SnackBar(
+              content: Text('Enable notifications in device settings')),
         );
         return;
       }
@@ -64,13 +66,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AweColors.textPrimary),
+          icon: const Icon(Icons.arrow_back_ios_new,
+              size: 20, color: AweColors.textPrimary),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         centerTitle: true,
         title: Text(
           'Settings',
-          style: GoogleFonts.dmSerifDisplay(fontSize: 22, color: AweColors.textPrimary),
+          style: GoogleFonts.newsreader(
+              fontSize: 22, color: AweColors.textPrimary),
         ),
       ),
       body: Column(
@@ -95,10 +99,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               clipBehavior: Clip.antiAlias,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                 child: Row(
                   children: [
-                    Icon(Icons.notifications_outlined, size: 20, color: const Color(0xFFC0902F)),
+                    Icon(Icons.notifications_outlined,
+                        size: 20, color: const Color(0xFFC0902F)),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -217,26 +223,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (AuthService().isLoggedIn)
                   TextButton(
                     onPressed: () => _confirmDelete(context),
-                    style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+                    style:
+                        TextButton.styleFrom(foregroundColor: Colors.redAccent),
                     child: Text(
                       'Delete Account',
-                      style: GoogleFonts.sourceSans3(fontSize: 14, fontWeight: FontWeight.w600),
+                      style: GoogleFonts.sourceSans3(
+                          fontSize: 14, fontWeight: FontWeight.w600),
                     ),
                   ),
                 const SizedBox(height: 8),
                 Text(
                   'Logged in as',
-                  style: GoogleFonts.ibmPlexMono(fontSize: 11, color: AweColors.textSecondary),
+                  style: GoogleFonts.ibmPlexMono(
+                      fontSize: 11, color: AweColors.textSecondary),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   user?.email ?? 'Guest',
-                  style: GoogleFonts.ibmPlexMono(fontSize: 11, color: AweColors.textSecondary),
+                  style: GoogleFonts.ibmPlexMono(
+                      fontSize: 11, color: AweColors.textSecondary),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'App version: $_version',
-                  style: GoogleFonts.ibmPlexMono(fontSize: 10, color: const Color(0xFFC2B69E)),
+                  style: GoogleFonts.ibmPlexMono(
+                      fontSize: 10, color: const Color(0xFFC2B69E)),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -252,7 +263,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             }
                             if (!context.mounted) return;
                             Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+                              MaterialPageRoute(
+                                  builder: (_) => const WelcomeScreen()),
                               (route) => false,
                             );
                           },
@@ -261,7 +273,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           label: 'Sign in with Google',
                           onPressed: () async {
                             try {
-                              await context.read<AuthCubit>().signInWithGoogle();
+                              await context
+                                  .read<AuthCubit>()
+                                  .signInWithGoogle();
                             } catch (_) {
                               await AuthService().signInWithGoogle();
                             }
@@ -311,21 +325,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Delete Account',
-          style: GoogleFonts.dmSerifDisplay(fontSize: 22, color: AweColors.textPrimary),
+          style: GoogleFonts.newsreader(
+              fontSize: 22, color: AweColors.textPrimary),
         ),
         content: Text(
           'This will permanently delete your account. This action cannot be undone.',
-          style: GoogleFonts.sourceSans3(fontSize: 15, color: AweColors.textBody, height: 1.5),
+          style: GoogleFonts.sourceSans3(
+              fontSize: 15, color: AweColors.textBody, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('Cancel', style: GoogleFonts.sourceSans3(color: AweColors.textSecondary)),
+            child: Text('Cancel',
+                style: GoogleFonts.sourceSans3(color: AweColors.textSecondary)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
-            child: Text('Delete', style: GoogleFonts.sourceSans3(fontWeight: FontWeight.w600)),
+            child: Text('Delete',
+                style: GoogleFonts.sourceSans3(fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -346,7 +364,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       debugPrint('[Settings] deleteAccount error: $e');
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Delete failed. Please sign in again and retry.')),
+        const SnackBar(
+            content: Text('Delete failed. Please sign in again and retry.')),
       );
     }
   }
@@ -393,7 +412,8 @@ class _SettingsTile extends StatelessWidget {
                 ),
               ),
             ),
-            Text('>', style: TextStyle(fontSize: 21, color: const Color(0xFFCDC3B0))),
+            Text('>',
+                style: TextStyle(fontSize: 21, color: const Color(0xFFCDC3B0))),
           ],
         ),
       ),

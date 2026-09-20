@@ -69,18 +69,9 @@
 
     #loading-indicator img {
       height: auto;
-
-      /* 🚀 Applies 0px vertical margin and 28px horizontal margin */
-      margin: 0 28px;
-
-      /* * REMOVED: width: 200px;
-         * ADDED: max-width to ensure the image doesn't get too big on large screens. 
-         * Adjust the 100% value if you want the image to shrink below its natural size 
-         * on smaller screens (e.g., max-width: 50vw).
-         */
-      max-width: 100%;
+      width: 160px;
+      max-width: 50vw;
       box-sizing: border-box;
-      /* Ensures padding/margin doesn't cause overflow */
     }
 
     /* Flutter automatically adds 'flt-loading' when the app is ready to hide this div */
@@ -95,7 +86,7 @@
 
 <body>
   <div id="loading-indicator">
-    <img src="assets/assets/icons/awe_icon.png" alt="Awe Logo" />
+    <img src="assets/assets/icons/awe_mascot.png" alt="Awe Logo" />
   </div>
   <script src="flutter_bootstrap.js" async></script>
 </body>

@@ -17,6 +17,16 @@ class CtaButton extends StatelessWidget {
   final Widget? leading;
   final IconData? leadingIcon;
 
+  /// Overrides the default Source Sans 3 label style. Must set its own colour.
+  final TextStyle? labelStyle;
+
+  /// Overrides the fill (default: Theme.of(context).colorScheme.secondary).
+  final Color? backgroundColor;
+
+  /// Overrides the icon/spinner tint and, when [labelStyle] is unset, the
+  /// label colour too (default: Theme.of(context).colorScheme.onSecondary).
+  final Color? foregroundColor;
+
   const CtaButton({
     super.key,
     required this.label,
@@ -24,11 +34,16 @@ class CtaButton extends StatelessWidget {
     this.loading = false,
     this.leading,
     this.leadingIcon,
+    this.labelStyle,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final bg = backgroundColor ?? cs.secondary;
+    final fg = foregroundColor ?? cs.onSecondary;
     final disabled = loading || onPressed == null;
 
     // We keep a consistent tap target and rounded pill appearance
@@ -39,11 +54,11 @@ class CtaButton extends StatelessWidget {
         height: 56,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: cs.secondary,
+          color: bg,
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
             BoxShadow(
-              color: cs.secondary.withValues(alpha: 0.25),
+              color: bg.withValues(alpha: 0.25),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -55,12 +70,12 @@ class CtaButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (loading) ...[
-                const SizedBox(
+                SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    valueColor: AlwaysStoppedAnimation<Color>(fg),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -68,17 +83,18 @@ class CtaButton extends StatelessWidget {
                 leading!,
                 const SizedBox(width: 12),
               ] else if (leadingIcon != null) ...[
-                Icon(leadingIcon, color: cs.onSecondary),
+                Icon(leadingIcon, color: fg),
                 const SizedBox(width: 12),
               ],
               Text(
                 label,
-                style: GoogleFonts.sourceSans3(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSecondary,
-                  letterSpacing: 0.3,
-                ),
+                style: labelStyle ??
+                    GoogleFonts.sourceSans3(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                      letterSpacing: 0.3,
+                    ),
               ),
             ],
           ),

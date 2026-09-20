@@ -8,10 +8,10 @@ import 'package:flutter_earth_globe/flutter_earth_globe_controller.dart';
 import 'package:flutter_earth_globe/globe_coordinates.dart';
 import 'package:flutter_earth_globe/point.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wanderwell/bloc/wonder_map_cubit.dart';
-import 'package:wanderwell/data/wonder_categories.dart';
-import 'package:wanderwell/models/wonder.dart';
-import 'package:wanderwell/theme.dart';
+import 'package:awe/bloc/wonder_map_cubit.dart';
+import 'package:awe/data/wonder_categories.dart';
+import 'package:awe/models/wonder.dart';
+import 'package:awe/theme.dart';
 
 class WonderMapScreen extends StatefulWidget {
   const WonderMapScreen({super.key});
@@ -175,7 +175,7 @@ class _GlobeMapViewState extends State<_GlobeMapView>
                     const SizedBox(height: 4),
                     Text(
                       'Where you\'ve\nwandered',
-                      style: GoogleFonts.dmSerifDisplay(
+                      style: GoogleFonts.newsreader(
                         fontSize: 27,
                         height: 1.06,
                         color: Colors.white,
@@ -237,7 +237,7 @@ class _GlobeMapViewState extends State<_GlobeMapView>
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Text(
                               wonders.isEmpty
-                                  ? 'LIKE A WONDER TO PIN IT TO YOUR ATLAS'
+                                  ? 'KEEP A WONDER TO PIN IT TO YOUR ATLAS'
                                   : 'DRAG TO SPIN · TAP A PIN',
                               style: GoogleFonts.ibmPlexMono(
                                 fontSize: 10,
@@ -320,7 +320,7 @@ class _StatBadge extends StatelessWidget {
         children: [
           Text(
             value,
-            style: GoogleFonts.dmSerifDisplay(
+            style: GoogleFonts.newsreader(
               fontSize: 22,
               height: 1,
               color: Colors.white,
@@ -473,7 +473,7 @@ class _WonderInfoCard extends StatelessWidget {
                   const SizedBox(height: 5),
                   Text(
                     wonder.title,
-                    style: GoogleFonts.dmSerifDisplay(
+                    style: GoogleFonts.newsreader(
                       fontSize: 19,
                       height: 1.12,
                       color: AweColors.textPrimary,

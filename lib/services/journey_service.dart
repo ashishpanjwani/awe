@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
-import 'package:wanderwell/models/journey.dart';
+import 'package:awe/models/journey.dart';
 
 class JourneyService {
   JourneyService._();
@@ -51,7 +51,8 @@ class JourneyService {
     try {
       await batch.commit();
       _cachedJourneys = null;
-      debugPrint('[JourneyService] Seeded ${_fallbackJourneys.length} default journeys');
+      debugPrint(
+          '[JourneyService] Seeded ${_fallbackJourneys.length} default journeys');
     } catch (e) {
       debugPrint('[JourneyService] Seed error: $e');
     }
@@ -61,7 +62,8 @@ class JourneyService {
     const Journey(
       id: 'ancient_wonders_7',
       title: '7 Days of Ancient Wonders',
-      description: 'From rock-carved churches to desert libraries, trace humanity\'s most enduring creations.',
+      description:
+          'From rock-carved churches to desert libraries, trace humanity\'s most enduring creations.',
       dayCount: 7,
       category: 'place',
       emotion: 'awe',
@@ -69,7 +71,8 @@ class JourneyService {
     const Journey(
       id: 'silk_road_10',
       title: 'The Silk Road in 10',
-      description: 'Follow the ancient trade routes through singing deserts, forbidden cities, and hidden caravanserais.',
+      description:
+          'Follow the ancient trade routes through singing deserts, forbidden cities, and hidden caravanserais.',
       dayCount: 10,
       category: 'story',
       emotion: 'mystery',
@@ -77,7 +80,8 @@ class JourneyService {
     const Journey(
       id: 'street_food_origins_7',
       title: 'Street Food Origins',
-      description: 'The untold stories behind the world\'s most beloved street foods, from Bangkok to Lima.',
+      description:
+          'The untold stories behind the world\'s most beloved street foods, from Bangkok to Lima.',
       dayCount: 7,
       category: 'taste',
       emotion: 'awe',
@@ -85,7 +89,8 @@ class JourneyService {
     const Journey(
       id: 'sacred_spaces_5',
       title: 'Sacred Spaces',
-      description: 'Five days exploring the world\'s most profound places of worship and spiritual practice.',
+      description:
+          'Five days exploring the world\'s most profound places of worship and spiritual practice.',
       dayCount: 5,
       category: 'tradition',
       emotion: 'sacred',
@@ -93,7 +98,8 @@ class JourneyService {
     const Journey(
       id: 'sounds_of_earth_7',
       title: 'Sounds of the Earth',
-      description: 'Singing sands, throat singers, whispering galleries — the world\'s most extraordinary acoustic phenomena.',
+      description:
+          'Singing sands, throat singers, whispering galleries — the world\'s most extraordinary acoustic phenomena.',
       dayCount: 7,
       category: 'sound',
       emotion: 'mystery',

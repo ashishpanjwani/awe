@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:wanderwell/data/wonder_categories.dart';
+import 'package:awe/data/wonder_categories.dart';
 
 class WonderMapPin extends StatelessWidget {
   final WonderCategory category;
