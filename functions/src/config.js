@@ -43,8 +43,12 @@ const DRAFT_LIVE_STATUSES = [
 // Models. Drafts use the stronger tier: a human reviews the output before it
 // ships and the extra latency is acceptable. The cron path stays on the model
 // it has always used, so nothing regresses on the unreviewed path.
+//
+// Both ids are verified against ListModels. "gemini-3.1-flash" was assumed
+// here once and does not exist — every draft 404'd. If you change these,
+// call ListModels first; a wrong id fails at generation time, not at deploy.
 const MODEL_FAST = "gemini-3.1-flash-lite";
-const MODEL_QUALITY = "gemini-3.1-flash";
+const MODEL_QUALITY = "gemini-3.8-flash";
 const MODEL_EMBED = "gemini-embedding-001";
 
 function getAI() {
