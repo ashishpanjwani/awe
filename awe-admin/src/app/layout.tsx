@@ -4,7 +4,7 @@ import { AuthProvider } from "@/lib/auth";
 import { Shell } from "@/components/Shell";
 
 export const metadata: Metadata = {
-  title: "Awe Editorial",
+  title: "Awe Admin",
   description: "Generate, review and publish the daily wonder",
 };
 

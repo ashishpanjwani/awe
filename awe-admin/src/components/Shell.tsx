@@ -51,7 +51,7 @@ function Sidebar({ email, onSignOut }: { email: string | null; onSignOut: () => 
       <div className="px-2 pb-[22px]">
         <Link href="/" className="font-serif text-2xl text-white hover:text-white">Awe</Link>
         <div className="mt-[3px] font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/50">
-          Editorial
+          Admin
         </div>
       </div>
 

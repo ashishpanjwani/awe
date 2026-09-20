@@ -25,7 +25,7 @@ export function SignIn() {
         <div>
           <div className="font-serif text-[32px] text-white">Awe</div>
           <div className="mt-1 font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/50">
-            Editorial
+            Admin
           </div>
         </div>
         <p className="max-w-xs font-serif text-[22px] leading-snug text-white/80">
@@ -40,7 +40,7 @@ export function SignIn() {
         <form onSubmit={submit} className="w-full max-w-sm animate-fadeUp">
           <div className="mb-8 lg:hidden">
             <div className="font-serif text-[28px] text-ink">Awe</div>
-            <div className="mt-1 eyebrow">Editorial</div>
+            <div className="mt-1 eyebrow">Admin</div>
           </div>
 
           <h1 className="mb-1 font-serif text-[30px] leading-tight text-ink">Sign in</h1>
