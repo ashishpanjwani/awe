@@ -149,9 +149,15 @@ class WonderService {
 
   Future<Wonder> _getLatestWonder() async {
     try {
+      // Bounded to today or earlier. Wonders are published a runway ahead
+      // of time, so without this the "latest" ready doc is the furthest
+      // *future* one — this fallback would spoil a fortnight of content the
+      // first time a read of today's wonder fails.
       final snap = await _db
           .collection('daily_wonders')
           .where('status', isEqualTo: 'ready')
+          .where(FieldPath.documentId,
+              isLessThanOrEqualTo: _localDayKey(DateTime.now()))
           .orderBy(FieldPath.documentId, descending: true)
           .limit(1)
           .get();
@@ -192,10 +198,15 @@ class WonderService {
       }
     } else {
       try {
+        // Same future-wonder bound as _getLatestWonder: related wonders are
+        // fetched by date-descending id, so unbounded this would surface
+        // unpublished days.
         final snap = await _db
             .collection('daily_wonders')
             .where('status', isEqualTo: 'ready')
             .where('category', isEqualTo: wonder.category)
+            .where(FieldPath.documentId,
+                isLessThanOrEqualTo: _localDayKey(DateTime.now()))
             .orderBy(FieldPath.documentId, descending: true)
             .limit(6)
             .get();
