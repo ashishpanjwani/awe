@@ -64,7 +64,7 @@ export default function BatchPage({ params }: { params: Promise<{ batchId: strin
           </Eyebrow>
           <h1 className="font-serif text-[30px] leading-[1.1] text-ink">
             {inFlight
-              ? `${spell(done.length)} of ${all.length} written`
+              ? `${spell(done.length)} of ${spell(all.length).toLowerCase()} written`
               : flagged.length
                 ? `${spell(all.length)} wonders, ${spell(flagged.length).toLowerCase()} need${flagged.length === 1 ? "s" : ""} a look`
                 : `${spell(all.length)} wonders, all clear`}
@@ -176,15 +176,26 @@ function QueueRow({ draft, onOpen }: { draft: Draft; onOpen: () => void }) {
         <div className="truncate font-serif text-lg leading-[1.18] text-ink">
           {draft.title || <span className="italic text-muted">untitled</span>}
         </div>
-        <div className="truncate font-mono text-[11px] text-muted">{placeLine(draft)}</div>
+        {placeLine(draft) && (
+          <div className="truncate font-mono text-[11px] text-muted">{placeLine(draft)}</div>
+        )}
       </div>
-      <div className="flex flex-none items-center gap-5">
-        <BigNumber value={s ?? "—"} label="Score" alarm={s !== null && s <= SCORE_THRESHOLD} />
-        <div className="w-14">
-          <BigNumber value={n || "—"} label="Tries" alarm={n >= 3} />
+      {draft.status === "failed" ? (
+        <div className="flex flex-none items-center gap-3">
+          <span className="hidden max-w-[320px] text-right text-[12.5px] leading-snug text-muted lg:block">
+            {draft.error || "Generation did not complete"}
+          </span>
+          <AttentionFlag reason="Failed" />
         </div>
-        <div className="hidden w-28 lg:block">{attn && <AttentionFlag reason={attn} />}</div>
-      </div>
+      ) : (
+        <div className="flex flex-none items-center gap-5">
+          <BigNumber value={s ?? "—"} label="Score" alarm={s !== null && s <= SCORE_THRESHOLD} />
+          <div className="w-14">
+            <BigNumber value={n || "—"} label="Tries" alarm={n >= 3} />
+          </div>
+          <div className="hidden w-28 lg:block">{attn && <AttentionFlag reason={attn} />}</div>
+        </div>
+      )}
     </div>
   );
 }

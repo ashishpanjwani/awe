@@ -6,6 +6,9 @@ export default {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // Tailwind's default scale jumps 3.5 -> 4, so px-4.5 silently rendered
+      // nothing. 18px is a real step in this design; declare it.
+      spacing: { "4.5": "1.125rem" },
       colors: {
         parchment: "#EDE7DC",   // app background
         shell: "#14252E",       // sidebar

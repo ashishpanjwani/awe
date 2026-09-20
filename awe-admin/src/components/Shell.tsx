@@ -32,7 +32,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
 function Sidebar({ email, onSignOut }: { email: string | null; onSignOut: () => void }) {
   const pathname = usePathname();
-  const { runway, latestBatchId } = useAppState();
+  const { latestBatchId, failedCount, openCount } = useAppState();
 
   const items = [
     { href: "/", label: "Runway", icon: "fa-solid fa-gauge-high", badge: 0, match: (p: string) => p === "/" },
@@ -40,10 +40,10 @@ function Sidebar({ email, onSignOut }: { email: string | null; onSignOut: () => 
       href: latestBatchId ? `/batch/${latestBatchId}` : "/",
       label: "This batch",
       icon: "fa-solid fa-layer-group",
-      badge: (runway?.draftsInReview ?? 0) + (runway?.pendingDrafts ?? 0),
+      badge: openCount,
       match: (p: string) => p.startsWith("/batch"),
     },
-    { href: "/failed", label: "Failed", icon: "fa-solid fa-triangle-exclamation", badge: runway?.failedDrafts ?? 0, match: (p: string) => p.startsWith("/failed") },
+    { href: "/failed", label: "Failed", icon: "fa-solid fa-triangle-exclamation", badge: failedCount, match: (p: string) => p.startsWith("/failed") },
   ];
 
   return (
@@ -80,7 +80,7 @@ function Sidebar({ email, onSignOut }: { email: string | null; onSignOut: () => 
 
       <div className="flex-1" />
 
-      <div className="border-t border-white/[.12] px-2.5 py-3.5">
+      <div className="border-t border-white/[.12] px-2.5 pb-12 pt-3.5">
         <div className="mb-1 font-mono text-[11px] text-white/45">Signed in</div>
         <div className="break-all font-sans text-[12.5px] text-white/80">{email}</div>
         <button onClick={onSignOut} className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/45 hover:text-white">
