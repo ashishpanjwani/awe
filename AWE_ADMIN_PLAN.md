@@ -3,17 +3,17 @@
 > Created: 20 September 2026
 > Living document — update the status table as phases land.
 
-**Note on file paths:** all Flutter paths below (`lib/…`, `android/…`) are written as they exist
-*before* Phase 1. After the Phase 1 move they live under `awe-app/`.
+**Note on file paths:** Flutter paths are given as `awe-app/…`, their location after the Phase 1
+move. Commits made before that move refer to them without the prefix.
 
 ## Status
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Sync live Firestore rules + indexes into the repo | ☐ Not started |
-| 1 | Move Flutter app into `awe-app/` | ☐ Not started |
+| 0 | Sync live Firestore rules + indexes into the repo | ◐ Indexes verified in sync; **rules blocked** on a paste from the Console |
+| 1 | Move Flutter app into `awe-app/` | ✅ Done — `d99b1bc` (move), `9562746` (paths) |
 | 2 | Backend: draft queue, batch generation, publish | ☐ Not started |
-| 3 | Close future-wonder leaks in the Flutter app | ☐ Not started |
+| 3 | Close future-wonder leaks in the Flutter app | ✅ Done — `29b082e` |
 | 4 | `awe-admin` Next.js app on Vercel | ☐ Not started |
 
 ---
@@ -67,18 +67,28 @@ awe/
 
 ## Phase 0 — Prerequisite: reconcile Firestore rules and indexes
 
-**Do this first; it gates everything else.** [firestore.rules](firestore.rules) only covers
+**Indexes: verified in sync, nothing to do.** `firebase firestore:indexes --project flow-2538d`
+returns exactly what [firestore.indexes.json](firestore.indexes.json) already contains — the two
+768-dim vector indexes and no composite indexes. An earlier read of this repo assumed composite
+indexes were missing for the app's `status` + `__name__` queries; they are not needed. Firestore
+serves conjunctions of equality filters ordered by `__name__` from single-field indexes, which is
+why those queries work with nothing declared.
+
+**Rules: still stale, and this is the real blocker.** [firestore.rules](firestore.rules) only covers
 `users`, `destinations`, `features`. It has no rule for `daily_wonders`, `wonders`, `collections`, or
-`users/{uid}/wonder_state/**`, which the app reads constantly — so production rules differ from this
-file. [firestore.indexes.json](firestore.indexes.json) is likewise missing the composite indexes the
-app's queries need (`status` + `__name__ desc`, `status` + `category` + `__name__`).
+`users/{uid}/wonder_state/**`, which the app reads constantly in production — so the deployed rules
+must differ from this file.
 
-1. Pull the live rules and indexes from the Firebase Console for project `flow-2538d` into these two
-   files verbatim. Commit that as a standalone "sync live Firestore config" commit.
-2. Only after that baseline exists, add the new rules and indexes in Phase 2.
+There is no CLI command that reads deployed rules (`firebase firestore:` exposes indexes, databases
+and backups only), and `gcloud` is not installed on this machine. So:
 
-Never run `firebase deploy --only firestore:rules` from this repo before step 1 — it would lock the
-app out of its own data.
+1. Copy the live ruleset from Firebase Console → Firestore Database → Rules for `flow-2538d` into
+   [firestore.rules](firestore.rules) verbatim, and commit it as a standalone baseline.
+2. Only after that baseline exists, add the `wonder_drafts` admin rules from Phase 2.
+
+Never run `firebase deploy --only firestore:rules` from this repo before step 1 — it would drop
+every rule the app depends on and lock it out of its own data. Deploying *indexes* alone
+(`--only firestore:indexes`) is safe and additive.
 
 ---
 
@@ -251,7 +261,7 @@ half-scheduled runway.
 `computeRelatedIds` ([index.js:317](functions/index.js#L317)) scores the 60 most recent `ready`
 wonders by `__name__ desc`. Publishing 14 days ahead means a wonder for day X can get
 `relatedWonderIds` pointing at day X+5. The app then fetches those by ID directly
-([wonder_service.dart:186](lib/services/wonder_service.dart#L186)) and `_parseDoc` only checks
+([wonder_service.dart:186](awe-app/lib/services/wonder_service.dart#L186)) and `_parseDoc` only checks
 `status == 'ready'` — so a future wonder leaks into the Related row. **Bound the query to document
 IDs `<=` the wonder's own date key.**
 
@@ -260,18 +270,18 @@ IDs `<=` the wonder's own date key.**
 ## Phase 3 — Close the future-wonder leaks in the Flutter app
 
 The Wonder Trail already handles this correctly — `startAt([_localDayKey()])` on a descending
-document-ID order ([collection_service.dart:131](lib/services/collection_service.dart#L131)) and a
+document-ID order ([collection_service.dart:131](awe-app/lib/services/collection_service.dart#L131)) and a
 `<= localDayKey` bound on the count
-([collection_service.dart:158](lib/services/collection_service.dart#L158)), and
-[past_wonders_screen.dart:96](lib/screens/past_wonders_screen.dart#L96) does the same. Two paths do
+([collection_service.dart:158](awe-app/lib/services/collection_service.dart#L158)), and
+[past_wonders_screen.dart:96](awe-app/lib/screens/past_wonders_screen.dart#L96) does the same. Two paths do
 not, and a 14-day runway makes both reachable:
 
-1. **`_getLatestWonder()`** ([wonder_service.dart:150](lib/services/wonder_service.dart#L150)) —
+1. **`_getLatestWonder()`** ([wonder_service.dart:150](awe-app/lib/services/wonder_service.dart#L150)) —
    `orderBy(documentId desc).limit(1)` with no upper bound. This is the fallback when today's read
    fails, and it would return the **furthest-future** wonder, spoiling two weeks of content. Add
    `.where(FieldPath.documentId, isLessThanOrEqualTo: _localDayKey(DateTime.now()))`.
 2. **`getRelatedWonders()` fallback query**
-   ([wonder_service.dart:195](lib/services/wonder_service.dart#L195)) — same missing bound. Add it.
+   ([wonder_service.dart:195](awe-app/lib/services/wonder_service.dart#L195)) — same missing bound. Add it.
 
 `wonder_map_cubit.dart:52` and `wonder_archive_screen.dart:46` use `whereIn` over IDs the user has
 already visited, so they can't surface unseen future content — no change needed.
@@ -290,7 +300,7 @@ Auth, direct `onSnapshot` reads of `wonder_drafts` (guarded by the admin-claim r
 mutation through `httpsCallable` into the functions above. Gemini and Unsplash keys stay in Firebase
 Secret Manager where they already are, and no privileged credential ever reaches Vercel. Vercel only
 needs the public Firebase web config (already in
-[lib/firebase_options.dart:49-57](lib/firebase_options.dart#L49-L57)).
+[awe-app/lib/firebase_options.dart:49-57](awe-app/lib/firebase_options.dart#L49-L57)).
 
 **Admin access:** a custom claim `admin: true`. Add `scripts/set-admin.js` — a one-off local
 firebase-admin script taking an email, resolving the UID and setting the claim. Firestore rules check
@@ -307,7 +317,7 @@ rules alone.
 | `/publish` | Ordered list of approved drafts with the dates they'll land on, validation errors surfaced, one Publish button |
 
 The draft editor renders the story with the same typography as
-[daily_wonder_screen.dart](lib/screens/daily_wonder_screen.dart) — parchment `#F6F1E9`, DM Serif
+[daily_wonder_screen.dart](awe-app/lib/screens/daily_wonder_screen.dart) — parchment `#F6F1E9`, DM Serif
 Display headings, Source Sans 3 body — so the judgement is on what the reader will actually see, not
 raw text in a form. Paragraph breaks (`\n\n`) matter here; the prompt demands 4–6 of them and it
 should be obvious at a glance when the model ignored that.
@@ -367,8 +377,8 @@ are both already serving copies of the Flutter web app, so nothing there gets re
   ([index.js:31](functions/index.js#L31)).
 - `createdAt` has inconsistent types on `daily_wonders` — `serverTimestamp()` on the claim write,
   ISO string on the ready write. The Flutter side normalises for it
-  ([wonder_service.dart:140](lib/services/wonder_service.dart#L140)); the admin app will need to too.
+  ([wonder_service.dart:140](awe-app/lib/services/wonder_service.dart#L140)); the admin app will need to too.
 - Day-key skew: the Cloud Function uses UTC (`utcDayKey`), Flutter uses device-local
   (`_localDayKey`). Harmless with a 14-day runway, but worth a comment so it isn't rediscovered.
-- [lib/services/seed_migration_service.dart](lib/services/seed_migration_service.dart) is dead code
+- [awe-app/lib/services/seed_migration_service.dart](awe-app/lib/services/seed_migration_service.dart) is dead code
   whose own header says to delete it after seeding.
