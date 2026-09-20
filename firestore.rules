@@ -2,19 +2,54 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Users collection - Private (user can only access their own data)
     match /users/{userId} {
       allow read, update, delete: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null && request.auth.uid == request.resource.data.id;
+      
+      match /completedQuests/{questId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /itineraries/{itineraryId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /daily/{dailyId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /wonder_state/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
     }
     
-    // Destinations collection - Public (read by all, write by authenticated users)
+    match /daily_facts/{factId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    match /daily_world_cards/{cardId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    match /daily_wonders/{dateId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    match /collections/{collectionId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    match /wonders/{wonderId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
     match /destinations/{destinationId} {
       allow read: if true;
       allow write: if request.auth != null;
     }
     
-    // Features collection - Public (read by all, write by authenticated users)
     match /features/{featureId} {
       allow read: if true;
       allow write: if request.auth != null;
