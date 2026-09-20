@@ -13,6 +13,10 @@ export const CATEGORY_INK: Record<string, string> = {
 
 export const SCORE_THRESHOLD = 7;
 
+/// Mirrors MAX_STORY_WORDS in the functions. The generator trims to this, so
+/// anything still over it here is a draft that resisted two trim passes.
+export const MAX_WORDS = 300;
+
 export function score(d: Draft): number | null {
   const s = d.generationLog?.finalScore;
   return typeof s === "number" && s > 0 ? s : null;

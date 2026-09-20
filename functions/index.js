@@ -24,6 +24,7 @@ exports.generateDraftWonder = drafts.generateDraftWonder;
 const draftEdit = require("./src/draft_edit");
 exports.updateDraft = draftEdit.updateDraft;
 exports.setDraftStatus = draftEdit.setDraftStatus;
+exports.rejectDraft = draftEdit.rejectDraft;
 exports.searchDraftImages = draftEdit.searchDraftImages;
 exports.setDraftImage = draftEdit.setDraftImage;
 exports.regenerateDraftField = draftEdit.regenerateDraftField;

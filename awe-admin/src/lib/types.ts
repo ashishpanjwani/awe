@@ -49,6 +49,8 @@ export interface GenerationLog {
   critique?: Critique | null;
   finalScore?: number;
   belowThreshold?: boolean;
+  words?: number;
+  trimmedFrom?: number;
 }
 
 export interface Draft {
@@ -73,6 +75,8 @@ export interface Draft {
   editedFields?: string[];
   error?: string;
   publishedTo?: string;
+  replacesDraftId?: string;
+  rejectedReason?: string;
 }
 
 export interface Batch {

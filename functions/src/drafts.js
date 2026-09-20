@@ -4,10 +4,10 @@ const { getFunctions } = require("firebase-admin/functions");
 
 const {
   db, FieldValue, geminiApiKey, unsplashKey, REGION,
-  C_DRAFTS, C_BATCHES, DRAFT, MODEL_QUALITY,
+  C_DRAFTS, C_BATCHES, DRAFT, MODEL_QUALITY, MAX_STORY_WORDS,
 } = require("./config");
-const { pickTitleFormat, pickCategory, pickEmotion } = require("./util");
-const { generateWonder, factCheck, critiqueWonder, CRITIC_THRESHOLD } = require("./generation");
+const { pickTitleFormat, pickCategory, pickEmotion, countWords } = require("./util");
+const { generateWonder, factCheck, critiqueWonder, tightenStory, CRITIC_THRESHOLD } = require("./generation");
 const { getEmbedding, embeddingText, findAnyConflict, getCollectionWonderTitles, getDraftTitles } = require("./dedupe");
 const { searchUnsplash } = require("./images");
 const { requireAdmin } = require("./admin");
@@ -186,6 +186,31 @@ exports.generateDraftWonder = onTaskDispatched(
       }
 
       const wonder = best.wonder;
+
+      // Enforce the word ceiling before anyone reads it. Two passes, because
+      // one pass sometimes lands just over; after that, leave it long and let
+      // the editor see the flag rather than mangling the prose further.
+      log.words = countWords(wonder.story);
+      if (log.words > MAX_STORY_WORDS) {
+        log.trimmedFrom = log.words;
+        for (let pass = 1; pass <= 2; pass++) {
+          try {
+            const tightened = await tightenStory(wonder, MAX_STORY_WORDS, { model: MODEL_QUALITY });
+            const words = countWords(tightened);
+            // Only accept a trim that actually helped and kept the story whole.
+            if (words < log.words && words > MAX_STORY_WORDS * 0.6) {
+              wonder.story = tightened;
+              log.words = words;
+            }
+            if (log.words <= MAX_STORY_WORDS) break;
+          } catch (e) {
+            console.warn(`[Draft] ${draftId} trim pass ${pass} failed:`, e.message);
+            break;
+          }
+        }
+        console.log(`[Draft] ${draftId} trimmed ${log.trimmedFrom} -> ${log.words} words`);
+      }
+
       log.belowThreshold = best.score > 0 && best.score < CRITIC_THRESHOLD;
       log.finalScore = best.score;
       log.critique = best.critique;

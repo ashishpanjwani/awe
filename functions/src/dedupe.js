@@ -1,6 +1,6 @@
 const {
   db, FieldValue, MODEL_EMBED, getEmbeddingAI,
-  C_DAILY, C_WONDERS, C_DRAFTS, DRAFT_LIVE_STATUSES,
+  C_DAILY, C_WONDERS, C_DRAFTS, DRAFT_BLOCKING_STATUSES,
 } = require("./config");
 const { _titleKeywords } = require("./util");
 
@@ -53,7 +53,7 @@ async function findSemanticConflict(wonder, embedding, { excludeId = null } = {}
         if (doc.id === wonder.id || doc.id === excludeId) continue;
         // A rejected or failed draft is a topic we decided against, not one
         // we've claimed — it must not block a later attempt.
-        if (collName === C_DRAFTS && !DRAFT_LIVE_STATUSES.includes(doc.data().status)) continue;
+        if (collName === C_DRAFTS && !DRAFT_BLOCKING_STATUSES.includes(doc.data().status)) continue;
         const dist = doc.get("_dist") ?? 1;
         if (dist < SEMANTIC_THRESHOLD) {
           return `topic too similar to "${doc.data().title}" (distance ${dist.toFixed(3)})`;
@@ -127,7 +127,7 @@ async function findConflictInWonders(wonder, opts = {}) {
 async function findConflictInDrafts(wonder, opts = {}) {
   try {
     const snap = await db.collection(C_DRAFTS)
-      .where("status", "in", DRAFT_LIVE_STATUSES)
+      .where("status", "in", DRAFT_BLOCKING_STATUSES)
       .select("place", "tags", "title")
       .get();
     return _structuralConflict(wonder, snap.docs, "drafted", opts);
@@ -178,7 +178,7 @@ async function getCollectionWonderTitles() {
 async function getDraftTitles() {
   try {
     const snap = await db.collection(C_DRAFTS)
-      .where("status", "in", DRAFT_LIVE_STATUSES)
+      .where("status", "in", DRAFT_BLOCKING_STATUSES)
       .select("title")
       .get();
     return snap.docs.map(d => (d.data().title || "").trim()).filter(t => t.length > 0);

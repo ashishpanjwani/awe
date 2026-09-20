@@ -64,6 +64,10 @@ function tolerantJsonParse(raw) {
   return JSON.parse(cleaned);
 }
 
+function countWords(text) {
+  return (text || "").trim().split(/\s+/).filter(Boolean).length;
+}
+
 /// Everything a wonder needs before it can be written to daily_wonders.
 /// Returns an array of human-readable problems; empty means publishable.
 function validateWonder(w) {
@@ -95,7 +99,7 @@ function validateWonder(w) {
 module.exports = {
   pickTitleFormat, pickCategory, pickEmotion,
   utcDayKey, addDays, isDayKey,
-  _titleKeywords, titleToId, tolerantJsonParse,
+  _titleKeywords, titleToId, tolerantJsonParse, countWords,
   validateWonder,
   CATEGORIES: _CATEGORIES, EMOTIONS: _EMOTIONS, TITLE_FORMATS: _TITLE_FORMATS,
 };

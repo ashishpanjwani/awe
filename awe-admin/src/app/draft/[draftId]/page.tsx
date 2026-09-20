@@ -8,7 +8,8 @@ import { Button, CategoryChip, Chip, EmotionChip, Spinner } from "@/components/u
 import { InlineEdit } from "@/components/InlineEdit";
 import { ImagesModal } from "@/components/ImagesModal";
 import { DetailsModal } from "@/components/DetailsModal";
-import { paragraphs, wordCount, SCORE_THRESHOLD } from "@/lib/design";
+import { Modal } from "@/components/PublishModal";
+import { MAX_WORDS, paragraphs, wordCount, SCORE_THRESHOLD } from "@/lib/design";
 import { REGENERABLE, type Draft, type RegenerableField } from "@/lib/types";
 
 export default function DraftPage({ params }: { params: Promise<{ draftId: string }> }) {
@@ -46,7 +47,8 @@ function ReadingColumn({ draft, onBack, onImages, onDetails }: {
 }) {
   const paras = paragraphs(draft.story);
   const words = wordCount(draft.story);
-  const paraOff = paras.length > 0 && (paras.length < 4 || paras.length > 6);
+  const overLong = words > MAX_WORDS;
+  const paraOff = paras.length > 0 && (paras.length < 3 || paras.length > 5);
   const readOnly = draft.status === "published";
 
   return (
@@ -117,13 +119,15 @@ function ReadingColumn({ draft, onBack, onImages, onDetails }: {
           the model delivered as one undifferentiated block. */}
       <div
         className="mb-6 flex items-center gap-4 rounded-[11px] px-4 py-3"
-        style={{ background: paraOff ? "#FBEDED" : "#F3EEE3" }}
+        style={{ background: paraOff || overLong ? "#FBEDED" : "#F3EEE3" }}
       >
-        <span className="text-[12.5px] text-body"><b>{words}</b> words</span>
+        <span className={`text-[12.5px] ${words > MAX_WORDS ? "text-bad" : "text-body"}`}>
+          <b>{words}</b> words{words > MAX_WORDS && <> — over the {MAX_WORDS} limit</>}
+        </span>
         <span className="h-3.5 w-px bg-[#DCD1BC]" />
         <span className={`text-[12.5px] ${paraOff ? "text-bad" : "text-body"}`}>
           <b>{paras.length}</b> paragraph{paras.length === 1 ? "" : "s"}
-          {paraOff && <> — outside the 4–6 target</>}
+          {paraOff && <> — outside the 3–5 target</>}
         </span>
       </div>
 
@@ -150,8 +154,10 @@ function ReadingColumn({ draft, onBack, onImages, onDetails }: {
 }
 
 function ActionBar({ draft }: { draft: Draft }) {
+  const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [confirmReject, setConfirmReject] = useState(false);
 
   const act = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(label); setErr(null);
@@ -176,13 +182,13 @@ function ActionBar({ draft }: { draft: Draft }) {
           {busy === "approve" ? "…" : approved ? "Approved" : "Approve"}
         </button>
         <button
-          onClick={() => act("reject", () => api.setStatus(draft.id, rejected ? "review" : "rejected"))}
-          disabled={busy !== null}
+          onClick={() => setConfirmReject(true)}
+          disabled={busy !== null || rejected}
           className={`h-[46px] flex-none rounded-[23px] px-5 font-sans text-sm font-semibold transition disabled:opacity-50 ${
             rejected ? "border border-blankline bg-pill text-pillink" : "border border-line bg-white text-ink hover:border-teal"
           }`}
         >
-          {busy === "reject" ? "…" : rejected ? "Set aside" : "Reject"}
+          {rejected ? "Set aside" : "Reject"}
         </button>
         <button
           onClick={() => act("rescore", () => api.recritique(draft.id))}
@@ -193,7 +199,79 @@ function ActionBar({ draft }: { draft: Draft }) {
         </button>
       </div>
       {err && <p className="mt-2 px-3 text-[13px] text-bad">{err}</p>}
+
+      {confirmReject && (
+        <RejectModal
+          draft={draft}
+          onClose={() => setConfirmReject(false)}
+          onDone={(replacementId) => {
+            setConfirmReject(false);
+            router.push(replacementId && draft.batchId ? `/batch/${draft.batchId}` : "/");
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/// Rejecting discards a day of content, so it queues a replacement in the
+/// same slot rather than leaving the batch one short. That costs a
+/// generation, which is why it asks first.
+function RejectModal({ draft, onClose, onDone }: {
+  draft: Draft; onClose: () => void; onDone: (replacementId: string | null) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [replace, setReplace] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const go = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const res = await api.reject(draft.id, reason.trim() || undefined);
+      onDone(res.replacementId);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal onClose={onClose} width="max-w-[480px]">
+      <h2 className="mb-1.5 font-serif text-[24px] text-ink">Reject this wonder?</h2>
+      <p className="mb-4 text-[14.5px] leading-relaxed text-muted">
+        {replace
+          ? "A fresh wonder is queued into the same slot straight away, so the batch stays fourteen days long. It will avoid this subject — rejected topics still block duplicates."
+          : "The batch will be one day short. You can generate more later."}
+      </p>
+
+      <label className="mb-4 flex cursor-pointer items-start gap-2.5">
+        <input
+          type="checkbox"
+          checked={replace}
+          onChange={(e) => setReplace(e.target.checked)}
+          className="mt-0.5 h-4 w-4 flex-none accent-slate"
+        />
+        <span className="text-[14px] text-body">Generate a replacement</span>
+      </label>
+
+      <label className="eyebrow-sm mb-1.5 block">Why, for your own notes (optional)</label>
+      <input
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        placeholder="Dull, wrong tone, already covered…"
+        className="field mb-5"
+      />
+
+      {err && <p className="mb-3 text-[13.5px] text-bad">{err}</p>}
+
+      <div className="flex gap-2.5">
+        <Button variant="secondary" onClick={onClose} className="h-12 flex-1">Keep it</Button>
+        <Button onClick={go} disabled={busy} className="h-12 flex-[2]">
+          {busy ? "Rejecting…" : replace ? "Reject and replace" : "Reject"}
+        </Button>
+      </div>
+    </Modal>
   );
 }
 
@@ -251,6 +329,16 @@ function CritiqueRail({ draft }: { draft: Draft }) {
               Weakest: {critique.weakest}
             </div>
           )}
+        </div>
+      )}
+
+      {log?.trimmedFrom && (
+        <div className="mb-6 rounded-xl border border-rule bg-white p-4">
+          <div className="eyebrow-sm mb-1.5">Trimmed</div>
+          <div className="text-[13.5px] leading-relaxed text-body">
+            Came back at {log.trimmedFrom} words and was cut to {log.words}. Worth a read for
+            anything the trim broke.
+          </div>
         </div>
       )}
 

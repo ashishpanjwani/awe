@@ -20,8 +20,8 @@ Rules:
 ${hintLine}
 - The wonder MUST be tied to a specific real place on Earth (provide accurate lat/lon)
 - CRITICAL: The phenomenon, discovery, or story MUST be real and independently documented by credible sources. Do NOT invent legends, myths, ghost stories, or unverifiable narratives. If you cannot cite a real source for the core claim, choose a different wonder.
-- Story should be 500-800 words, narrative voice, evocative and specific
-- CRITICAL: Break the story into 4-6 short paragraphs separated by \\n\\n. Each paragraph should be 3-5 sentences max. Never write one giant block of text. The first paragraph should hook the reader immediately.
+- LENGTH IS A HARD LIMIT: the story must be 250-300 words. Never exceed 300 words. Count them. A tight 260-word story is always better than a padded 400-word one — cut background, cut throat-clearing, cut any sentence that does not carry a fact or an image.
+- CRITICAL: Break the story into 3-5 short paragraphs separated by \\n\\n. Each paragraph should be 2-4 sentences. Never write one giant block of text. The first paragraph should hook the reader immediately.
 - Include sensory details, historical context, and a sense of wonder
 - The "curiositySpark" should be the ONE fact that makes someone want to share this
 - Tags should be 3-5 specific keywords (not generic like "travel" or "beautiful")
@@ -253,7 +253,7 @@ Use Google Search to check how widely known this subject is.
 Score 1-10 on each:
 - "novelty": would a well-read person already know this? Machu Picchu, the Northern Lights, the Great Barrier Reef = 1-2. Genuinely obscure but verifiable = 9-10.
 - "specificity": does it use concrete names, numbers, dates and sensory detail, or vague filler like "ancient times" and "locals say"?
-- "craft": does the first paragraph hook? Is it 4-6 real paragraphs, not one block? Does it avoid travel-brochure cliche ("nestled", "hidden gem", "steeped in history")?
+- "craft": does the first paragraph hook? Is it 3-5 real paragraphs, not one block? Is it within the 300-word limit — anything longer is padded and should score 4 or below on this axis? Does it avoid travel-brochure cliche ("nestled", "hidden gem", "steeped in history")?
 - "titleQuality": is the title specific and surprising, and does it avoid "The [Adjective] [Noun] of [Place]"?
 
 Output ONLY this JSON (no markdown):
@@ -302,3 +302,43 @@ module.exports = {
   generateWonder, generateCollectionWonder, factCheck,
   critiqueWonder, CRITIC_THRESHOLD,
 };
+
+// ── Length enforcement ────────────────────────────────────────────────────
+
+/// Cut an over-long story down to the limit.
+///
+/// Asking the model to rewrite the whole wonder would waste a generation
+/// attempt on a story that is otherwise fine, and attempts are scarce once
+/// the archive is large. This edits only the prose, and only downward.
+async function tightenStory(wonder, maxWords, opts = {}) {
+  const ai = getAI();
+
+  const prompt = `Cut this story to ${maxWords} words or fewer. It is currently too long.
+
+Rules:
+- Preserve every verifiable fact, name, number and date. Losing information is a failure.
+- Preserve the voice and the opening hook.
+- Cut background the reader does not need, throat-clearing, restatement, and any sentence that carries neither a fact nor an image.
+- Keep 3-5 paragraphs separated by \\n\\n.
+- Do not add anything new.
+
+Story:
+${wonder.story}
+
+Output ONLY this JSON:
+{ "story": string }`;
+
+  const result = await ai.models.generateContent({
+    model: opts.model || MODEL_QUALITY,
+    contents: prompt,
+    config: { responseMimeType: "application/json", temperature: 0.3 },
+  });
+
+  const text = result.text;
+  if (!text || !text.trim()) throw new Error("Empty response while tightening");
+  const parsed = tolerantJsonParse(text);
+  if (!parsed.story || !parsed.story.trim()) throw new Error("No story returned while tightening");
+  return parsed.story;
+}
+
+module.exports.tightenStory = tightenStory;

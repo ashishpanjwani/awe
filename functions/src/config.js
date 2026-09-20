@@ -34,10 +34,13 @@ const DRAFT = {
   FAILED: "failed",
 };
 
-// A draft in one of these states still represents a topic we intend to ship,
-// so it must be visible to the duplicate checks.
-const DRAFT_LIVE_STATUSES = [
-  DRAFT.QUEUED, DRAFT.GENERATING, DRAFT.REVIEW, DRAFT.APPROVED, DRAFT.PUBLISHED,
+// Statuses whose topic is spoken for, and so must be visible to the
+// duplicate checks. Rejected belongs here: rejecting a draft means "not this
+// subject", so a replacement must not come back with it. Only `failed` is
+// absent, and only because a failed draft never produced a subject to claim.
+const DRAFT_BLOCKING_STATUSES = [
+  DRAFT.QUEUED, DRAFT.GENERATING, DRAFT.REVIEW,
+  DRAFT.APPROVED, DRAFT.PUBLISHED, DRAFT.REJECTED,
 ];
 
 // Models. Drafts use the stronger tier: a human reviews the output before it
@@ -50,6 +53,11 @@ const DRAFT_LIVE_STATUSES = [
 const MODEL_FAST = "gemini-3.1-flash-lite";
 const MODEL_QUALITY = "gemini-3.8-flash";
 const MODEL_EMBED = "gemini-embedding-001";
+
+// Hard ceiling on story length. The prompt asks for 250-300 words, but a
+// model asked for a word count will drift over it, so a draft that comes
+// back long is trimmed rather than trusted.
+const MAX_STORY_WORDS = 300;
 
 function getAI() {
   return new GoogleGenAI({ apiKey: geminiApiKey.value() });
@@ -64,7 +72,7 @@ module.exports = {
   geminiApiKey, unsplashKey,
   REGION,
   C_DAILY, C_WONDERS, C_COLLECTIONS, C_DRAFTS, C_BATCHES, C_ADMINS,
-  DRAFT, DRAFT_LIVE_STATUSES,
-  MODEL_FAST, MODEL_QUALITY, MODEL_EMBED,
+  DRAFT, DRAFT_BLOCKING_STATUSES,
+  MODEL_FAST, MODEL_QUALITY, MODEL_EMBED, MAX_STORY_WORDS,
   getAI, getEmbeddingAI,
 };

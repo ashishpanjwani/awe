@@ -3,7 +3,7 @@ const { getFunctions } = require("firebase-admin/functions");
 
 const {
   db, FieldValue, geminiApiKey, unsplashKey, REGION,
-  C_DRAFTS, DRAFT, MODEL_QUALITY, getAI,
+  C_DRAFTS, C_BATCHES, DRAFT, MODEL_QUALITY, getAI,
 } = require("./config");
 const { tolerantJsonParse, CATEGORIES, EMOTIONS } = require("./util");
 const { getEmbedding, embeddingText, findAnyConflict } = require("./dedupe");
@@ -103,8 +103,9 @@ exports.setDraftStatus = onCall(
   async (request) => {
     await requireAdmin(request);
     const { draftId, status } = request.data || {};
-    if (![DRAFT.APPROVED, DRAFT.REJECTED, DRAFT.REVIEW].includes(status)) {
-      throw new HttpsError("invalid-argument", `status must be ${DRAFT.APPROVED}, ${DRAFT.REJECTED} or ${DRAFT.REVIEW}`);
+    // Rejection goes through rejectDraft, which also queues the replacement.
+    if (![DRAFT.APPROVED, DRAFT.REVIEW].includes(status)) {
+      throw new HttpsError("invalid-argument", `status must be ${DRAFT.APPROVED} or ${DRAFT.REVIEW}`);
     }
     const { ref, draft } = await loadDraft(draftId);
     assertMutable(draft);
@@ -326,5 +327,71 @@ exports.cancelBatch = onCall(
 
     console.log(`[Batch] ${batchId}: cancelled ${snap.size} queued drafts`);
     return { cancelled: snap.size };
+  }
+);
+
+// ── Reject, and generate a replacement ────────────────────────────────────
+
+/// Rejecting is not merely setting a draft aside. A batch of fourteen is
+/// fourteen days of content, so discarding one leaves a hole that somebody
+/// has to notice and fill later. This closes that loop: the draft is
+/// rejected and a fresh one is queued into the same slot immediately.
+///
+/// The rejected draft is kept rather than deleted. It still holds its
+/// embedding, and rejected topics block duplicates — so the replacement
+/// cannot come back with the subject you just turned down.
+exports.rejectDraft = onCall(
+  { region: REGION, timeoutSeconds: 120, memory: "256MiB" },
+  async (request) => {
+    await requireAdmin(request);
+    const { draftId, replace = true, reason } = request.data || {};
+
+    const { ref, draft } = await loadDraft(draftId);
+    assertMutable(draft);
+    if (draft.status === DRAFT.REJECTED) {
+      throw new HttpsError("failed-precondition", "This draft is already rejected");
+    }
+
+    const now = FieldValue.serverTimestamp();
+    await ref.update({
+      status: DRAFT.REJECTED,
+      rejectedAt: now,
+      rejectedReason: reason || null,
+      updatedAt: now,
+    });
+
+    if (!replace) {
+      console.log(`[Draft] ${draftId} rejected, no replacement`);
+      return { draftId, replacementId: null };
+    }
+
+    const replacement = db.collection(C_DRAFTS).doc();
+    const writer = db.batch();
+    writer.set(replacement, {
+      id: replacement.id,
+      batchId: draft.batchId || null,
+      // Same slot, so the batch list keeps the order the editor knows.
+      order: draft.order ?? 0,
+      status: DRAFT.QUEUED,
+      replacesDraftId: draftId,
+      createdAt: now,
+      updatedAt: now,
+      editedFields: [],
+    });
+
+    // A finished draft counted toward the batch's progress; its replacement
+    // has not been written yet, so hand that tally back.
+    if (draft.batchId && ![DRAFT.QUEUED, DRAFT.GENERATING].includes(draft.status)) {
+      writer.update(db.collection(C_BATCHES).doc(draft.batchId), {
+        completed: FieldValue.increment(-1),
+      });
+    }
+    await writer.commit();
+
+    await getFunctions().taskQueue("generateDraftWonder")
+      .enqueue({ draftId: replacement.id, batchId: draft.batchId || null });
+
+    console.log(`[Draft] ${draftId} rejected -> replacement ${replacement.id} queued`);
+    return { draftId, replacementId: replacement.id };
   }
 );

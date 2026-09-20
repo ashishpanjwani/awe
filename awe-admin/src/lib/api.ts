@@ -45,7 +45,11 @@ export const api = {
     call<{ draftId: string; fields: Partial<Draft> }, { updated: string[]; reEmbedded: boolean }>(
       "updateDraft", { draftId, fields }),
 
-  setStatus: (draftId: string, status: "approved" | "rejected" | "review") =>
+  reject: (draftId: string, reason?: string) =>
+    call<{ draftId: string; reason?: string }, { draftId: string; replacementId: string | null }>(
+      "rejectDraft", { draftId, reason }),
+
+  setStatus: (draftId: string, status: "approved" | "review") =>
     call<{ draftId: string; status: string }, { draftId: string; status: string }>(
       "setDraftStatus", { draftId, status }),
 
