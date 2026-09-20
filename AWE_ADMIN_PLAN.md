@@ -10,11 +10,11 @@ move. Commits made before that move refer to them without the prefix.
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Sync live Firestore rules + indexes into the repo | ◐ Indexes verified in sync; **rules blocked** on a paste from the Console |
+| 0 | Sync live Firestore rules + indexes into the repo | ◐ Indexes updated; **rules blocked** on a paste from the Console |
 | 1 | Move Flutter app into `awe-app/` | ✅ Done — `d99b1bc` (move), `9562746` (paths) |
-| 2 | Backend: draft queue, batch generation, publish | ☐ Not started |
+| 2 | Backend: draft queue, batch generation, publish | ✅ Done — `a08d51a` |
 | 3 | Close future-wonder leaks in the Flutter app | ✅ Done — `29b082e` |
-| 4 | `awe-admin` Next.js app on Vercel | ☐ Not started |
+| 4 | `awe-admin` Next.js app on Vercel | ✅ Built — `546e18f`. Not yet deployed |
 
 ---
 
@@ -382,3 +382,85 @@ are both already serving copies of the Flutter web app, so nothing there gets re
   (`_localDayKey`). Harmless with a 14-day runway, but worth a comment so it isn't rediscovered.
 - [awe-app/lib/services/seed_migration_service.dart](awe-app/lib/services/seed_migration_service.dart) is dead code
   whose own header says to delete it after seeding.
+
+---
+
+## What is left to do
+
+Everything below needs either a credential or a deploy, so none of it could
+be done from the repo alone.
+
+### 1. Paste the live Firestore rules (blocks everything else)
+
+Copy the live ruleset from Firebase Console → Firestore Database → Rules for
+`flow-2538d` into [firestore.rules](firestore.rules), replacing the stale
+contents. Then append the admin rules below and deploy.
+
+```
+// Drafts are admin-only and never client-writable. Every mutation goes
+// through a callable that re-checks the same claim server-side, so this
+// rule guards reads and is a second line of defence for writes.
+match /wonder_drafts/{draftId} {
+  allow read: if request.auth != null && request.auth.token.admin == true;
+  allow write: if false;
+}
+
+match /wonder_batches/{batchId} {
+  allow read: if request.auth != null && request.auth.token.admin == true;
+  allow write: if false;
+}
+```
+
+### 2. Deploy
+
+```bash
+# Indexes first — additive and safe on their own.
+firebase deploy --only firestore:indexes --project flow-2538d
+
+# Rules, only after step 1 has replaced the stale file.
+firebase deploy --only firestore:rules --project flow-2538d
+
+# Functions: 11 new, 5 unchanged.
+firebase deploy --only functions --project flow-2538d
+```
+
+The vector index on `wonder_drafts.embedding` takes a few minutes to build.
+Until it is ready the semantic duplicate check against drafts logs a failure
+and is skipped — generation still works, it is just less guarded.
+
+`generateDraftWonder` creates a Cloud Tasks queue on first deploy. If
+`startDraftBatch` fails to enqueue, the functions service account is missing
+the Cloud Tasks Enqueuer role.
+
+### 3. Grant yourself admin
+
+```bash
+cd scripts && npm install && cd ..
+GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccountKey.json \
+  node scripts/set-admin.js <your email>
+```
+
+Sign out and back in afterwards so the ID token picks up the claim.
+
+### 4. Ship the app fix before the first publish
+
+Phase 3 is committed but lives only in the repo. Until a build carrying it
+reaches users, publishing a runway would let `_getLatestWonder()` serve a
+future wonder to anyone whose read of today's wonder fails. **An app release
+gates the first 14-day publish.**
+
+### 5. Deploy awe-admin to Vercel
+
+Import the repo with root directory `awe-admin`, set the six
+`NEXT_PUBLIC_FIREBASE_*` variables from `.env.local.example`, and add the
+Vercel domain to Firebase Console → Authentication → Settings → Authorised
+domains, or Google sign-in will be rejected.
+
+### Worth doing, not yet done
+
+- **Try a batch of 2 before 14.** `startDraftBatch` takes a count; the UI
+  button is hardcoded to 14. Call it with 2 from the console first to watch
+  the pipeline end to end cheaply.
+- **Nothing has run against real data yet.** Every module was verified by
+  loading, static reference checks and a build. The pipeline has not been
+  executed against Firestore or Gemini even once.
