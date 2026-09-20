@@ -45,6 +45,29 @@ service cloud.firestore {
       allow write: if request.auth != null;
     }
 
+    // ── Review queue (awe-admin only) ──────────────────────────────────
+    // Drafts are unpublished, unreviewed content. They are invisible to the
+    // app by construction — every client query reads daily_wonders — and
+    // this keeps them invisible to everyone but an admin too.
+    //
+    // Writes are closed entirely, including for admins: every mutation goes
+    // through a callable Cloud Function that re-checks the same claim
+    // server-side, so there is no reason for a browser to write here
+    // directly and no way for a stolen admin token to corrupt a draft.
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /wonder_drafts/{draftId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /wonder_batches/{batchId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /destinations/{destinationId} {
       allow read: if true;
       allow write: if request.auth != null;
