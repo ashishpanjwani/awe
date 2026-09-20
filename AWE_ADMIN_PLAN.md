@@ -154,9 +154,9 @@ Fields: all the Wonder fields the generator already produces (`title`, `subtitle
 Add a 768-dim flat vector index on `wonder_drafts.embedding` to
 [firestore.indexes.json](firestore.indexes.json), mirroring the two that already exist.
 
-Rules (appended to the Phase 0 baseline): `wonder_drafts` readable only when
-`request.auth.token.admin == true`, and **not** client-writable — every mutation goes through a
-callable that re-checks the claim.
+Rules (appended to the Phase 0 baseline): `wonder_drafts` readable only when an `admins/{uid}`
+document exists for the caller, and **not** client-writable at all — every mutation goes through a
+callable that checks the same document server-side.
 
 ### 2b. Dedupe must see drafts
 
@@ -302,10 +302,12 @@ Secret Manager where they already are, and no privileged credential ever reaches
 needs the public Firebase web config (already in
 [awe-app/lib/firebase_options.dart:49-57](awe-app/lib/firebase_options.dart#L49-L57)).
 
-**Admin access:** a custom claim `admin: true`. Add `scripts/set-admin.js` — a one-off local
-firebase-admin script taking an email, resolving the UID and setting the claim. Firestore rules check
-`request.auth.token.admin == true`; every callable re-checks it server-side rather than trusting the
-rules alone.
+**Admin access:** email/password sign-in, with admin identity held as a document at
+`admins/{uid}`. Both are created by hand in the Firebase Console — no service account key, no CLI,
+no custom claim. The Firestore rules check the same document with `exists()`, and every callable
+awaits a lookup of it server-side rather than trusting the rules alone. The app watches the document
+live, so access is granted and revoked instantly; a custom claim would have lingered in an issued
+token until it expired.
 
 **Screens:**
 
@@ -413,13 +415,13 @@ the Cloud Tasks Enqueuer role.
 
 ### 2. Grant yourself admin
 
-```bash
-cd scripts && npm install && cd ..
-GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccountKey.json \
-  node scripts/set-admin.js <your email>
-```
+Entirely in the Firebase Console:
 
-Sign out and back in afterwards so the ID token picks up the claim.
+1. **Authentication → Sign-in method** — enable Email/Password if it is not already.
+2. **Authentication → Users → Add user** — set an email and password, copy the UID.
+3. **Firestore → `admins` → Add document** — document ID is that UID.
+
+The admin app unlocks the moment the document exists.
 
 ### 3. Ship the app fix before the first publish
 
@@ -428,12 +430,15 @@ reaches users, publishing a runway would let `_getLatestWonder()` serve a
 future wonder to anyone whose read of today's wonder fails. **An app release
 gates the first 14-day publish.**
 
-### 4. Deploy awe-admin to Vercel
+### 4. Deploy awe-admin — optional
 
-Import the repo with root directory `awe-admin`, set the six
-`NEXT_PUBLIC_FIREBASE_*` variables from `.env.local.example`, and add the
-Vercel domain to Firebase Console → Authentication → Settings → Authorised
-domains, or Google sign-in will be rejected.
+`npm run dev` in `awe-admin` is enough for a single operator on their own
+machine, and needs no deploy at all.
+
+To host it: Vercel, root directory `awe-admin`, with the six
+`NEXT_PUBLIC_FIREBASE_*` variables from `.env.local.example`. Authorised
+domains do not apply — that restriction covers OAuth popups, and this app
+signs in with email and password.
 
 ### Worth doing, not yet done
 

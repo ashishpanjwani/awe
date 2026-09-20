@@ -32,7 +32,7 @@ async function lastCoveredDate() {
 exports.getRunway = onCall(
   { region: REGION, timeoutSeconds: 60, memory: "256MiB" },
   async (request) => {
-    requireAdmin(request);
+    await requireAdmin(request);
 
     const today = utcDayKey(new Date());
     const last = await lastCoveredDate();
@@ -70,7 +70,7 @@ exports.publishDrafts = onCall(
     memory: "512MiB",
   },
   async (request) => {
-    const uid = requireAdmin(request);
+    const uid = await requireAdmin(request);
     const { draftIds } = request.data || {};
     if (!Array.isArray(draftIds) || draftIds.length === 0) {
       throw new HttpsError("invalid-argument", "draftIds array required");

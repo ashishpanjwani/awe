@@ -1,9 +1,0 @@
-{
-  "name": "awe-scripts",
-  "private": true,
-  "type": "commonjs",
-  "description": "One-off operational scripts for the Awe project",
-  "dependencies": {
-    "firebase-admin": "^13.0.0"
-  }
-}

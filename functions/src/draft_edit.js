@@ -41,7 +41,7 @@ function assertMutable(draft) {
 exports.updateDraft = onCall(
   { region: REGION, secrets: [geminiApiKey], timeoutSeconds: 120, memory: "256MiB" },
   async (request) => {
-    requireAdmin(request);
+    await requireAdmin(request);
     const { draftId, fields } = request.data || {};
     if (!fields || typeof fields !== "object") {
       throw new HttpsError("invalid-argument", "fields object required");
@@ -101,7 +101,7 @@ exports.updateDraft = onCall(
 exports.setDraftStatus = onCall(
   { region: REGION, timeoutSeconds: 60, memory: "256MiB" },
   async (request) => {
-    requireAdmin(request);
+    await requireAdmin(request);
     const { draftId, status } = request.data || {};
     if (![DRAFT.APPROVED, DRAFT.REJECTED, DRAFT.REVIEW].includes(status)) {
       throw new HttpsError("invalid-argument", `status must be ${DRAFT.APPROVED}, ${DRAFT.REJECTED} or ${DRAFT.REVIEW}`);
@@ -122,7 +122,7 @@ exports.setDraftStatus = onCall(
 exports.searchDraftImages = onCall(
   { region: REGION, secrets: [unsplashKey], timeoutSeconds: 120, memory: "256MiB" },
   async (request) => {
-    requireAdmin(request);
+    await requireAdmin(request);
     const { draftId, query } = request.data || {};
     const { ref, draft } = await loadDraft(draftId);
     assertMutable(draft);
@@ -145,7 +145,7 @@ exports.searchDraftImages = onCall(
 exports.setDraftImage = onCall(
   { region: REGION, timeoutSeconds: 60, memory: "256MiB" },
   async (request) => {
-    requireAdmin(request);
+    await requireAdmin(request);
     const { draftId, url, attribution, downloadLocation, source } = request.data || {};
     if (typeof url !== "string" || !/^https:\/\//.test(url)) {
       throw new HttpsError("invalid-argument", "url must be an https URL");
@@ -185,7 +185,7 @@ const FIELD_BRIEF = {
 exports.regenerateDraftField = onCall(
   { region: REGION, secrets: [geminiApiKey], timeoutSeconds: 300, memory: "512MiB" },
   async (request) => {
-    requireAdmin(request);
+    await requireAdmin(request);
     const { draftId, field, instruction } = request.data || {};
     if (!FIELD_BRIEF[field] && field !== "tags") {
       throw new HttpsError("invalid-argument", `Cannot regenerate "${field}"`);
@@ -256,7 +256,7 @@ Output ONLY this JSON:
 exports.recritiqueDraft = onCall(
   { region: REGION, secrets: [geminiApiKey], timeoutSeconds: 300, memory: "512MiB" },
   async (request) => {
-    requireAdmin(request);
+    await requireAdmin(request);
     const { draftId } = request.data || {};
     const { ref, draft } = await loadDraft(draftId);
     assertMutable(draft);
@@ -280,7 +280,7 @@ exports.recritiqueDraft = onCall(
 exports.retryDraft = onCall(
   { region: REGION, timeoutSeconds: 60, memory: "256MiB" },
   async (request) => {
-    requireAdmin(request);
+    await requireAdmin(request);
     const { draftId } = request.data || {};
     const { ref, draft } = await loadDraft(draftId);
     if (draft.status !== DRAFT.FAILED) {

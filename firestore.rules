@@ -51,11 +51,21 @@ service cloud.firestore {
     // this keeps them invisible to everyone but an admin too.
     //
     // Writes are closed entirely, including for admins: every mutation goes
-    // through a callable Cloud Function that re-checks the same claim
+    // through a callable Cloud Function that re-checks admin status
     // server-side, so there is no reason for a browser to write here
-    // directly and no way for a stolen admin token to corrupt a draft.
+    // directly and no way for a hijacked admin session to corrupt a draft.
     function isAdmin() {
-      return request.auth != null && request.auth.token.admin == true;
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Who may use awe-admin. Created by hand in the Firebase Console; the
+    // document id is the user's Auth uid. Writes are closed so admin access
+    // can never be granted from a browser — only from the Console by someone
+    // who already has project access.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
     }
 
     match /wonder_drafts/{draftId} {

@@ -22,23 +22,31 @@ never needed here.
 
 ## Access
 
-Sign-in is Google via Firebase Auth, and every screen requires an
-`admin: true` custom claim. Grant it from the repo root:
+Sign-in is email and password via Firebase Auth. There is no sign-up screen
+by design — this app has exactly as many users as you give it.
 
-```bash
-GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccountKey.json \
-  node scripts/set-admin.js you@example.com
-```
+Two steps, both in the Firebase Console, no CLI and no service account key:
 
-Then sign out and back in so the ID token picks up the new claim.
-`--revoke` takes it away, `--list` shows who has it.
+1. **Authentication → Users → Add user.** Set an email and password, then
+   copy the UID it generates.
+2. **Firestore → `admins` collection → Add document**, using that UID as the
+   document ID. Any field will do; `email` is useful for knowing whose it is.
+
+The app watches that document live, so it unlocks the instant you create it —
+no signing out and back in. Deleting the document locks the session out just
+as fast, which a custom claim could not do until the token expired.
+
+Email/password rather than Google sign-in is a deliberate trade: it means no
+OAuth popup, and no need to register a domain under Authentication →
+Settings → Authorised domains when deploying. The cost is that a password
+protects the publish button instead of your Google 2FA, so make it a good one.
 
 ## How it fits together
 
 This app holds no privileged credentials. It reads `wonder_drafts` over a live
 Firestore listener (guarded by the admin rule) and performs every mutation
-through a callable Cloud Function that re-checks the claim server-side. The
-generation itself runs in `functions/`, on a Cloud Tasks queue with a
+through a callable Cloud Function that re-checks `admins/{uid}`
+server-side. The generation itself runs in `functions/`, on a Cloud Tasks queue with a
 concurrency of one — sequential so each draft's duplicate check can see the
 drafts generated before it.
 

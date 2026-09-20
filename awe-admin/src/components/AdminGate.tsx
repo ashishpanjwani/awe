@@ -1,51 +1,43 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 
 export function AdminGate({ children }: { children: React.ReactNode }) {
-  const { user, isAdmin, loading, error, signIn, signOut } = useAuth();
+  const { user, isAdmin, loading, error, signOut } = useAuth();
 
   if (loading) {
     return <Centered><p className="text-stone-500">Checking your access…</p></Centered>;
   }
 
-  if (error) {
-    return (
-      <Centered>
-        <h1 className="mb-2 font-serif text-2xl">Something is misconfigured</h1>
-        <p className="max-w-md text-stone-600">{error}</p>
-      </Centered>
-    );
-  }
-
-  if (!user) {
-    return (
-      <Centered>
-        <h1 className="mb-1 font-serif text-3xl text-awe-slate">Awe Admin</h1>
-        <p className="mb-6 text-stone-600">Generate, review and publish daily wonders.</p>
-        <button onClick={signIn} className="rounded bg-awe-slate px-5 py-2.5 text-white hover:bg-awe-teal">
-          Sign in with Google
-        </button>
-      </Centered>
-    );
-  }
+  if (error && !user) return <SignIn />;
+  if (!user) return <SignIn />;
 
   if (!isAdmin) {
     return (
       <Centered>
         <h1 className="mb-2 font-serif text-2xl">No admin access</h1>
         <p className="max-w-md text-stone-600">
-          You are signed in as <span className="font-mono">{user.email}</span>, but this account does
-          not have the admin claim.
+          Signed in as <span className="font-mono">{user.email}</span>, but there is no
+          admin record for this account.
         </p>
-        <p className="mt-3 max-w-md text-sm text-stone-500">
-          Grant it with{" "}
-          <code className="rounded bg-stone-200 px-1 py-0.5 font-mono text-xs">
-            node scripts/set-admin.js {user.email}
-          </code>{" "}
-          then sign out and back in so the token refreshes.
-        </p>
+        <div className="mt-4 max-w-md rounded border border-stone-200 bg-white p-4 text-left text-sm text-stone-600">
+          <p className="mb-2 font-medium text-stone-800">To grant access</p>
+          <p>
+            In the Firebase Console, create a document in the{" "}
+            <code className="rounded bg-stone-100 px-1 font-mono text-xs">admins</code> collection
+            with this exact document ID:
+          </p>
+          <p className="my-2 break-all rounded bg-stone-100 px-2 py-1.5 font-mono text-xs">
+            {user.uid}
+          </p>
+          <p className="text-stone-500">
+            Any field will do — <code className="font-mono text-xs">email</code> is useful for
+            knowing whose it is. This page unlocks the moment the document exists; no need to
+            sign in again.
+          </p>
+        </div>
         <button onClick={signOut} className="mt-6 text-sm text-awe-teal underline">Sign out</button>
       </Centered>
     );
@@ -68,6 +60,74 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
       </header>
       <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
     </div>
+  );
+}
+
+function SignIn() {
+  const { signIn, error } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try { await signIn(email, password); }
+    catch { /* surfaced through the shared error state */ }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Centered>
+      <h1 className="mb-1 font-serif text-3xl text-awe-slate">Awe Admin</h1>
+      <p className="mb-6 text-stone-600">Generate, review and publish daily wonders.</p>
+
+      <form onSubmit={submit} className="w-full max-w-sm space-y-3 text-left">
+        <div>
+          <label htmlFor="email" className="mb-1 block font-mono text-xs uppercase tracking-wide text-stone-500">
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="w-full rounded border border-stone-300 px-3 py-2 text-sm focus:border-awe-teal focus:outline-none"
+          />
+        </div>
+        <div>
+          <label htmlFor="password" className="mb-1 block font-mono text-xs uppercase tracking-wide text-stone-500">
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            className="w-full rounded border border-stone-300 px-3 py-2 text-sm focus:border-awe-teal focus:outline-none"
+          />
+        </div>
+
+        {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+
+        <button
+          type="submit"
+          disabled={busy || !email || !password}
+          className="w-full rounded bg-awe-slate px-5 py-2.5 text-white transition hover:bg-awe-teal disabled:opacity-40"
+        >
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+
+      <p className="mt-6 max-w-sm text-xs text-stone-500">
+        Accounts are created in Firebase Console → Authentication → Users. There is no sign-up
+        here by design: this app has exactly as many users as you give it.
+      </p>
+    </Centered>
   );
 }
 

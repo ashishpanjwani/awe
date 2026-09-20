@@ -20,6 +20,7 @@ const C_WONDERS = "wonders";
 const C_COLLECTIONS = "collections";
 const C_DRAFTS = "wonder_drafts";
 const C_BATCHES = "wonder_batches";
+const C_ADMINS = "admins";
 
 // Draft statuses. Deliberately disjoint from the `ready` that gates the app:
 // nothing in wonder_drafts is ever readable by a client.
@@ -58,7 +59,7 @@ module.exports = {
   db, FieldValue, Timestamp,
   geminiApiKey, unsplashKey,
   REGION,
-  C_DAILY, C_WONDERS, C_COLLECTIONS, C_DRAFTS, C_BATCHES,
+  C_DAILY, C_WONDERS, C_COLLECTIONS, C_DRAFTS, C_BATCHES, C_ADMINS,
   DRAFT, DRAFT_LIVE_STATUSES,
   MODEL_FAST, MODEL_QUALITY, MODEL_EMBED,
   getAI, getEmbeddingAI,

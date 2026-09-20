@@ -26,7 +26,7 @@ const MAX_BATCH_SIZE = 30;
 exports.startDraftBatch = onCall(
   { region: REGION, timeoutSeconds: 120, memory: "256MiB" },
   async (request) => {
-    const uid = requireAdmin(request);
+    const uid = await requireAdmin(request);
 
     const raw = Number(request.data?.count ?? DEFAULT_BATCH_SIZE);
     const count = Math.max(1, Math.min(MAX_BATCH_SIZE, Math.floor(raw) || DEFAULT_BATCH_SIZE));
