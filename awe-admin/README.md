@@ -52,10 +52,14 @@ drafts generated before it.
 
 | Route | What it does |
 |---|---|
-| `/` | Runway: days of reviewed content left, and the Generate button |
-| `/batch/[batchId]` | Live queue — drafts appear as each finishes generating |
-| `/draft/[draftId]` | Reader preview, inline editing, per-field regeneration, image picker, generation log |
-| `/publish` | Pick approved drafts, preview the dates they'll land on, publish |
+| `/` | Runway: days of reviewed content left, the Generate button, and the approved queue with its publish confirmation |
+| `/batch/[batchId]` | Live queue — drafts appear as each finishes generating, filterable, with a Stop for what hasn't started |
+| `/draft/[draftId]` | Reading column with click-to-edit text, plus a critique rail: scores, what the critic said, every generation attempt, and per-field rewriting |
+| `/failed` | Drafts that exhausted their attempts, with the reason and a retry |
+
+Publishing is a confirmation step on the runway rather than its own page: the
+approved list and the dates those wonders would land on are the same thing,
+so splitting them across two screens only hid the consequence.
 
 Nothing in `wonder_drafts` is reachable by the Flutter app. Publishing copies
 a draft into `daily_wonders/{date}` with `status: 'ready'`, which is the only

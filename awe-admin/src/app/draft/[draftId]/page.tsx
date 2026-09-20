@@ -1,360 +1,338 @@
 "use client";
 
-import { use, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { use, useState } from "react";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useDraft } from "@/lib/hooks";
-import { Button, Card, StatusBadge } from "@/components/ui";
-import { ImagePanel } from "@/components/ImagePanel";
-import { GenerationLog } from "@/components/GenerationLog";
-import { CATEGORIES, EMOTIONS, type Draft, type RegenerableField } from "@/lib/types";
+import { Button, CategoryChip, Chip, EmotionChip, Spinner } from "@/components/ui";
+import { InlineEdit } from "@/components/InlineEdit";
+import { ImagesModal } from "@/components/ImagesModal";
+import { DetailsModal } from "@/components/DetailsModal";
+import { paragraphs, wordCount, SCORE_THRESHOLD } from "@/lib/design";
+import { REGENERABLE, type Draft, type RegenerableField } from "@/lib/types";
 
 export default function DraftPage({ params }: { params: Promise<{ draftId: string }> }) {
   const { draftId } = use(params);
+  const router = useRouter();
   const { draft, loading, error } = useDraft(draftId);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [images, setImages] = useState(false);
+  const [details, setDetails] = useState(false);
 
-  const act = async (label: string, fn: () => Promise<unknown>, done?: string) => {
-    setBusy(label); setNotice(null);
-    try { await fn(); if (done) setNotice(done); }
-    catch (e) { setNotice(e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(null); }
-  };
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center"><Spinner className="text-lg text-muted" /></div>;
+  }
+  if (error) {
+    return <div className="p-10"><div className="rounded-xl border border-badline bg-badbg px-4 py-3 text-badink">{error}</div></div>;
+  }
+  if (!draft) return <div className="p-10 text-muted">That draft no longer exists.</div>;
 
-  if (loading) return <p className="text-stone-500">Loading…</p>;
-  if (error) return <Card className="border-red-200 bg-red-50 text-red-700">{error}</Card>;
-  if (!draft) return <Card>That draft no longer exists.</Card>;
+  return (
+    <div className="flex min-h-screen flex-col xl:flex-row">
+      <ReadingColumn
+        draft={draft}
+        onBack={() => router.push(draft.batchId ? `/batch/${draft.batchId}` : "/")}
+        onImages={() => setImages(true)}
+        onDetails={() => setDetails(true)}
+      />
+      <CritiqueRail draft={draft} />
+      {images && <ImagesModal draft={draft} onClose={() => setImages(false)} />}
+      {details && <DetailsModal draft={draft} onClose={() => setDetails(false)} />}
+    </div>
+  );
+}
 
+function ReadingColumn({ draft, onBack, onImages, onDetails }: {
+  draft: Draft; onBack: () => void; onImages: () => void; onDetails: () => void;
+}) {
+  const paras = paragraphs(draft.story);
+  const words = wordCount(draft.story);
+  const paraOff = paras.length > 0 && (paras.length < 4 || paras.length > 6);
   const readOnly = draft.status === "published";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/" className="text-sm text-awe-teal underline">← Runway</Link>
-        {draft.batchId && (
-          <Link href={`/batch/${draft.batchId}`} className="text-sm text-awe-teal underline">
-            batch
-          </Link>
+    <div className="min-w-0 max-w-[760px] flex-1 px-6 pb-20 pt-[30px] sm:px-[38px]">
+      <button onClick={onBack} className="mb-5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted hover:text-teal">
+        ‹ Back to batch
+      </button>
+
+      <div className="relative mb-2 h-[280px] overflow-hidden rounded-[14px]">
+        {draft.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={draft.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center border border-dashed border-blankline bg-blank">
+            <span className="text-[14px] text-muted">No photograph — this draft cannot publish</span>
+          </div>
         )}
-        <StatusBadge status={draft.status} />
-        {draft.publishedTo && (
-          <span className="font-mono text-xs text-stone-500">published to {draft.publishedTo}</span>
+        {!readOnly && (
+          <button
+            onClick={onImages}
+            className="absolute bottom-3 right-3 flex items-center gap-2 rounded-[20px] bg-[rgba(20,37,46,.88)] px-4 py-2.5 font-sans text-[12.5px] font-semibold text-white hover:bg-shell"
+          >
+            <i className="fa-solid fa-image text-[11px]" />
+            {draft.imageUrl ? "Replace photograph" : "Choose a photograph"}
+          </button>
         )}
-        <div className="ml-auto flex gap-2">
-          {draft.status === "failed" && (
-            <Button
-              variant="secondary"
-              disabled={busy !== null}
-              onClick={() => act("retry", () => api.retry(draft.id), "Re-queued.")}
-            >
-              {busy === "retry" ? "Re-queueing…" : "Retry"}
-            </Button>
-          )}
-          {!readOnly && draft.status !== "failed" && (
-            <>
-              <Button
-                variant="secondary"
-                disabled={busy !== null}
-                onClick={() => act("recritique", () => api.recritique(draft.id), "Re-scored.")}
-              >
-                {busy === "recritique" ? "Scoring…" : "Re-score"}
-              </Button>
-              <Button
-                variant="danger"
-                disabled={busy !== null || draft.status === "rejected"}
-                onClick={() => act("reject", () => api.setStatus(draft.id, "rejected"))}
-              >
-                Reject
-              </Button>
-              <Button
-                disabled={busy !== null || draft.status === "approved"}
-                onClick={() => act("approve", () => api.setStatus(draft.id, "approved"))}
-              >
-                {draft.status === "approved" ? "Approved" : "Approve"}
-              </Button>
-            </>
-          )}
-        </div>
+      </div>
+      <div className="mb-6 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted">
+        {draft.imageSource && draft.imageSource !== "none" && (
+          <span className="rounded-[10px] bg-spark px-2 py-[3px] font-semibold uppercase tracking-[0.1em] text-teal">
+            {draft.imageSource}
+          </span>
+        )}
+        {draft.imageAttribution}
       </div>
 
-      {draft.error && (
-        <Card className="border-red-200 bg-red-50 text-sm text-red-700">{draft.error}</Card>
-      )}
-      {notice && <Card className="bg-stone-50 text-sm text-stone-700">{notice}</Card>}
+      <button onClick={onDetails} disabled={readOnly} className="mb-4 flex flex-wrap items-center gap-2 text-left disabled:cursor-default">
+        <CategoryChip category={draft.category} />
+        <EmotionChip emotion={draft.emotion} />
+        {draft.place?.name && (
+          <Chip label={`${draft.place.name} · ${draft.place.country}`} />
+        )}
+        {!readOnly && <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">edit ›</span>}
+      </button>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-6">
-          <ReaderPreview draft={draft} />
-          <Editor draft={draft} readOnly={readOnly} />
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <InlineEdit draft={draft} field="title" inputClass="font-serif text-[30px] text-slate">
+            <h1 className="font-serif text-[33px] leading-[1.1] text-slate">
+              {draft.title || <span className="italic text-muted">Untitled</span>}
+            </h1>
+          </InlineEdit>
         </div>
-        <div className="space-y-6">
-          <ImagePanel draft={draft} />
-          <GenerationLog draft={draft} />
-        </div>
+        {draft.editedFields?.includes("title") && (
+          <span className="mt-4 flex-none rounded-[10px] bg-pill px-2 py-[3px] font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-pillink">
+            Edited by hand
+          </span>
+        )}
       </div>
+
+      <InlineEdit draft={draft} field="subtitle" textarea rows={2} inputClass="font-serif text-[17px] italic text-muted">
+        <p className="font-serif text-[18px] italic leading-[1.45] text-muted">{draft.subtitle}</p>
+      </InlineEdit>
+
+      <div className="my-5 h-0.5 w-10 bg-gold" />
+
+      {/* The paragraph count is the tell for the most common failure: a story
+          the model delivered as one undifferentiated block. */}
+      <div
+        className="mb-6 flex items-center gap-4 rounded-[11px] px-4 py-3"
+        style={{ background: paraOff ? "#FBEDED" : "#F3EEE3" }}
+      >
+        <span className="text-[12.5px] text-body"><b>{words}</b> words</span>
+        <span className="h-3.5 w-px bg-[#DCD1BC]" />
+        <span className={`text-[12.5px] ${paraOff ? "text-bad" : "text-body"}`}>
+          <b>{paras.length}</b> paragraph{paras.length === 1 ? "" : "s"}
+          {paraOff && <> — outside the 4–6 target</>}
+        </span>
+      </div>
+
+      <InlineEdit draft={draft} field="story" textarea rows={20} inputClass="text-[15px] leading-[1.7]">
+        <div>
+          {paras.length === 0
+            ? <p className="italic text-muted">No story yet.</p>
+            : paras.map((p, i) => (
+                <p key={i} className="mb-4 font-sans text-[16.5px] leading-[1.76] text-body">{p}</p>
+              ))}
+        </div>
+      </InlineEdit>
+
+      <div className="my-7 rounded-[14px] bg-spark p-5">
+        <div className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-teal">✦ Curiosity spark</div>
+        <InlineEdit draft={draft} field="curiositySpark" textarea rows={3} inputClass="text-[15px]">
+          <div className="font-sans text-base leading-[1.6] text-sparkink">{draft.curiositySpark}</div>
+        </InlineEdit>
+      </div>
+
+      {!readOnly && <ActionBar draft={draft} />}
     </div>
   );
 }
 
-/// The story as the reader will meet it — parchment, DM Serif Display,
-/// Source Sans 3. Paragraph breaks matter: the prompt demands four to six,
-/// and a wall of text is obvious here in a way it never is in a textarea.
-function ReaderPreview({ draft }: { draft: Draft }) {
-  const paragraphs = (draft.story || "").split(/\n\n+/).filter(Boolean);
-  return (
-    <div className="overflow-hidden rounded-lg border border-stone-200">
-      {draft.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={draft.imageUrl} alt="" className="aspect-[3/2] w-full object-cover" />
-      )}
-      <div className="bg-awe-bg px-6 py-6 text-awe-body">
-        <p className="font-mono text-xs uppercase tracking-widest text-awe-muted">
-          {draft.category} · {draft.emotion}
-        </p>
-        <h1 className="mt-2 font-serif text-3xl leading-tight text-awe-text">
-          {draft.title || "Untitled"}
-        </h1>
-        <p className="mt-1 text-lg text-awe-muted">{draft.subtitle}</p>
-        {draft.curiositySpark && (
-          <p className="my-4 border-l-2 border-awe-terracotta pl-3 text-awe-text">
-            {draft.curiositySpark}
-          </p>
-        )}
-        <div className="story-preview mt-4">
-          {paragraphs.length === 0
-            ? <p className="italic text-awe-muted">No story yet.</p>
-            : paragraphs.map((p, i) => <p key={i}>{p}</p>)}
-        </div>
-        <p className="mt-5 font-mono text-xs text-awe-muted">
-          {draft.place?.name}{draft.place?.country ? `, ${draft.place.country}` : ""}
-          {" · "}{paragraphs.length} paragraph{paragraphs.length === 1 ? "" : "s"}
-          {" · "}{(draft.story || "").split(/\s+/).filter(Boolean).length} words
-          {paragraphs.length > 0 && (paragraphs.length < 4 || paragraphs.length > 6) && (
-            <span className="ml-2 text-red-700">— outside the 4–6 paragraph target</span>
-          )}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-const TEXT_FIELDS: { field: keyof Draft & RegenerableField; label: string; rows: number }[] = [
-  { field: "title", label: "Title", rows: 1 },
-  { field: "subtitle", label: "Subtitle", rows: 2 },
-  { field: "curiositySpark", label: "Curiosity spark", rows: 3 },
-  { field: "story", label: "Story", rows: 18 },
-];
-
-function Editor({ draft, readOnly }: { draft: Draft; readOnly: boolean }) {
-  return (
-    <Card className="space-y-5">
-      <h2 className="font-serif text-xl text-awe-slate">Edit</h2>
-      {TEXT_FIELDS.map((f) => (
-        <TextField key={f.field} draft={draft} field={f.field} label={f.label} rows={f.rows} readOnly={readOnly} />
-      ))}
-      <TagsField draft={draft} readOnly={readOnly} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField draft={draft} field="category" label="Category" options={CATEGORIES} readOnly={readOnly} />
-        <SelectField draft={draft} field="emotion" label="Emotion" options={EMOTIONS} readOnly={readOnly} />
-      </div>
-      <PlaceField draft={draft} readOnly={readOnly} />
-    </Card>
-  );
-}
-
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="font-mono text-xs uppercase tracking-wide text-stone-500">{children}</span>
-  );
-}
-
-function TextField({ draft, field, label, rows, readOnly }: {
-  draft: Draft; field: keyof Draft & RegenerableField; label: string; rows: number; readOnly: boolean;
-}) {
-  const initial = (draft[field] as string) || "";
-  const [value, setValue] = useState(initial);
+function ActionBar({ draft }: { draft: Draft }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const [instruction, setInstruction] = useState("");
   const [err, setErr] = useState<string | null>(null);
 
-  // Firestore is the source of truth: when a regenerate lands, or another
-  // tab edits this draft, adopt the new value — but never clobber unsaved
-  // local edits, which is why this compares against the last server value
-  // rather than just assigning.
-  const serverRef = useRef(initial);
-  useEffect(() => {
-    if (serverRef.current === initial) return;
-    setValue((prev) => (prev === serverRef.current ? initial : prev));
-    serverRef.current = initial;
-  }, [initial]);
-
-  const dirty = value !== initial;
-
-  const save = async () => {
-    setBusy("save"); setErr(null);
-    try { await api.updateDraft(draft.id, { [field]: value } as Partial<Draft>); }
+  const act = async (label: string, fn: () => Promise<unknown>) => {
+    setBusy(label); setErr(null);
+    try { await fn(); }
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(null); }
   };
 
-  const regen = async () => {
-    setBusy("regen"); setErr(null);
-    try {
-      const res = await api.regenerate(draft.id, field, instruction.trim() || undefined);
-      if (res.conflict) setErr(`Heads up — the new version collides: ${res.conflict}`);
-      setInstruction("");
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(null); }
-  };
+  const approved = draft.status === "approved";
+  const rejected = draft.status === "rejected";
 
   return (
-    <div>
-      <div className="mb-1 flex items-center gap-2">
-        <Label>{label}</Label>
-        {draft.editedFields?.includes(field) && (
-          <span className="font-mono text-[10px] text-awe-terracotta">edited</span>
+    <div className="sticky bottom-4 z-10">
+      <div className="flex gap-2.5 rounded-[30px] border border-line bg-[rgba(253,251,246,.96)] p-3 shadow-[0_8px_22px_-12px_rgba(50,40,20,.3)] backdrop-blur">
+        <button
+          onClick={() => act("approve", () => api.setStatus(draft.id, approved ? "review" : "approved"))}
+          disabled={busy !== null}
+          className={`h-[46px] flex-1 rounded-[23px] font-sans text-[14.5px] font-semibold transition disabled:opacity-50 ${
+            approved ? "border border-ok bg-okbg text-okink" : "bg-slate text-white hover:bg-teal"
+          }`}
+        >
+          {busy === "approve" ? "…" : approved ? "Approved" : "Approve"}
+        </button>
+        <button
+          onClick={() => act("reject", () => api.setStatus(draft.id, rejected ? "review" : "rejected"))}
+          disabled={busy !== null}
+          className={`h-[46px] flex-none rounded-[23px] px-5 font-sans text-sm font-semibold transition disabled:opacity-50 ${
+            rejected ? "border border-blankline bg-pill text-pillink" : "border border-line bg-white text-ink hover:border-teal"
+          }`}
+        >
+          {busy === "reject" ? "…" : rejected ? "Set aside" : "Reject"}
+        </button>
+        <button
+          onClick={() => act("rescore", () => api.recritique(draft.id))}
+          disabled={busy !== null}
+          className="h-[46px] flex-none rounded-[23px] border border-line bg-white px-4.5 font-sans text-sm font-semibold text-ink transition hover:border-teal disabled:opacity-50"
+        >
+          {busy === "rescore" ? "Scoring…" : "Re-score"}
+        </button>
+      </div>
+      {err && <p className="mt-2 px-3 text-[13px] text-bad">{err}</p>}
+    </div>
+  );
+}
+
+const AXES = [
+  ["Novelty", "novelty"], ["Specificity", "specificity"],
+  ["Craft", "craft"], ["Title", "titleQuality"],
+] as const;
+
+function CritiqueRail({ draft }: { draft: Draft }) {
+  const log = draft.generationLog;
+  const critique = log?.critique;
+  const overall = log?.finalScore ?? critique?.overall ?? null;
+  const attempts = log?.attempts || [];
+
+  return (
+    <aside className="w-full flex-none border-t border-line bg-cream px-6 pb-16 pt-[30px] xl:w-[370px] xl:border-l xl:border-t-0">
+      <div className="mb-4 flex items-baseline gap-2.5">
+        <span className={`font-serif text-[40px] leading-none ${overall !== null && overall <= SCORE_THRESHOLD ? "text-gold" : "text-ink"}`}>
+          {overall ?? "—"}
+        </span>
+        <span className="text-[15px] text-muted">/ 10 overall</span>
+        {log?.belowThreshold && (
+          <span className="ml-auto rounded-xl bg-badbg px-2.5 py-1 font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] text-bad">
+            Below bar
+          </span>
         )}
-        <div className="ml-auto flex items-center gap-2">
-          {dirty && !readOnly && (
-            <Button onClick={save} disabled={busy !== null} className="px-2 py-1 text-xs">
-              {busy === "save" ? "Saving…" : "Save"}
-            </Button>
-          )}
-          {!readOnly && (
-            <Button variant="ghost" onClick={regen} disabled={busy !== null} className="px-2 py-1 text-xs">
-              {busy === "regen" ? "Rewriting…" : "Regenerate"}
-            </Button>
+      </div>
+
+      {critique && (
+        <div className="mb-6 flex flex-col gap-2.5">
+          {AXES.map(([label, key]) => {
+            const n = critique[key] ?? 0;
+            return (
+              <div key={key} className="flex items-center gap-3">
+                <span className="w-[74px] flex-none text-[12.5px] text-body">{label}</span>
+                <div className="h-[7px] flex-1 rounded-full bg-[#E7DECC]">
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${n * 10}%`, background: n >= 9 ? "#3F7A55" : n <= 6 ? "#A9761F" : "#1D4257" }}
+                  />
+                </div>
+                <span className="w-5 text-right font-mono text-[11.5px] text-muted">{n || "—"}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {critique?.reasons && (
+        <div className="mb-6 rounded-xl border border-rule bg-white p-4">
+          <div className="eyebrow-sm mb-2.5">Critic said</div>
+          <div className="text-[14.5px] leading-[1.6] text-body">{critique.reasons}</div>
+          {critique.weakest && (
+            <div className="mt-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">
+              Weakest: {critique.weakest}
+            </div>
           )}
         </div>
-      </div>
-      <textarea
-        value={value}
-        rows={rows}
-        readOnly={readOnly}
-        onChange={(e) => setValue(e.target.value)}
-        className="w-full rounded border border-stone-300 px-2 py-1.5 text-sm leading-relaxed focus:border-awe-teal focus:outline-none read-only:bg-stone-50"
-      />
-      {!readOnly && (
-        <input
-          value={instruction}
-          onChange={(e) => setInstruction(e.target.value)}
-          placeholder="Optional: tell the model what to change before regenerating"
-          className="mt-1 w-full rounded border border-stone-200 px-2 py-1 text-xs text-stone-600 focus:border-awe-teal focus:outline-none"
-        />
       )}
-      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
-    </div>
+
+      {attempts.length > 0 && (
+        <>
+          <div className="eyebrow-sm mb-2.5">Generation · {attempts.length} attempts</div>
+          <div className="mb-6 flex flex-col">
+            {attempts.map((a) => {
+              const ok = a.outcome === "accepted";
+              return (
+                <div key={a.attempt} className="flex gap-3 border-b border-rule2 py-2.5 last:border-0">
+                  <span className="w-5 flex-none pt-px font-mono text-[11.5px] text-muted">{a.attempt}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className={`font-mono text-[10.5px] font-semibold uppercase tracking-[0.1em] ${ok ? "text-ok" : "text-bad"}`}>
+                      {a.outcome}
+                    </div>
+                    {a.detail && <div className="mt-0.5 text-[12.5px] leading-[1.45] text-muted">{a.detail}</div>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {draft.status !== "published" && <RegeneratePanel draft={draft} />}
+    </aside>
   );
 }
 
-function TagsField({ draft, readOnly }: { draft: Draft; readOnly: boolean }) {
-  const initial = (draft.tags || []).join(", ");
-  const [value, setValue] = useState(initial);
+const FIELD_LABEL: Record<RegenerableField, string> = {
+  title: "Title", subtitle: "Subtitle", story: "Story",
+  curiositySpark: "Spark", tags: "Tags", imageSearchQuery: "Image query",
+};
+
+function RegeneratePanel({ draft }: { draft: Draft }) {
+  const [field, setField] = useState<RegenerableField>("title");
+  const [instruction, setInstruction] = useState("");
   const [busy, setBusy] = useState(false);
-  const dirty = value !== initial;
+  const [note, setNote] = useState<string | null>(null);
 
-  return (
-    <div>
-      <div className="mb-1 flex items-center gap-2">
-        <Label>Tags</Label>
-        {dirty && !readOnly && (
-          <Button
-            className="ml-auto px-2 py-1 text-xs"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await api.updateDraft(draft.id, {
-                  tags: value.split(",").map((t) => t.trim()).filter(Boolean),
-                });
-              } finally { setBusy(false); }
-            }}
-          >
-            {busy ? "Saving…" : "Save"}
-          </Button>
-        )}
-      </div>
-      <input
-        value={value}
-        readOnly={readOnly}
-        onChange={(e) => setValue(e.target.value)}
-        className="w-full rounded border border-stone-300 px-2 py-1.5 text-sm focus:border-awe-teal focus:outline-none read-only:bg-stone-50"
-      />
-    </div>
-  );
-}
-
-function SelectField({ draft, field, label, options, readOnly }: {
-  draft: Draft; field: "category" | "emotion"; label: string;
-  options: readonly string[]; readOnly: boolean;
-}) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <div>
-      <Label>{label}</Label>
-      <select
-        value={(draft[field] as string) || ""}
-        disabled={readOnly || busy}
-        onChange={async (e) => {
-          setBusy(true);
-          try { await api.updateDraft(draft.id, { [field]: e.target.value } as Partial<Draft>); }
-          finally { setBusy(false); }
-        }}
-        className="mt-1 w-full rounded border border-stone-300 px-2 py-1.5 text-sm focus:border-awe-teal focus:outline-none disabled:bg-stone-50"
-      >
-        <option value="">—</option>
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
-    </div>
-  );
-}
-
-function PlaceField({ draft, readOnly }: { draft: Draft; readOnly: boolean }) {
-  const p = draft.place;
-  const [form, setForm] = useState({
-    name: p?.name || "", country: p?.country || "", region: p?.region || "",
-    lat: String(p?.lat ?? ""), lon: String(p?.lon ?? ""),
-  });
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  const save = async () => {
-    setBusy(true); setErr(null);
+  const run = async () => {
+    setBusy(true); setNote(null);
     try {
-      await api.updateDraft(draft.id, {
-        place: {
-          name: form.name.trim(), country: form.country.trim(), region: form.region.trim(),
-          lat: Number(form.lat), lon: Number(form.lon),
-        },
-      });
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(false); }
+      const res = await api.regenerate(draft.id, field, instruction.trim() || undefined);
+      setInstruction("");
+      setNote(res.conflict ? `Careful — the new version collides: ${res.conflict}` : `Rewrote the ${FIELD_LABEL[field].toLowerCase()}.`);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : String(e));
+    } finally { setBusy(false); }
   };
 
   return (
-    <div>
-      <div className="mb-1 flex items-center gap-2">
-        <Label>Place</Label>
-        {!readOnly && (
-          <Button className="ml-auto px-2 py-1 text-xs" disabled={busy} onClick={save}>
-            {busy ? "Saving…" : "Save place"}
-          </Button>
-        )}
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {(["name", "country", "region", "lat", "lon"] as const).map((k) => (
-          <input
-            key={k}
-            value={form[k]}
-            readOnly={readOnly}
-            placeholder={k}
-            onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
-            className="rounded border border-stone-300 px-2 py-1.5 text-sm focus:border-awe-teal focus:outline-none read-only:bg-stone-50"
-          />
+    <>
+      <div className="eyebrow-sm mb-2.5">Rewrite a field</div>
+      <div className="mb-3 flex flex-wrap gap-[7px]">
+        {REGENERABLE.map((f) => (
+          <button
+            key={f}
+            onClick={() => setField(f)}
+            className={`rounded-[17px] px-3 py-2 font-sans text-[12.5px] font-semibold transition ${
+              field === f ? "border border-slate bg-slate text-white" : "border border-line bg-white text-body hover:border-teal"
+            }`}
+          >
+            {FIELD_LABEL[f]}
+          </button>
         ))}
       </div>
-      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
-    </div>
+      <input
+        value={instruction}
+        onChange={(e) => setInstruction(e.target.value)}
+        placeholder="Optional: shorter, less flowery…"
+        className="field mb-2.5 h-[42px]"
+      />
+      <Button onClick={run} disabled={busy} variant="secondary" className="flex h-11 w-full items-center justify-center gap-2 border-slate text-slate">
+        {busy ? <Spinner className="text-xs" /> : <i className="fa-solid fa-wand-magic-sparkles text-xs" />}
+        {busy ? "Rewriting…" : `Rewrite the ${FIELD_LABEL[field].toLowerCase()}`}
+      </Button>
+      {note && <p className="mt-2 text-[12.5px] leading-[1.5] text-muted">{note}</p>}
+      <p className="mt-2 text-[12.5px] leading-[1.5] text-muted">
+        Replaces that field only. Your hand edits stay marked.
+      </p>
+    </>
   );
 }

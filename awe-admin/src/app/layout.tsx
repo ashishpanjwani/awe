@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
-import { AdminGate } from "@/components/AdminGate";
+import { Shell } from "@/components/Shell";
 
 export const metadata: Metadata = {
-  title: "Awe Admin",
-  description: "Generate, review and publish daily wonders",
+  title: "Awe Editorial",
+  description: "Generate, review and publish the daily wonder",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -13,7 +13,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <AuthProvider>
-          <AdminGate>{children}</AdminGate>
+          <Shell>{children}</Shell>
         </AuthProvider>
       </body>
     </html>

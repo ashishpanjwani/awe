@@ -44,10 +44,12 @@ exports.getRunway = onCall(
       while (cursor <= last) { daysRemaining++; cursor = addDays(cursor, 1); }
     }
 
-    const [approved, review, failed] = await Promise.all([
+    const [approved, review, failed, pending, published] = await Promise.all([
       db.collection(C_DRAFTS).where("status", "==", DRAFT.APPROVED).count().get(),
       db.collection(C_DRAFTS).where("status", "==", DRAFT.REVIEW).count().get(),
       db.collection(C_DRAFTS).where("status", "==", DRAFT.FAILED).count().get(),
+      db.collection(C_DRAFTS).where("status", "in", [DRAFT.QUEUED, DRAFT.GENERATING]).count().get(),
+      db.collection(C_DAILY).where("status", "==", "ready").count().get(),
     ]);
 
     return {
@@ -58,6 +60,8 @@ exports.getRunway = onCall(
       approvedDrafts: approved.data().count,
       draftsInReview: review.data().count,
       failedDrafts: failed.data().count,
+      pendingDrafts: pending.data().count,
+      publishedCount: published.data().count,
     };
   }
 );

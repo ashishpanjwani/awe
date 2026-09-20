@@ -1,4 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+@import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css");
 
 @tailwind base;
 @tailwind components;
@@ -7,12 +8,25 @@
 :root { color-scheme: light; }
 
 body {
-  @apply bg-stone-100 text-stone-900 antialiased;
+  @apply bg-parchment text-ink;
   font-family: "Source Sans 3", system-ui, sans-serif;
 }
 
-/* The story preview reproduces the reader's typography, so paragraph breaks
-   and rhythm are judged as they will actually appear in the app. */
-.story-preview p {
-  @apply mb-4 leading-relaxed;
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #CFC4AE; border-radius: 9px; }
+
+@layer components {
+  /* A small uppercase mono label. Used for every eyebrow and field name. */
+  .eyebrow {
+    @apply font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted;
+  }
+  .eyebrow-sm {
+    @apply font-mono text-[9.5px] font-medium uppercase tracking-[0.16em] text-muted;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-white;
+  }
+  .field {
+    @apply w-full rounded-[10px] border border-line bg-white px-3 py-2.5 text-[14.5px] text-ink outline-none focus:border-teal;
+  }
 }

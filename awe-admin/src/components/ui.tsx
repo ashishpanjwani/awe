@@ -1,134 +1,123 @@
 "use client";
 
-import Link from "next/link";
-import type { Draft, DraftStatus } from "@/lib/types";
+import { CATEGORY_TINT, CATEGORY_INK, SCORE_THRESHOLD } from "@/lib/design";
+import type { DraftStatus } from "@/lib/types";
+
+export function Eyebrow({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`eyebrow ${className}`}>{children}</div>;
+}
+
+export function Chip({ label, tint, ink }: { label: string; tint?: string; ink?: string }) {
+  return (
+    <span
+      className="rounded-2xl px-3 py-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.1em]"
+      style={{ background: tint ?? "#fff", color: ink ?? "#211D18", border: tint ? "none" : "1px solid #E0D6C4" }}
+    >
+      {label}
+    </span>
+  );
+}
+
+export function CategoryChip({ category }: { category?: string }) {
+  if (!category) return null;
+  return <Chip label={category} tint={`${CATEGORY_TINT[category] ?? "#E0D6C4"}2e`} ink={CATEGORY_INK[category] ?? "#211D18"} />;
+}
+
+export function EmotionChip({ emotion }: { emotion?: string }) {
+  if (!emotion) return null;
+  return <Chip label={emotion.replace("_", " ")} tint="rgba(212,168,83,.22)" ink="#886821" />;
+}
+
+const STATUS_LABEL: Record<DraftStatus, string> = {
+  queued: "Queued", generating: "Writing", review: "In review",
+  approved: "Approved", rejected: "Set aside", published: "Published", failed: "Failed",
+};
+const STATUS_TONE: Record<DraftStatus, string> = {
+  queued: "bg-pill text-pillink",
+  generating: "bg-spark text-teal",
+  review: "bg-pill text-pillink",
+  approved: "bg-okbg text-ok",
+  rejected: "bg-pill text-pillink",
+  published: "bg-spark text-teal",
+  failed: "bg-badbg text-bad",
+};
+
+export function StatusPill({ status }: { status: DraftStatus }) {
+  return (
+    <span className={`rounded-xl px-2.5 py-[3px] font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] ${STATUS_TONE[status]}`}>
+      {STATUS_LABEL[status] ?? status}
+    </span>
+  );
+}
+
+/// Score and attempt count are rendered as large serif numerals rather than
+/// badges: they are the two numbers a reviewer scans down a column, and at
+/// this size the outliers announce themselves.
+export function BigNumber({ value, label, alarm }: { value: React.ReactNode; label: string; alarm?: boolean }) {
+  return (
+    <div className="text-right">
+      <div className={`font-serif text-2xl leading-none ${alarm ? "text-gold" : "text-ink"}`}>{value}</div>
+      <div className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">{label}</div>
+    </div>
+  );
+}
+
+export function Thumb({ url, size = 64 }: { url?: string; size?: number }) {
+  const style = { width: size, height: size };
+  return url ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt="" style={style} className="flex-none rounded-[10px] object-cover" />
+  ) : (
+    <div style={style} className="flex-none rounded-[10px] border border-dashed border-blankline bg-blank" />
+  );
+}
 
 export function Button({
-  children, onClick, variant = "primary", disabled, className = "", type = "button",
+  children, onClick, variant = "primary", disabled, className = "", type = "button", title,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
-  variant?: "primary" | "secondary" | "danger" | "ghost";
+  variant?: "primary" | "secondary" | "quiet" | "onDark";
   disabled?: boolean;
   className?: string;
   type?: "button" | "submit";
+  title?: string;
 }) {
-  const styles = {
-    primary: "bg-awe-slate text-white hover:bg-awe-teal",
-    secondary: "border border-stone-300 bg-white text-stone-700 hover:border-awe-teal hover:text-awe-teal",
-    danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50",
-    ghost: "text-stone-600 hover:text-awe-teal",
+  const tone = {
+    primary: "border-none bg-slate text-white hover:bg-teal",
+    secondary: "border border-line bg-white text-ink hover:border-teal hover:text-teal",
+    quiet: "border border-line bg-cream text-ink hover:border-teal",
+    onDark: "border-none bg-white text-slate hover:bg-cream",
   }[variant];
   return (
     <button
       type={type}
+      title={title}
       onClick={onClick}
       disabled={disabled}
-      className={`rounded px-3 py-1.5 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${styles} ${className}`}
+      className={`rounded-full px-4 font-sans text-sm font-semibold transition disabled:cursor-default disabled:bg-[#D8CEBC] disabled:text-white disabled:hover:bg-[#D8CEBC] ${tone} ${className}`}
     >
       {children}
     </button>
   );
 }
 
-const STATUS_STYLES: Record<DraftStatus, string> = {
-  queued: "bg-stone-100 text-stone-600",
-  generating: "bg-blue-100 text-blue-700",
-  review: "bg-amber-100 text-amber-800",
-  approved: "bg-emerald-100 text-emerald-800",
-  rejected: "bg-stone-200 text-stone-500 line-through",
-  published: "bg-awe-slate/10 text-awe-slate",
-  failed: "bg-red-100 text-red-700",
-};
+export function Spinner({ className = "" }: { className?: string }) {
+  return <i className={`fa-solid fa-circle-notch animate-spin ${className}`} />;
+}
 
-export function StatusBadge({ status }: { status: DraftStatus }) {
+export function AttentionFlag({ reason }: { reason: string }) {
   return (
-    <span className={`rounded px-2 py-0.5 font-mono text-xs ${STATUS_STYLES[status] ?? "bg-stone-100"}`}>
-      {status}
+    <span className="flex items-center gap-1.5 font-sans text-[11px] font-semibold text-sand">
+      <i className="fa-solid fa-triangle-exclamation text-[11px]" />
+      {reason}
     </span>
   );
 }
 
-/// Scores are the reviewer's triage signal: anything under the threshold the
-/// generator itself would have rejected is called out, not just coloured.
-export function ScoreBadge({ score }: { score?: number }) {
-  if (score === undefined || score === null || score === 0) {
-    return <span className="font-mono text-xs text-stone-400">no score</span>;
-  }
-  const tone =
-    score >= 8 ? "bg-emerald-100 text-emerald-800"
-    : score >= 7 ? "bg-lime-100 text-lime-800"
-    : score >= 5 ? "bg-amber-100 text-amber-800"
-    : "bg-red-100 text-red-700";
+export function ScoreInk({ value }: { value: number | null }) {
+  if (value === null) return <span className="font-mono text-xs text-muted">—</span>;
   return (
-    <span className={`rounded px-2 py-0.5 font-mono text-xs ${tone}`} title="Editorial critique score">
-      {score}/10
-    </span>
-  );
-}
-
-export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`rounded-lg border border-stone-200 bg-white p-4 ${className}`}>{children}</div>
-  );
-}
-
-export function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
-  return (
-    <Card>
-      <div className="font-mono text-xs uppercase tracking-wide text-stone-500">{label}</div>
-      <div className="mt-1 font-serif text-3xl text-awe-slate">{value}</div>
-      {hint && <div className="mt-1 text-xs text-stone-500">{hint}</div>}
-    </Card>
-  );
-}
-
-export function DraftRow({ draft, selectable, selected, onSelect }: {
-  draft: Draft;
-  selectable?: boolean;
-  selected?: boolean;
-  onSelect?: (id: string) => void;
-}) {
-  const score = draft.generationLog?.finalScore;
-  const below = draft.generationLog?.belowThreshold;
-  const attempts = draft.generationLog?.attempts?.length;
-
-  return (
-    <div className="flex items-center gap-3 border-b border-stone-100 px-4 py-3 last:border-0 hover:bg-stone-50">
-      {selectable && (
-        <input
-          type="checkbox"
-          checked={!!selected}
-          onChange={() => onSelect?.(draft.id)}
-          className="h-4 w-4 accent-awe-slate"
-        />
-      )}
-      <div className="min-w-0 flex-1">
-        <Link href={`/draft/${draft.id}`} className="block truncate font-medium text-stone-900 hover:text-awe-teal">
-          {draft.title || <span className="italic text-stone-400">untitled</span>}
-        </Link>
-        <div className="truncate text-sm text-stone-500">
-          {draft.subtitle || (draft.error ? <span className="text-red-600">{draft.error}</span> : "—")}
-        </div>
-      </div>
-      <div className="hidden w-32 shrink-0 truncate font-mono text-xs text-stone-500 sm:block">
-        {draft.place?.country || ""}
-      </div>
-      <div className="hidden w-20 shrink-0 font-mono text-xs text-stone-500 md:block">
-        {draft.category || ""}
-      </div>
-      {attempts !== undefined && attempts > 2 && (
-        <span className="hidden shrink-0 font-mono text-xs text-amber-700 lg:block" title="Attempts needed">
-          {attempts} tries
-        </span>
-      )}
-      {below && (
-        <span className="shrink-0 font-mono text-xs text-red-600" title="Scored below the quality threshold">
-          below bar
-        </span>
-      )}
-      <ScoreBadge score={score} />
-      <StatusBadge status={draft.status} />
-    </div>
+    <span className={`font-serif text-lg ${value <= SCORE_THRESHOLD ? "text-gold" : "text-ink"}`}>{value}</span>
   );
 }

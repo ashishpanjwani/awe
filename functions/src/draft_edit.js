@@ -293,3 +293,38 @@ exports.retryDraft = onCall(
     return { draftId, status: DRAFT.QUEUED };
   }
 );
+
+// ── Stop a batch in flight ────────────────────────────────────────────────
+
+/// Deletes the drafts that have not started yet. Their queued tasks then find
+/// no document and no-op, so nothing has to be cancelled in Cloud Tasks.
+///
+/// The one currently generating is left alone: it is mid-flight inside a
+/// function invocation and stopping it would mean killing work already paid
+/// for. It finishes and lands in review like any other.
+exports.cancelBatch = onCall(
+  { region: REGION, timeoutSeconds: 120, memory: "256MiB" },
+  async (request) => {
+    await requireAdmin(request);
+    const { batchId } = request.data || {};
+    if (!batchId) throw new HttpsError("invalid-argument", "batchId required");
+
+    const snap = await db.collection(C_DRAFTS)
+      .where("batchId", "==", batchId)
+      .where("status", "==", DRAFT.QUEUED)
+      .get();
+
+    if (snap.empty) return { cancelled: 0 };
+
+    const writer = db.batch();
+    snap.docs.forEach((d) => writer.delete(d.ref));
+    writer.update(db.collection("wonder_batches").doc(batchId), {
+      total: FieldValue.increment(-snap.size),
+      cancelledAt: FieldValue.serverTimestamp(),
+    });
+    await writer.commit();
+
+    console.log(`[Batch] ${batchId}: cancelled ${snap.size} queued drafts`);
+    return { cancelled: snap.size };
+  }
+);

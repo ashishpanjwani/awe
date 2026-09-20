@@ -1,136 +1,223 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { orderBy, where } from "firebase/firestore";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { useBatches, useDrafts, useRunway } from "@/lib/hooks";
-import { Button, Card, DraftRow, Stat } from "@/components/ui";
+import { useAppState } from "@/lib/app-state";
+import { useDraftsByStatus } from "@/lib/hooks";
+import { Page } from "@/components/Shell";
+import { Button, Eyebrow, ScoreInk, Thumb } from "@/components/ui";
+import { PublishModal } from "@/components/PublishModal";
+import { addDays, formatDay, formatLongDay, placeLine, score } from "@/lib/design";
 
 const BATCH_SIZE = 14;
+const RUNWAY_TICKS = 21;
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+  "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen",
+  "Eighteen", "Nineteen", "Twenty"];
+const spell = (n: number) => (n <= 20 ? WORDS[n] : String(n));
 
 export default function RunwayPage() {
-  const [tick, setTick] = useState(0);
-  const { runway, error } = useRunway(tick);
-  const batches = useBatches(5);
+  const router = useRouter();
+  const { runway, runwayError, refreshRunway } = useAppState();
+  const { drafts: approved } = useDraftsByStatus("approved");
+  const [selected, setSelected] = useState<Set<string> | null>(null);
   const [starting, setStarting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
-  const { drafts: pending } = useDrafts(
-    [where("status", "in", ["queued", "generating", "review", "approved", "failed"]), orderBy("order", "asc")],
-    []
+  // Everything approved is selected until the editor says otherwise, since
+  // publishing all of it is the overwhelmingly common intent.
+  const chosen = useMemo(
+    () => selected ?? new Set((approved || []).map((d) => d.id)),
+    [selected, approved]
+  );
+  const queue = useMemo(() => (approved || []).filter((d) => chosen.has(d.id)), [approved, chosen]);
+
+  const dates = useMemo(
+    () => (runway ? queue.map((_, i) => addDays(runway.nextPublishDate, i)) : []),
+    [runway, queue]
   );
 
+  const toggle = (id: string) => {
+    const next = new Set(chosen);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setSelected(next);
+  };
+
   const start = async () => {
-    setStarting(true);
-    setMessage(null);
+    setStarting(true); setNotice(null);
     try {
       const res = await api.startBatch(BATCH_SIZE);
-      setMessage(`Queued ${res.count} wonders. They will appear below as each one finishes.`);
-      setTick((t) => t + 1);
+      router.push(`/batch/${res.batchId}`);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
-    } finally {
+      setNotice(e instanceof Error ? e.message : String(e));
       setStarting(false);
     }
   };
 
-  const runwayTone =
-    !runway ? "" : runway.daysRemaining >= 7 ? "text-emerald-700"
-    : runway.daysRemaining >= 3 ? "text-amber-700" : "text-red-700";
+  const days = runway?.daysRemaining ?? 0;
+  const lean = days <= 7;
 
   return (
-    <div className="space-y-8">
-      <section>
-        <h1 className="mb-1 font-serif text-3xl text-awe-slate">Runway</h1>
-        <p className="mb-5 text-stone-600">
-          How many days of reviewed wonders are still ahead of your readers.
-        </p>
+    <Page>
+      <Eyebrow className="mb-2">
+        Today, {runway ? formatLongDay(runway.today) : "—"}
+      </Eyebrow>
+      <h1 className="mb-6 font-serif text-[32px] leading-[1.15] text-ink">
+        {runway
+          ? days === 0
+            ? "Readers have nothing left"
+            : `${spell(days)} day${days === 1 ? "" : "s"} of stories left`
+          : "Loading…"}
+      </h1>
 
-        {error && <Card className="mb-4 border-red-200 bg-red-50 text-sm text-red-700">{error}</Card>}
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat
-            label="Days covered"
-            value={<span className={runwayTone}>{runway?.daysRemaining ?? "—"}</span>}
-            hint={runway?.lastCoveredDate ? `through ${runway.lastCoveredDate}` : "nothing published yet"}
-          />
-          <Stat label="In review" value={runway?.draftsInReview ?? "—"} hint="waiting on you" />
-          <Stat label="Approved" value={runway?.approvedDrafts ?? "—"} hint="ready to publish" />
-          <Stat
-            label="Failed"
-            value={runway?.failedDrafts ?? "—"}
-            hint={runway?.failedDrafts ? "retry from the draft page" : "none"}
-          />
+      {runwayError && (
+        <div className="mb-4 rounded-xl border border-badline bg-badbg px-4 py-3 text-[13.5px] text-badink">
+          {runwayError}
         </div>
-      </section>
-
-      <section>
-        <Card className="flex flex-wrap items-center gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-xl text-awe-slate">Generate the next {BATCH_SIZE} wonders</h2>
-            <p className="mt-1 text-sm text-stone-600">
-              Each one is generated, checked for duplicates, fact-checked against search, and scored
-              by an editorial critic before it reaches you. They are produced one at a time so each
-              can see the ones before it — expect this to take a while, and leave the page if you
-              like. Nothing is published until you say so.
-            </p>
-            {runway && (
-              <p className="mt-2 font-mono text-xs text-stone-500">
-                Publishing would start at {runway.nextPublishDate}
-              </p>
-            )}
-          </div>
-          <Button onClick={start} disabled={starting} className="px-5 py-2.5">
-            {starting ? "Queueing…" : `Generate ${BATCH_SIZE}`}
-          </Button>
-        </Card>
-        {message && <p className="mt-2 text-sm text-stone-600">{message}</p>}
-      </section>
-
-      {batches && batches.length > 0 && (
-        <section>
-          <h2 className="mb-3 font-serif text-xl text-awe-slate">Recent batches</h2>
-          <Card className="p-0">
-            {batches.map((b) => {
-              const done = b.completed + b.failed;
-              return (
-                <Link
-                  key={b.id}
-                  href={`/batch/${b.id}`}
-                  className="flex items-center gap-4 border-b border-stone-100 px-4 py-3 last:border-0 hover:bg-stone-50"
-                >
-                  <span className="font-mono text-xs text-stone-400">{b.id.slice(0, 8)}</span>
-                  <span className="flex-1 text-sm text-stone-700">
-                    {done} of {b.total} done{b.failed ? `, ${b.failed} failed` : ""}
-                  </span>
-                  <span className="font-mono text-xs text-stone-500">
-                    {b.finishedAt ? "finished" : "running…"}
-                  </span>
-                </Link>
-              );
-            })}
-          </Card>
-        </section>
       )}
 
-      <section>
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="font-serif text-xl text-awe-slate">Drafts</h2>
-          <Link href="/publish" className="text-sm text-awe-teal underline">Go to publish →</Link>
+      <div className="mb-3.5 flex flex-wrap items-stretch gap-3.5">
+        <div className="card min-w-[330px] flex-1 p-[22px]">
+          <div className="eyebrow-sm mb-2.5">Runway</div>
+          <div className="flex items-baseline gap-2.5">
+            <span className={`font-serif text-[46px] leading-none ${lean ? "text-gold" : "text-ink"}`}>
+              {runway ? days : "—"}
+            </span>
+            <span className="text-[15px] text-muted">days of stories left</span>
+          </div>
+          <div className="mt-2.5 text-[13.5px] text-muted">
+            {runway?.lastCoveredDate && days > 0 ? (
+              <>Readers run dry on <b className="text-ink">{formatLongDay(runway.lastCoveredDate)}</b></>
+            ) : (
+              <>Nothing is scheduled ahead of today</>
+            )}
+          </div>
+          {/* One tick per day of a three-week horizon: the shape of the gap
+              is easier to feel than the number is to read. */}
+          <div className="mt-4 flex gap-[3px]">
+            {Array.from({ length: RUNWAY_TICKS }, (_, i) => (
+              <div
+                key={i}
+                className={`h-[26px] flex-1 rounded-[3px] ${i < days ? (lean ? "bg-gold" : "bg-slate") : "bg-tick"}`}
+              />
+            ))}
+          </div>
         </div>
-        {!pending ? (
-          <p className="text-stone-500">Loading…</p>
-        ) : pending.length === 0 ? (
-          <Card className="text-stone-500">
-            No drafts yet. Generate a batch above to get started.
-          </Card>
-        ) : (
-          <Card className="p-0">
-            {pending.map((d) => <DraftRow key={d.id} draft={d} />)}
-          </Card>
-        )}
-      </section>
-    </div>
+
+        <div className="flex min-w-[250px] flex-1 flex-col rounded-2xl bg-slate p-[22px]">
+          <div className="mb-2.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.16em] text-white/60">
+            Next batch
+          </div>
+          <div className="mb-1.5 font-serif text-xl leading-[1.32] text-white">
+            Fourteen wonders
+            {runway && <>, landing {formatDay(runway.nextPublishDate)} – {formatDay(addDays(runway.nextPublishDate, BATCH_SIZE - 1))}</>}
+          </div>
+          <div className="mb-auto pb-4 text-[13.5px] leading-[1.55] text-white/70">
+            Written one at a time so each can avoid the last. Takes a while — safe to close this
+            tab. Nothing publishes without you.
+          </div>
+          <Button variant="onDark" onClick={start} disabled={starting} className="h-[46px]">
+            {starting ? "Queueing…" : `Generate ${BATCH_SIZE} wonders`}
+          </Button>
+        </div>
+      </div>
+
+      {notice && <p className="mb-4 text-[13.5px] text-bad">{notice}</p>}
+
+      <div className="mb-8 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+        <Counter n={runway?.draftsInReview} label="awaiting review" href="/" />
+        <Counter n={runway?.approvedDrafts} label="approved" href="/" />
+        <Counter n={runway?.failedDrafts} label="failed" href="/failed" alarm />
+        <Counter n={runway?.publishedCount} label="published" href="/" />
+      </div>
+
+      <h2 className="mb-1 font-serif text-[21px] text-ink">Ready to publish</h2>
+      <p className="mb-4 text-sm text-muted">
+        {!approved
+          ? "Loading…"
+          : approved.length === 0
+            ? "Nothing approved yet. Approve drafts from the batch to line them up here."
+            : runway
+              ? `${spell(approved.length)} approved. They would run from ${formatDay(runway.nextPublishDate)}, straight after the last covered day.`
+              : ""}
+      </p>
+
+      {approved && approved.length > 0 && (
+        <div className="overflow-hidden rounded-2xl border border-line bg-white">
+          {approved.map((d) => {
+            const i = queue.findIndex((q) => q.id === d.id);
+            return (
+              <div key={d.id} className="flex items-center gap-4 border-b border-rule3 px-4 py-3.5 last:border-0">
+                <input
+                  type="checkbox"
+                  checked={chosen.has(d.id)}
+                  onChange={() => toggle(d.id)}
+                  className="h-[17px] w-[17px] flex-none cursor-pointer accent-slate"
+                />
+                <span className="w-[52px] flex-none font-mono text-[11.5px] font-semibold text-muted">
+                  {i >= 0 && dates[i] ? formatDay(dates[i]) : "—"}
+                </span>
+                <Thumb url={d.imageUrl} size={42} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-serif text-base leading-tight text-ink">{d.title}</div>
+                  <div className="truncate font-mono text-[11px] text-muted">{placeLine(d)}</div>
+                </div>
+                <ScoreInk value={score(d)} />
+                <Link
+                  href={`/draft/${d.id}`}
+                  className="flex-none rounded-2xl border border-line bg-cream px-3.5 py-1.5 font-sans text-xs font-semibold text-ink hover:border-teal hover:text-teal"
+                >
+                  Open
+                </Link>
+              </div>
+            );
+          })}
+
+          <div className="flex flex-wrap items-center gap-3.5 bg-cream px-4 py-4">
+            <div className="flex-1 text-[13.5px] text-muted">
+              {queue.length === 0
+                ? "Nothing selected"
+                : `${queue.length} selected · first lands ${formatDay(dates[0])}, last lands ${formatDay(dates[dates.length - 1])}`}
+            </div>
+            <Button
+              onClick={() => setConfirming(true)}
+              disabled={queue.length === 0}
+              className="h-[42px]"
+            >
+              Publish {queue.length || ""}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {confirming && runway && (
+        <PublishModal
+          drafts={queue}
+          dates={dates}
+          onClose={() => setConfirming(false)}
+          onPublished={(first, count) => {
+            setConfirming(false);
+            setSelected(null);
+            refreshRunway();
+            setNotice(`Published ${count} wonder${count === 1 ? "" : "s"}, starting ${formatDay(first)}.`);
+          }}
+        />
+      )}
+    </Page>
+  );
+}
+
+function Counter({ n, label, href, alarm }: { n?: number; label: string; href: string; alarm?: boolean }) {
+  return (
+    <Link href={href} className="card flex items-baseline gap-2.5 px-4 py-4 text-left hover:border-teal">
+      <span className={`font-serif text-[27px] leading-none ${alarm && n ? "text-bad" : "text-ink"}`}>
+        {n ?? "—"}
+      </span>
+      <span className="text-[13px] text-muted">{label}</span>
+    </Link>
   );
 }

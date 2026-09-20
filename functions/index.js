@@ -29,6 +29,7 @@ exports.setDraftImage = draftEdit.setDraftImage;
 exports.regenerateDraftField = draftEdit.regenerateDraftField;
 exports.recritiqueDraft = draftEdit.recritiqueDraft;
 exports.retryDraft = draftEdit.retryDraft;
+exports.cancelBatch = draftEdit.cancelBatch;
 
 // ── Admin: publishing to the runway ───────────────────────────────────────
 const publish = require("./src/publish");

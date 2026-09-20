@@ -313,10 +313,10 @@ token until it expired.
 
 | Route | Purpose |
 |---|---|
-| `/` | Runway dashboard: days covered, last covered date, batch history, **"Generate next 14 wonders"** CTA |
-| `/batch/[batchId]` | Live queue — drafts stream in as they finish, with critic score, status, quick approve/reject |
-| `/draft/[draftId]` | Full editor: every text field inline-editable, image panel, per-field regenerate, generation log |
-| `/publish` | Ordered list of approved drafts with the dates they'll land on, validation errors surfaced, one Publish button |
+| `/` | Runway: days covered as a tick chart, counters, the **"Generate 14 wonders"** CTA, and the approved queue with dates and a publish confirmation |
+| `/batch/[batchId]` | Live queue — drafts stream in as they finish, filterable, score and attempt count as paired numerals, Stop for what hasn't started |
+| `/draft/[draftId]` | Reading column with click-to-edit text and a critique rail: scores per axis, the critic's note, every attempt, per-field rewriting |
+| `/failed` | Exhausted drafts with their reasons and a retry |
 
 The draft editor renders the story with the same typography as
 [daily_wonder_screen.dart](awe-app/lib/screens/daily_wonder_screen.dart) — parchment `#F6F1E9`, DM Serif

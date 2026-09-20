@@ -67,6 +67,9 @@ export const api = {
     call<{ draftId: string }, { draftId: string; critique: Critique }>(
       "recritiqueDraft", { draftId }),
 
+  cancelBatch: (batchId: string) =>
+    call<{ batchId: string }, { cancelled: number }>("cancelBatch", { batchId }),
+
   retry: (draftId: string) =>
     call<{ draftId: string }, { draftId: string; status: string }>("retryDraft", { draftId }),
 

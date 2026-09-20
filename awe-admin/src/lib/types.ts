@@ -93,16 +93,9 @@ export interface Runway {
   approvedDrafts: number;
   draftsInReview: number;
   failedDrafts: number;
+  pendingDrafts: number;
+  publishedCount: number;
 }
-
-/// Which draft fields a reviewer may edit, and how each should be rendered.
-export const EDITABLE_TEXT = [
-  { field: "title", label: "Title", rows: 1 },
-  { field: "subtitle", label: "Subtitle", rows: 2 },
-  { field: "curiositySpark", label: "Curiosity spark", rows: 3 },
-  { field: "story", label: "Story", rows: 20 },
-  { field: "imageSearchQuery", label: "Image search query", rows: 1 },
-] as const;
 
 export const REGENERABLE = [
   "title", "subtitle", "story", "curiositySpark", "tags", "imageSearchQuery",
