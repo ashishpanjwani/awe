@@ -10,7 +10,7 @@ move. Commits made before that move refer to them without the prefix.
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Sync live Firestore rules + indexes into the repo | ◐ Indexes updated; **rules blocked** on a paste from the Console |
+| 0 | Sync live Firestore rules + indexes into the repo | ✅ Done — `bbfe096` (baseline), `87715d9` (admin rules) |
 | 1 | Move Flutter app into `awe-app/` | ✅ Done — `d99b1bc` (move), `9562746` (paths) |
 | 2 | Backend: draft queue, batch generation, publish | ✅ Done — `a08d51a` |
 | 3 | Close future-wonder leaks in the Flutter app | ✅ Done — `29b082e` |
@@ -390,34 +390,13 @@ are both already serving copies of the Flutter web app, so nothing there gets re
 Everything below needs either a credential or a deploy, so none of it could
 be done from the repo alone.
 
-### 1. Paste the live Firestore rules (blocks everything else)
-
-Copy the live ruleset from Firebase Console → Firestore Database → Rules for
-`flow-2538d` into [firestore.rules](firestore.rules), replacing the stale
-contents. Then append the admin rules below and deploy.
-
-```
-// Drafts are admin-only and never client-writable. Every mutation goes
-// through a callable that re-checks the same claim server-side, so this
-// rule guards reads and is a second line of defence for writes.
-match /wonder_drafts/{draftId} {
-  allow read: if request.auth != null && request.auth.token.admin == true;
-  allow write: if false;
-}
-
-match /wonder_batches/{batchId} {
-  allow read: if request.auth != null && request.auth.token.admin == true;
-  allow write: if false;
-}
-```
-
-### 2. Deploy
+### 1. Deploy
 
 ```bash
 # Indexes first — additive and safe on their own.
 firebase deploy --only firestore:indexes --project flow-2538d
 
-# Rules, only after step 1 has replaced the stale file.
+# Rules: the baseline now matches production, so this is safe.
 firebase deploy --only firestore:rules --project flow-2538d
 
 # Functions: 11 new, 5 unchanged.
@@ -432,7 +411,7 @@ and is skipped — generation still works, it is just less guarded.
 `startDraftBatch` fails to enqueue, the functions service account is missing
 the Cloud Tasks Enqueuer role.
 
-### 3. Grant yourself admin
+### 2. Grant yourself admin
 
 ```bash
 cd scripts && npm install && cd ..
@@ -442,14 +421,14 @@ GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccountKey.json \
 
 Sign out and back in afterwards so the ID token picks up the claim.
 
-### 4. Ship the app fix before the first publish
+### 3. Ship the app fix before the first publish
 
 Phase 3 is committed but lives only in the repo. Until a build carrying it
 reaches users, publishing a runway would let `_getLatestWonder()` serve a
 future wonder to anyone whose read of today's wonder fails. **An app release
 gates the first 14-day publish.**
 
-### 5. Deploy awe-admin to Vercel
+### 4. Deploy awe-admin to Vercel
 
 Import the repo with root directory `awe-admin`, set the six
 `NEXT_PUBLIC_FIREBASE_*` variables from `.env.local.example`, and add the
@@ -464,3 +443,56 @@ domains, or Google sign-in will be rejected.
 - **Nothing has run against real data yet.** Every module was verified by
   loading, static reference checks and a build. The pipeline has not been
   executed against Firestore or Gemini even once.
+
+---
+
+## Open security finding: content collections are writable by any signed-in user
+
+Not introduced by this work — it is in the live ruleset — but worth recording
+now that the rules are under version control.
+
+`daily_wonders`, `wonders`, `collections`, `destinations`, `features`,
+`daily_facts` and `daily_world_cards` all carry:
+
+```
+allow write: if request.auth != null;
+```
+
+Any signed-in user of the app — not an admin, any of them — can overwrite or
+delete every wonder and every collection. The whole review process this plan
+builds is undone if a reader can rewrite a published wonder directly.
+
+Audited what the client actually needs to write:
+
+| Collection | Live client writes |
+|---|---|
+| `daily_wonders` | `likeCount` (increment), `imageUrl` + `imageAttribution` |
+| `wonders` | none — only `seed_migration_service.dart`, which is dead code |
+| `collections` | none |
+| `destinations`, `features`, `daily_facts`, `daily_world_cards` | none found |
+
+So the rules can be tightened to exactly that without touching app code.
+Cloud Functions use the Admin SDK and bypass rules entirely, so generation
+and publishing are unaffected:
+
+```
+match /daily_wonders/{dateId} {
+  allow read: if true;
+  allow update: if request.auth != null
+    && request.resource.data.diff(resource.data).affectedKeys()
+         .hasOnly(['likeCount', 'imageUrl', 'imageAttribution']);
+  allow create, delete: if false;
+}
+
+match /wonders/{wonderId} {
+  allow read: if true;
+  allow write: if false;
+}
+// ...and the same `allow write: if false` for collections, destinations,
+// features, daily_facts, daily_world_cards.
+```
+
+Deliberately not applied: it is outside the scope of the admin work and
+would ship a production rules change that could break a client write path
+this audit missed. Worth doing as its own change, with the app exercised
+against the emulator first.
