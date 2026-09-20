@@ -1,0 +1,18 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+
+body {
+  @apply bg-stone-100 text-stone-900 antialiased;
+  font-family: "Source Sans 3", system-ui, sans-serif;
+}
+
+/* The story preview reproduces the reader's typography, so paragraph breaks
+   and rhythm are judged as they will actually appear in the app. */
+.story-preview p {
+  @apply mb-4 leading-relaxed;
+}
