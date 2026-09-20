@@ -1,0 +1,65 @@
+// Shared Firebase/Gemini wiring. Required by every other module, so
+// initializeApp() lands here exactly once (node caches the module).
+
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { GoogleGenAI } = require("@google/genai");
+const { defineSecret } = require("firebase-functions/params");
+
+initializeApp();
+const db = getFirestore();
+
+const geminiApiKey = defineSecret("GEMINI_API_KEY");
+const unsplashKey = defineSecret("UNSPLASH_ACCESS_KEY");
+
+const REGION = "us-central1";
+
+// Collections
+const C_DAILY = "daily_wonders";
+const C_WONDERS = "wonders";
+const C_COLLECTIONS = "collections";
+const C_DRAFTS = "wonder_drafts";
+const C_BATCHES = "wonder_batches";
+
+// Draft statuses. Deliberately disjoint from the `ready` that gates the app:
+// nothing in wonder_drafts is ever readable by a client.
+const DRAFT = {
+  QUEUED: "queued",
+  GENERATING: "generating",
+  REVIEW: "review",
+  APPROVED: "approved",
+  REJECTED: "rejected",
+  PUBLISHED: "published",
+  FAILED: "failed",
+};
+
+// A draft in one of these states still represents a topic we intend to ship,
+// so it must be visible to the duplicate checks.
+const DRAFT_LIVE_STATUSES = [
+  DRAFT.QUEUED, DRAFT.GENERATING, DRAFT.REVIEW, DRAFT.APPROVED, DRAFT.PUBLISHED,
+];
+
+// Models. Drafts use the stronger tier: a human reviews the output before it
+// ships and the extra latency is acceptable. The cron path stays on the model
+// it has always used, so nothing regresses on the unreviewed path.
+const MODEL_FAST = "gemini-3.1-flash-lite";
+const MODEL_QUALITY = "gemini-3.1-flash";
+const MODEL_EMBED = "gemini-embedding-001";
+
+function getAI() {
+  return new GoogleGenAI({ apiKey: geminiApiKey.value() });
+}
+
+function getEmbeddingAI() {
+  return new GoogleGenAI({ apiKey: geminiApiKey.value(), apiVersion: "v1" });
+}
+
+module.exports = {
+  db, FieldValue, Timestamp,
+  geminiApiKey, unsplashKey,
+  REGION,
+  C_DAILY, C_WONDERS, C_COLLECTIONS, C_DRAFTS, C_BATCHES,
+  DRAFT, DRAFT_LIVE_STATUSES,
+  MODEL_FAST, MODEL_QUALITY, MODEL_EMBED,
+  getAI, getEmbeddingAI,
+};
