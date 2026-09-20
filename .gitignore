@@ -96,5 +96,5 @@ firebase-debug.log
 .DS_Store
 .flutter-plugins
 .flutter-plugins-dependencies
-lib/.DS_Store
-ios/.DS_Store
+awe-app/lib/.DS_Store
+awe-app/ios/.DS_Store
