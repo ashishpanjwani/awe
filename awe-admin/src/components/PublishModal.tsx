@@ -11,13 +11,21 @@ import type { Draft } from "@/lib/types";
 /// one tomorrow — so it gets a confirm step that states the consequence
 /// plainly rather than a toast and an undo that cannot exist.
 export function PublishModal({
-  drafts, dates, onClose, onPublished,
+  drafts: liveDrafts, dates: liveDates, onClose, onPublished,
 }: {
   drafts: Draft[];
   dates: string[];
   onClose: () => void;
   onPublished: (firstDate: string, count: number) => void;
 }) {
+  // Frozen on open. The approved list behind this dialog is a live Firestore
+  // listener, and publishing removes drafts from it — the server's write lands
+  // before the callable returns, so following it would empty this dialog out
+  // from under the confirmation the editor is still reading.
+  const [frozen] = useState(() => ({ drafts: liveDrafts, dates: liveDates }));
+  const drafts = frozen.drafts;
+  const dates = frozen.dates;
+
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<{ draftId: string; errors: string[] }[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);

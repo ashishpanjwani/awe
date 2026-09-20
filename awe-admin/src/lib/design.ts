@@ -38,24 +38,36 @@ export function needsAttention(d: Draft): string | null {
   return null;
 }
 
-export function formatDay(key: string): string {
-  const [y, m, d] = key.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
+/// Parses a YYYY-MM-DD key, or null if it is not one. These helpers are
+/// called all over the render tree, so a missing or malformed key must
+/// degrade to a dash rather than throw and blank the page.
+function parseDay(key?: string): Date | null {
+  if (typeof key !== "string") return null;
+  const parts = key.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function formatDay(key?: string): string {
+  const date = parseDay(key);
+  if (!date) return "—";
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
-export function formatLongDay(key: string): string {
-  const [y, m, d] = key.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
+export function formatLongDay(key?: string): string {
+  const date = parseDay(key);
+  if (!date) return "—";
   return date.toLocaleDateString("en-GB", {
     weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
   });
 }
 
 export function addDays(key: string, n: number): string {
-  const d = new Date(`${key}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
+  const date = parseDay(key);
+  if (!date) return "";
+  date.setUTCDate(date.getUTCDate() + n);
+  return date.toISOString().slice(0, 10);
 }
 
 export function placeLine(d: Draft): string {
