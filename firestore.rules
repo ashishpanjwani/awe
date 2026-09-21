@@ -78,6 +78,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Micro-film production packages. Scripts and prompts for content that
+    // has not been made yet, let alone posted — admin eyes only, and written
+    // solely by callables.
+    match /wonder_films/{filmId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /destinations/{destinationId} {
       allow read: if true;
       allow write: if request.auth != null;

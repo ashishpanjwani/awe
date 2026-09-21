@@ -21,6 +21,7 @@ const C_COLLECTIONS = "collections";
 const C_DRAFTS = "wonder_drafts";
 const C_BATCHES = "wonder_batches";
 const C_ADMINS = "admins";
+const C_FILMS = "wonder_films";
 
 // Draft statuses. Deliberately disjoint from the `ready` that gates the app:
 // nothing in wonder_drafts is ever readable by a client.
@@ -42,6 +43,17 @@ const DRAFT_BLOCKING_STATUSES = [
   DRAFT.QUEUED, DRAFT.GENERATING, DRAFT.REVIEW,
   DRAFT.APPROVED, DRAFT.PUBLISHED, DRAFT.REJECTED,
 ];
+
+// A film moves through generation, then a human pass, then the manual work
+// of making stills and clips outside this app, then assembly, then posting.
+const FILM = {
+  GENERATING: "generating",
+  REVIEW: "review",
+  IN_PRODUCTION: "in_production",
+  ASSEMBLED: "assembled",
+  PUBLISHED: "published",
+  FAILED: "failed",
+};
 
 // Models. Drafts use the stronger tier: a human reviews the output before it
 // ships and the extra latency is acceptable. The cron path stays on the model
@@ -71,8 +83,8 @@ module.exports = {
   db, FieldValue, Timestamp,
   geminiApiKey, unsplashKey,
   REGION,
-  C_DAILY, C_WONDERS, C_COLLECTIONS, C_DRAFTS, C_BATCHES, C_ADMINS,
-  DRAFT, DRAFT_BLOCKING_STATUSES,
+  C_DAILY, C_WONDERS, C_COLLECTIONS, C_DRAFTS, C_BATCHES, C_ADMINS, C_FILMS,
+  DRAFT, DRAFT_BLOCKING_STATUSES, FILM,
   MODEL_FAST, MODEL_QUALITY, MODEL_EMBED, MAX_STORY_WORDS,
   getAI, getEmbeddingAI,
 };

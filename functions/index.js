@@ -32,6 +32,20 @@ exports.recritiqueDraft = draftEdit.recritiqueDraft;
 exports.retryDraft = draftEdit.retryDraft;
 exports.cancelBatch = draftEdit.cancelBatch;
 
+// ── Admin: micro-films for Reels and Shorts ───────────────────────────────
+const films = require("./src/films");
+exports.generateFilm = films.generateFilm;
+
+const filmEdit = require("./src/film_edit");
+exports.updateFilm = filmEdit.updateFilm;
+exports.updateShot = filmEdit.updateShot;
+exports.retimeShots = filmEdit.retimeShots;
+exports.setFilmStatus = filmEdit.setFilmStatus;
+exports.deleteFilm = filmEdit.deleteFilm;
+exports.regenerateFilmScript = filmEdit.regenerateFilmScript;
+exports.regenerateAllShots = filmEdit.regenerateAllShots;
+exports.regenerateShotField = filmEdit.regenerateShotField;
+
 // ── Admin: publishing to the runway ───────────────────────────────────────
 const publish = require("./src/publish");
 exports.getRunway = publish.getRunway;
