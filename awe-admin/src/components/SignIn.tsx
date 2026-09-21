@@ -23,6 +23,8 @@ export function SignIn() {
           signing in feels like entering the tool rather than a gate before it. */}
       <div className="hidden w-[38%] flex-none flex-col justify-between bg-shell p-12 lg:flex">
         <div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/awe-mascot.png" alt="Awe" width={72} height={72} className="mb-4" />
           <div className="font-serif text-[32px] text-white">Awe</div>
           <div className="mt-1 font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/50">
             Admin
@@ -38,9 +40,13 @@ export function SignIn() {
 
       <div className="flex flex-1 items-center justify-center px-6 py-16">
         <form onSubmit={submit} className="w-full max-w-sm animate-fadeUp">
-          <div className="mb-8 lg:hidden">
-            <div className="font-serif text-[28px] text-ink">Awe</div>
-            <div className="mt-1 eyebrow">Admin</div>
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/awe-mascot.png" alt="" width={44} height={44} className="flex-none" />
+            <div>
+              <div className="font-serif text-[28px] leading-none text-ink">Awe</div>
+              <div className="mt-1 eyebrow">Admin</div>
+            </div>
           </div>
 
           <h1 className="mb-1 font-serif text-[30px] leading-tight text-ink">Sign in</h1>

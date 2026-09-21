@@ -49,10 +49,16 @@ function Sidebar({ email, onSignOut }: { email: string | null; onSignOut: () => 
   return (
     <aside className="sticky top-0 hidden h-screen w-[210px] flex-none flex-col bg-shell p-[22px_14px] sm:flex">
       <div className="px-2 pb-[22px]">
-        <Link href="/" className="font-serif text-2xl text-white hover:text-white">Awe</Link>
-        <div className="mt-[3px] font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/50">
-          Admin
-        </div>
+        <Link href="/" className="flex items-center gap-2.5 hover:opacity-90">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/awe-mascot.png" alt="" width={34} height={34} className="flex-none" />
+          <span>
+            <span className="block font-serif text-2xl leading-none text-white">Awe</span>
+            <span className="mt-[3px] block font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/50">
+              Admin
+            </span>
+          </span>
+        </Link>
       </div>
 
       <nav className="flex flex-col gap-0.5">
