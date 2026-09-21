@@ -3,6 +3,7 @@
 import { httpsCallable, type HttpsCallableResult } from "firebase/functions";
 import { functions } from "./firebase";
 import type { Draft, ImageCandidate, Critique, Runway, RegenerableField } from "./types";
+import type { Film, FilmStatus, Shot, RegenerableShotField } from "./film-types";
 
 /// Every mutation goes through a callable rather than writing Firestore
 /// directly, so the admin claim is checked server-side on every single one.
@@ -76,6 +77,44 @@ export const api = {
 
   retry: (draftId: string) =>
     call<{ draftId: string }, { draftId: string; status: string }>("retryDraft", { draftId }),
+
+  // ── Films ──────────────────────────────────────────────────────────────
+
+  generateFilm: (collection: string, wonderId: string, targetSeconds: number) =>
+    call<{ collection: string; wonderId: string; targetSeconds: number },
+         { filmId: string; shotCount: number; words: number }>(
+      "generateFilm", { collection, wonderId, targetSeconds }),
+
+  updateFilm: (filmId: string, fields: Record<string, string | number>) =>
+    call<{ filmId: string; fields: Record<string, string | number> }, { filmId: string; updated: string[] }>(
+      "updateFilm", { filmId, fields }),
+
+  updateShot: (filmId: string, shotIndex: number, fields: Partial<Shot>) =>
+    call<{ filmId: string; shotIndex: number; fields: Partial<Shot> }, { shot: Shot }>(
+      "updateShot", { filmId, shotIndex, fields }),
+
+  retimeShots: (filmId: string) =>
+    call<{ filmId: string }, { filmId: string; shots: number }>("retimeShots", { filmId }),
+
+  setFilmStatus: (filmId: string, status: FilmStatus) =>
+    call<{ filmId: string; status: FilmStatus }, { filmId: string; status: string }>(
+      "setFilmStatus", { filmId, status }),
+
+  deleteFilm: (filmId: string) =>
+    call<{ filmId: string }, { filmId: string; deleted: boolean }>("deleteFilm", { filmId }),
+
+  regenerateFilmScript: (filmId: string, instruction?: string) =>
+    call<{ filmId: string; instruction?: string }, { filmId: string; words: number }>(
+      "regenerateFilmScript", { filmId, instruction }),
+
+  regenerateAllShots: (filmId: string, keepProgress = true) =>
+    call<{ filmId: string; keepProgress: boolean }, { filmId: string; shots: number }>(
+      "regenerateAllShots", { filmId, keepProgress }),
+
+  regenerateShotField: (filmId: string, shotIndex: number, field: RegenerableShotField, instruction?: string) =>
+    call<{ filmId: string; shotIndex: number; field: string; instruction?: string },
+         { filmId: string; shotIndex: number; field: string; value: string }>(
+      "regenerateShotField", { filmId, shotIndex, field, instruction }),
 
   publish: (draftIds: string[]) =>
     call<{ draftIds: string[] },

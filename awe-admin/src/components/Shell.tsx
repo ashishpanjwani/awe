@@ -44,6 +44,7 @@ function Sidebar({ email, onSignOut }: { email: string | null; onSignOut: () => 
       match: (p: string) => p.startsWith("/batch"),
     },
     { href: "/failed", label: "Failed", icon: "fa-solid fa-triangle-exclamation", badge: failedCount, match: (p: string) => p.startsWith("/failed") },
+    { href: "/films", label: "Films", icon: "fa-solid fa-film", badge: 0, match: (p: string) => p.startsWith("/films") },
   ];
 
   return (

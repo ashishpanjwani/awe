@@ -98,3 +98,69 @@ export function useRunway(tick = 0) {
 
   return { runway, error };
 }
+
+// ── Films ─────────────────────────────────────────────────────────────────
+
+export function useFilms(max = 50) {
+  const [films, setFilms] = useState<import("./film-types").Film[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const q = query(collection(db(), "wonder_films"), orderBy("createdAt", "desc"), limit(max));
+    return onSnapshot(
+      q,
+      (snap) => {
+        setFilms(snap.docs.map((d) => ({ ...(d.data() as import("./film-types").Film), id: d.id })));
+        setError(null);
+      },
+      (e) => { setError(e.message); setFilms([]); }
+    );
+  }, [max]);
+
+  return { films, error };
+}
+
+export function useFilm(filmId: string | null) {
+  const [film, setFilm] = useState<import("./film-types").Film | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!filmId) return;
+    setLoading(true);
+    return onSnapshot(
+      doc(db(), "wonder_films", filmId),
+      (snap) => {
+        setFilm(snap.exists() ? ({ ...(snap.data() as import("./film-types").Film), id: snap.id }) : null);
+        setLoading(false);
+      },
+      (e) => { setError(e.message); setLoading(false); }
+    );
+  }, [filmId]);
+
+  return { film, error, loading };
+}
+
+/// Published wonders, newest first, for choosing a film's source. daily_wonders
+/// is world-readable under the live rules, so this needs no callable.
+export function usePublishedWonders(max = 60) {
+  const [wonders, setWonders] = useState<
+    { id: string; title: string; subtitle?: string; imageUrl?: string; place?: { country?: string } }[] | null
+  >(null);
+
+  useEffect(() => {
+    const q = query(
+      collection(db(), "daily_wonders"),
+      where("status", "==", "ready"),
+      orderBy("__name__", "desc"),
+      limit(max)
+    );
+    return onSnapshot(
+      q,
+      (snap) => setWonders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as { title: string }) }))),
+      () => setWonders([])
+    );
+  }, [max]);
+
+  return wonders;
+}

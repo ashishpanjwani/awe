@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { CATEGORY_TINT, CATEGORY_INK, SCORE_THRESHOLD } from "@/lib/design";
 import type { DraftStatus } from "@/lib/types";
 
@@ -119,5 +120,38 @@ export function ScoreInk({ value }: { value: number | null }) {
   if (value === null) return <span className="font-mono text-xs text-muted">—</span>;
   return (
     <span className={`font-serif text-lg ${value <= SCORE_THRESHOLD ? "text-gold" : "text-ink"}`}>{value}</span>
+  );
+}
+
+/// Copy-to-clipboard with the confirmation held long enough to read. Every
+/// prompt in a film is destined for a paste into another tool, so this is the
+/// most-pressed control in the app and silent success is not good enough.
+export function CopyButton({ text, label = "Copy", className = "" }: {
+  text: string; label?: string; className?: string;
+}) {
+  const [done, setDone] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setDone(true);
+      setTimeout(() => setDone(false), 1400);
+    } catch {
+      setDone(false);
+    }
+  };
+
+  return (
+    <button
+      onClick={copy}
+      disabled={!text}
+      title={text ? "Copy to clipboard" : "Nothing to copy"}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.1em] transition disabled:opacity-30 ${
+        done ? "border-ok bg-okbg text-ok" : "border-line bg-white text-muted hover:border-teal hover:text-teal"
+      } ${className}`}
+    >
+      <i className={`fa-solid ${done ? "fa-check" : "fa-copy"} text-[10px]`} />
+      {done ? "Copied" : label}
+    </button>
   );
 }
