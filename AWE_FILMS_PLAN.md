@@ -8,10 +8,10 @@
 
 | Phase | What | Status |
 |---|---|---|
-| 1 | Data model, rules, indexes | ☐ Not started |
-| 2 | Cloud Functions: script + shot generation, editing | ☐ Not started |
-| 3 | Admin app: films list, new film, workspace | ☐ Not started |
-| 4 | Exports: script.txt, captions.srt, shots.csv | ☐ Not started |
+| 1 | Data model, rules, indexes | ✅ Done — `e1eaf0b` |
+| 2 | Cloud Functions: script + shot generation, editing | ✅ Done — `e1eaf0b`. **Not yet deployed** |
+| 3 | Admin app: films list, new film, workspace | ✅ Done — `e10f50d` |
+| 4 | Exports: script.txt, captions.srt, shots.csv | ✅ Done — `e10f50d` |
 
 ---
 
@@ -183,3 +183,19 @@ Generated client-side as Blob downloads, no backend:
 
 A 90-second target is a starting guess, not a finding. The only way to know what works for Awe is to
 ship a few and read retention. Duration is per-film precisely so that is cheap to test.
+
+---
+
+## To deploy
+
+```bash
+cd /Users/ashish/development/nonapzone/awe
+firebase deploy --only firestore:indexes --project flow-2538d
+firebase deploy --only firestore:rules --project flow-2538d
+firebase deploy --only functions --project flow-2538d
+```
+
+Nine new functions: `generateFilm`, `updateFilm`, `updateShot`, `retimeShots`, `setFilmStatus`,
+`deleteFilm`, `regenerateFilmScript`, `regenerateAllShots`, `regenerateShotField`.
+
+The admin app needs no deploy for local use — `npm run dev` in `awe-admin` picks the routes up.
