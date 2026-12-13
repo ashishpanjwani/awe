@@ -98,3 +98,9 @@ firebase-debug.log
 .flutter-plugins-dependencies
 awe-app/lib/.DS_Store
 awe-app/ios/.DS_Store
+
+# Local working notes and design scratch
+AWE_TODAY.md
+AWE_AGENTS_EXPLORATION.md
+CONTENT_TODO.md
+new-onboarding/
