@@ -1,7 +1,7 @@
 name: awe
 description: "Flow is your serene travel companion, guiding you from a warm welcome to personalized itineraries and popular destinations, all within a beautifully designed dark travel theme."
 publish_to: "none"
-version: 2.0.2+5
+version: 2.0.5+8
 
 environment:
   sdk: ^3.6.0
@@ -62,5 +62,7 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/icons/awe_mascot.png
+  image_path: icon_source/awe_app_icon.png
   remove_alpha_ios: true
+  adaptive_icon_background: "#FCF2E3"
+  adaptive_icon_foreground: icon_source/awe_icon_foreground.png
