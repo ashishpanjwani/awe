@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:awe/bloc/wonder_cubit.dart';
 import 'package:awe/data/wonder_categories.dart';
 import 'package:awe/models/wonder.dart';
@@ -9,8 +8,9 @@ import 'package:awe/models/wonder_user_state.dart';
 import 'package:awe/theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:awe/widgets/keep_wonder_sheet.dart';
-import 'package:awe/widgets/login_prompt_sheet.dart';
+import 'package:awe/widgets/developing_photo.dart';
 import 'package:awe/widgets/related_wonders.dart';
+import 'package:awe/widgets/story_title_block.dart';
 import 'package:awe/widgets/wonder_action_row.dart';
 import 'package:awe/widgets/wonder_page_tint.dart';
 
@@ -39,6 +39,7 @@ class _DailyWonderView extends StatelessWidget {
             userState: state.userState,
             globalLikeCount: state.globalLikeCount,
             tint: state.tint,
+            develop: state.shouldDevelop,
           );
         }
         if (state is WonderError) {
@@ -78,7 +79,7 @@ class _DailyWonderView extends StatelessWidget {
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AweColors.accentTeal,
+                    color: AweColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -99,23 +100,17 @@ class _DailyWonderView extends StatelessWidget {
   }
 }
 
-/// Gates on sign-in, then opens the "Keep this one" sheet — reopening it
-/// pre-filled if this wonder is already kept, so it acts as an edit rather
-/// than a fresh keep.
-Future<void> _onKeepTap(
-    BuildContext context, Wonder wonder, WonderUserState userState) async {
+/// Opens the "Keep this one" sheet — reopening it pre-filled if this wonder
+/// is already kept, so it acts as an edit rather than a fresh keep.
+Future<void> _onKeepTap(BuildContext context, Wonder wonder,
+    WonderUserState userState, Color blockColor) async {
   final cubit = context.read<WonderCubit>();
-  final signedIn = await requireLogin(
-    context,
-    headline: 'Save what moves you',
-    body: "Sign in to keep this one and start building your Atlas.",
-  );
-  if (!signedIn || !context.mounted) return;
   final isKept = userState.isWonderSaved(wonder.id);
   final existing = userState.keepDetailsFor(wonder.id);
   await showKeepWonderSheet(
     context,
     isEditing: isKept,
+    blockColor: blockColor,
     initialFeeling: existing?.feeling,
     initialNote: existing?.note,
     onSave: (feeling, note) =>
@@ -129,11 +124,17 @@ class _WonderContent extends StatelessWidget {
   final WonderUserState userState;
   final int globalLikeCount;
   final WonderPageTint tint;
+
+  /// First open of this story today: the photo develops and the masthead
+  /// animates in. See [StoryDevelopLog].
+  final bool develop;
+
   const _WonderContent(
       {required this.wonder,
       required this.userState,
       required this.globalLikeCount,
-      required this.tint});
+      required this.tint,
+      required this.develop});
 
   @override
   Widget build(BuildContext context) {
@@ -146,153 +147,52 @@ class _WonderContent extends StatelessWidget {
       backgroundColor: tint.background,
       body: CustomScrollView(
         slivers: [
-          // Hero — dissolves into the tinted page rather than cutting off
+          // Hero — full-bleed, ending on a clean edge against the title block
           SliverToBoxAdapter(
             child: SizedBox(
               height: MediaQuery.of(context).size.height * 0.64,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _buildHeroImage(),
-                  // One continuous fade over the whole photo — barely
-                  // touches it up top, only fully resolves near the very
-                  // bottom. A flat wash + a short fixed-height fade isn't
-                  // enough on a dark photo: a light wash barely lightens
-                  // near-black pixels, so the melt only reads as a seam
-                  // right at the end. Spanning the whole image and easing
-                  // in early gives it room to dissolve gradually instead.
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0, 0.45, 0.68, 0.82, 0.92, 1],
-                          colors: [
-                            tint.background.withValues(alpha: 0.05),
-                            tint.background.withValues(alpha: 0.08),
-                            tint.background.withValues(alpha: 0.22),
-                            tint.background.withValues(alpha: 0.5),
-                            tint.background.withValues(alpha: 0.8),
-                            tint.background,
-                          ],
-                        ),
-                      ),
-                    ),
+                  DevelopingPhoto(
+                    develop: develop,
+                    child: _buildHeroImage(),
                   ),
-                  // Category/date sit on the fade, where the photo has
-                  // already dissolved enough into the tint to stay legible.
+                  // Category pill. The hero has no wash over it any more,
+                  // so the label carries its own scrim rather than leaning
+                  // on the photo. The date used to sit here too — the title
+                  // block's date line has it now, so this doesn't repeat it.
                   Positioned(
-                    left: 24,
-                    bottom: 14,
-                    child: Text(
-                      '${category.label.toUpperCase()} · ${DateFormat('d MMMM yyyy').format(DateTime.now()).toUpperCase()}',
-                      style: GoogleFonts.ibmPlexMono(
-                        fontSize: 10.5,
-                        letterSpacing: 1.4,
-                        color: tint.accent,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // Title section — below image
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 4, 24, 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    wonder.title,
-                    style: GoogleFonts.newsreader(
-                      fontSize: 36,
-                      height: 1.1,
-                      color: tint.title,
-                      letterSpacing: -0.3,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    wonder.subtitle,
-                    style: GoogleFonts.newsreader(
-                      fontSize: 16,
-                      fontStyle: FontStyle.italic,
-                      height: 1.5,
-                      color: tint.subtitle,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Container(width: 40, height: 2, color: tint.accent),
-                ],
-              ),
-            ),
-          ),
-          // Meta row
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${wonder.place.name.toUpperCase()} · ${wonder.place.region.toUpperCase()}, ${wonder.place.country.toUpperCase()}',
-                          style: GoogleFonts.ibmPlexMono(
-                            fontSize: 10,
-                            letterSpacing: 0.3,
-                            color: AweColors.textSecondary,
-                            height: 1.5,
-                          ),
-                          maxLines: 2,
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${wonder.place.lat.toStringAsFixed(2)}°${wonder.place.lat >= 0 ? 'N' : 'S'}, ${wonder.place.lon.toStringAsFixed(2)}°${wonder.place.lon >= 0 ? 'E' : 'W'}',
-                          style: GoogleFonts.ibmPlexMono(
-                            fontSize: 10,
-                            letterSpacing: 0.3,
-                            color:
-                                AweColors.textSecondary.withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (userState.currentStreak > 0) ...[
-                    const SizedBox(width: 10),
-                    Container(
+                    left: 18,
+                    bottom: 16,
+                    child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 11, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AweColors.streakBackground,
-                        borderRadius: BorderRadius.circular(30),
+                          horizontal: 12, vertical: 7),
+                      decoration: ShapeDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        shape: const StadiumBorder(),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.local_fire_department,
-                              size: 13, color: AweColors.streakFlame),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${userState.currentStreak}',
-                            style: GoogleFonts.ibmPlexMono(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AweColors.accentGold,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        category.label.toUpperCase(),
+                        style: GoogleFonts.ibmPlexMono(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.6,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ],
+                  ),
                 ],
               ),
+            ),
+          ),
+          // Title block — the masthead, on this story's own colour
+          SliverToBoxAdapter(
+            child: StoryTitleBlock(
+              wonder: wonder,
+              colors: tint.story,
+              animate: develop,
             ),
           ),
           // Story body
@@ -340,7 +240,7 @@ class _WonderContent extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AweColors.sparkBackground,
+                    color: tint.story.soft,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
@@ -351,7 +251,7 @@ class _WonderContent extends StatelessWidget {
                         style: GoogleFonts.ibmPlexMono(
                           fontSize: 11,
                           letterSpacing: 1.5,
-                          color: AweColors.sparkAccent,
+                          color: tint.story.deep,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -360,7 +260,7 @@ class _WonderContent extends StatelessWidget {
                         style: GoogleFonts.sourceSans3(
                           fontSize: 15.5,
                           height: 1.62,
-                          color: const Color(0xFF2C3A42),
+                          color: tint.story.deep,
                         ),
                       ),
                     ],
@@ -374,8 +274,10 @@ class _WonderContent extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: WonderActionRow(
                 wonder: wonder,
+                keepColor: tint.story.block,
                 isKept: isSaved,
-                onKeepTap: () => _onKeepTap(context, wonder, userState),
+                onKeepTap: () =>
+                    _onKeepTap(context, wonder, userState, tint.story.block),
                 globalLikeCount: globalLikeCount,
                 feeling: userState.keepDetailsFor(wonder.id)?.feeling,
                 note: userState.keepDetailsFor(wonder.id)?.note,
@@ -386,7 +288,12 @@ class _WonderContent extends StatelessWidget {
           SliverToBoxAdapter(
             child: RelatedWonders(currentWonder: wonder),
           ),
-          const SliverPadding(padding: EdgeInsets.only(bottom: 90)),
+          // Inside the shell's extendBody, padding.bottom is the nav bar's
+          // full height (safe-area inset included), so this clears it on
+          // any phone.
+          SliverPadding(
+              padding: EdgeInsets.only(
+                  bottom: MediaQuery.paddingOf(context).bottom + 16)),
         ],
       ),
     );

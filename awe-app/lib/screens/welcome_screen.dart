@@ -1,10 +1,12 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:awe/services/auth_service.dart';
 import 'package:awe/theme.dart';
-import 'package:awe/widgets/cta_button.dart';
 import 'package:awe/utils/browser_info.dart';
 
+/// The sign-in screen: the deer, the wordmark, one Google button. Awe has
+/// no guest mode, so this is the only way in for a signed-out user.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -13,17 +15,22 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen>
-    with TickerProviderStateMixin {
-  late AnimationController _fadeController;
-  late Animation<double> _slideAnimation;
-  late Animation<double> _fadeAnimation;
-  late AnimationController _floatController;
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fadeController = AnimationController(
+    duration: const Duration(milliseconds: 900),
+    vsync: this,
+  );
+  late final Animation<double> _fade =
+      CurvedAnimation(parent: _fadeController, curve: Curves.easeOut);
+  late final TapGestureRecognizer _termsTap = TapGestureRecognizer()
+    ..onTap = () => Navigator.of(context).pushNamed('/terms');
+  late final TapGestureRecognizer _privacyTap = TapGestureRecognizer()
+    ..onTap = () => Navigator.of(context).pushNamed('/privacy');
   bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
-    _setupAnimations();
 
     try {
       if (isInAppBrowser()) {
@@ -36,32 +43,15 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _fadeController.value = 1;
+      } else {
+        _fadeController.forward();
+      }
       if (AuthService().isLoggedIn) {
         Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
       }
     });
-  }
-
-  void _setupAnimations() {
-    _fadeController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
-      vsync: this,
-    );
-
-    _slideAnimation = Tween<double>(begin: 40.0, end: 0.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic),
-    );
-
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeIn),
-    );
-
-    _fadeController.forward();
-
-    _floatController = AnimationController(
-      duration: const Duration(milliseconds: 2250),
-      vsync: this,
-    )..repeat(reverse: true);
   }
 
   Future<void> _handleGoogleSignIn() async {
@@ -88,153 +78,122 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   @override
   void dispose() {
     _fadeController.dispose();
-    _floatController.dispose();
+    _termsTap.dispose();
+    _privacyTap.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final legal = GoogleFonts.sourceSans3(
+      fontSize: 12,
+      height: 1.4,
+      color: AweColors.muted,
+    );
+    final link = legal.copyWith(
+      decoration: TextDecoration.underline,
+      decorationColor: AweColors.muted,
+    );
+
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.0, -0.52),
-            radius: 1.2,
-            colors: [
-              Color(0xFFFBF6EC),
-              Color(0xFFF3ECDC),
-              Color(0xFFECE2CD),
-            ],
-            stops: [0.0, 0.54, 1.0],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28.0),
-            child: AnimatedBuilder(
-              animation: _fadeController,
-              builder: (context, child) {
-                return FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: Transform.translate(
-                    offset: Offset(0, _slideAnimation.value),
-                    child: Column(
+      backgroundColor: AweColors.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 48, 24, 6),
+          child: FadeTransition(
+            opacity: _fade,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Image.asset('assets/icons/awe_mascot.png', width: 104),
+                ),
+                const SizedBox(height: 22),
+                Text(
+                  'AWE',
+                  style: GoogleFonts.bigShoulders(
+                    fontSize: 100,
+                    fontWeight: FontWeight.w900,
+                    height: .86,
+                    color: AweColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Let the world surprise you.',
+                  style: GoogleFonts.newsreader(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
+                    color: AweColors.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                SizedBox(
+                  height: 56,
+                  child: FilledButton(
+                    onPressed: _isLoading ? null : _handleGoogleSignIn,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AweColors.textPrimary,
+                      foregroundColor: AweColors.background,
+                      disabledBackgroundColor:
+                          AweColors.textPrimary.withValues(alpha: .85),
+                      disabledForegroundColor: AweColors.background,
+                      shape: const StadiumBorder(),
+                      elevation: 0,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Spacer(flex: 2),
-                        AnimatedBuilder(
-                          animation: _floatController,
-                          builder: (context, child) {
-                            final t = Curves.easeInOut
-                                .transform(_floatController.value);
-                            return Transform.translate(
-                              offset: Offset(0, -8.0 * t),
-                              child: child,
-                            );
-                          },
-                          child: Image.asset(
-                            'assets/icons/awe_mascot.png',
-                            width: 200,
-                          ),
-                        ),
-                        Container(
-                          width: 180,
-                          height: 22,
-                          decoration: const BoxDecoration(
-                            gradient: RadialGradient(
-                              colors: [
-                                Color(0x30211D18),
-                                Colors.transparent,
-                              ],
-                              stops: [0.0, 0.72],
-                              transform: _EllipticalGradient(),
+                        if (_isLoading)
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AweColors.background,
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
+                          )
+                        else
+                          Image.asset('assets/icons/google_g.png',
+                              width: 20, height: 20),
+                        const SizedBox(width: 12),
                         Text(
-                          'Awe',
-                          style: GoogleFonts.newsreader(
-                            fontSize: 66,
-                            height: 1,
-                            color: AweColors.textPrimary,
-                            letterSpacing: 0.3,
+                          _isLoading ? 'Signing in…' : 'Continue with Google',
+                          style: GoogleFonts.sourceSans3(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: AweColors.background,
                           ),
                         ),
-                        const SizedBox(height: 20),
-                        Container(
-                          width: 34,
-                          height: 1,
-                          color: const Color(0xFFCDBFA6),
-                        ),
-                        const SizedBox(height: 18),
-                        Text(
-                          'LET THE WORLD',
-                          style: GoogleFonts.ibmPlexMono(
-                            fontSize: 11,
-                            letterSpacing: 2.86,
-                            color: const Color(0xFFA08A64),
-                          ),
-                        ),
-                        const SizedBox(height: 9),
-                        Text(
-                          'surprise you.',
-                          style: GoogleFonts.newsreader(
-                            fontSize: 30,
-                            fontStyle: FontStyle.italic,
-                            height: 1.1,
-                            color: AweColors.textPrimary,
-                          ),
-                        ),
-                        const Spacer(flex: 2),
-                        CtaButton(
-                          label: _isLoading
-                              ? 'Logging in...'
-                              : 'Continue with Google',
-                          onPressed: _handleGoogleSignIn,
-                          loading: _isLoading,
-                          leading:
-                              _isLoading ? null : const _GoogleLogoOrIcon(),
-                        ),
-                        const SizedBox(height: 28),
                       ],
                     ),
                   ),
-                );
-              },
+                ),
+                const SizedBox(height: 16),
+                Text.rich(
+                  TextSpan(
+                    style: legal,
+                    children: [
+                      const TextSpan(
+                          text: 'By continuing, you agree to Awe’s '),
+                      TextSpan(
+                          text: 'Terms', style: link, recognizer: _termsTap),
+                      const TextSpan(text: ' and '),
+                      TextSpan(
+                          text: 'Privacy Policy',
+                          style: link,
+                          recognizer: _privacyTap),
+                      const TextSpan(text: '.'),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _EllipticalGradient extends GradientTransform {
-  const _EllipticalGradient();
-
-  @override
-  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
-    final double sx = bounds.width / bounds.height;
-    final m = Matrix4.identity();
-    m.setEntry(0, 0, sx);
-    m.setEntry(0, 3, bounds.center.dx * (1 - sx));
-    return m;
-  }
-}
-
-class _GoogleLogoOrIcon extends StatelessWidget {
-  const _GoogleLogoOrIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 22,
-      height: 22,
-      child: Image.asset(
-        'assets/icons/google_logo.png',
-        errorBuilder: (context, error, stackTrace) => Icon(Icons.login,
-            color: Theme.of(context).colorScheme.onSecondary, size: 22),
-        fit: BoxFit.contain,
       ),
     );
   }

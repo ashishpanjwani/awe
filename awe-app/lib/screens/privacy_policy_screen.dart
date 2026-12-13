@@ -6,7 +6,7 @@ import 'package:awe/theme.dart';
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
-  static const _effectiveDate = 'July 4, 2026';
+  static const _effectiveDate = 'October 22, 2026';
   static const _contactEmail = 'madebyfeelsgood@gmail.com';
 
   @override
@@ -22,54 +22,51 @@ class PrivacyPolicyScreen extends StatelessWidget {
               size: 20, color: AweColors.textPrimary),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        centerTitle: true,
-        title: Text(
-          'Privacy Policy',
-          style: GoogleFonts.newsreader(
-              fontSize: 22, color: AweColors.textPrimary),
-        ),
         actions: [
           IconButton(
             tooltip: 'Contact / Data request',
-            icon: const Icon(Icons.email_outlined, color: AweColors.accentTeal),
+            icon: const Icon(Icons.email_outlined, color: AweColors.textPrimary),
             onPressed: () => _contact(context),
           ),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+        padding: const EdgeInsets.fromLTRB(24, 6, 24, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // The screen's only title — same treatment as Settings.
             Text(
-              'Privacy Policy — Awe',
-              style: GoogleFonts.newsreader(
-                  fontSize: 24, color: AweColors.textPrimary),
+              'PRIVACY POLICY',
+              style: GoogleFonts.bigShoulders(
+                fontSize: 46,
+                fontWeight: FontWeight.w900,
+                height: 0.88,
+                color: AweColors.textPrimary,
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 12),
             Text(
               'Effective date: $_effectiveDate',
               style: GoogleFonts.ibmPlexMono(
                   fontSize: 11,
                   letterSpacing: 0.4,
-                  color: const Color(0xFFA08A64)),
+                  color: AweColors.deepCoral),
             ),
             const SizedBox(height: 20),
             _heading('Overview'),
             _body(
-                'Awe ("we", "us", "our") is a daily wonder discovery app that surfaces one extraordinary phenomenon, tradition, or place from around the world each day, along with curated collections, an interactive atlas, and AI-generated travel itineraries. This policy explains what data we collect, why we collect it, and how you can control your information.'),
+                'Awe ("we", "us", "our") is a daily wonder discovery app that surfaces one extraordinary phenomenon, tradition, or place from around the world each day, along with curated collections and an interactive atlas. This policy explains what data we collect, why we collect it, and how you can control your information.'),
             _heading('Data controller & contact'),
             _body(
-                'Data controller: Awe / the developer of this build. For questions or data requests: $_contactEmail'),
+                'Data controller: Ashish Panjwani, who operates Awe. For questions or data requests: $_contactEmail'),
             _heading('What we collect'),
             _bullet(
                 'Account information: When you sign in with Google Sign-In (Firebase Auth) we receive your name, email address, and optional profile photo. We store a simple profile document in Firestore to personalise the app.'),
             _bullet(
                 'Wonder interactions: likes (saved wonders), daily viewing streak, total wonders viewed, and countries discovered through wonders. These are stored under your user document in Firestore.'),
             _bullet(
-                'Itinerary data: If you generate a travel itinerary from a wonder, the generated itinerary may be saved to your account for later access. Itineraries are stored in Firestore under your user document.'),
-            _bullet(
-                'Notification token: If you enable daily notifications, we store a device push token to deliver your daily wonder reminder. You can disable notifications at any time in your device settings.'),
+                'Notifications: Daily reminders are scheduled locally on your device. We don’t collect or store a push token or any other device identifier for them.'),
             _bullet(
                 'Daily public content: Daily Wonder entries are stored globally by UTC date and are not linked to your identity.'),
             _bullet(
@@ -79,15 +76,13 @@ class PrivacyPolicyScreen extends StatelessWidget {
             _bullet(
                 'Display your wonder streak, liked wonders, and countries explored.'),
             _bullet(
-                'Save and display AI-generated itineraries you create from wonders.'),
-            _bullet(
-                'Deliver your daily wonder notification at your chosen time.'),
+                'Schedule your daily wonder reminder on your device at your chosen time.'),
             _bullet(
                 'Diagnose and fix bugs; improve reliability with minimal, anonymised logs.'),
             _bullet('Comply with legal obligations.'),
             _heading('Legal basis (EU/EEA users)'),
             _body(
-                'Where applicable, our lawful bases for processing personal data include: performance of contract (account & sync), consent (optional notification features), and legitimate interests (service improvement and security), balanced against your rights.'),
+                'Where applicable, our lawful bases for processing personal data include: performance of contract (account & sync), consent (optional features you turn on), and legitimate interests (service improvement and security), balanced against your rights.'),
             _heading('Third-party services & processors'),
             _body(
                 'We rely on third-party services to operate the app, including but not limited to:'),
@@ -97,6 +92,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
             _bullet(
                 'Gemini AI (Google) — AI-powered wonder content generation. Text input used for generation is not used to train Google\'s models under our API agreement.'),
             _bullet('Unsplash — public image URLs for wonder entries.'),
+            _bullet(
+                'Razorpay — our payment partner, processes Premium payments through UPI Autopay. We receive payment and subscription status, not your bank or UPI details.'),
             _body(
                 'These processors have their own privacy practices and may store or process data in different countries.'),
             _heading('Data storage & transfers'),
@@ -109,19 +106,19 @@ class PrivacyPolicyScreen extends StatelessWidget {
             _body(
                 'Depending on your jurisdiction, you may have rights to access, correct, delete, or port your data, restrict or object to certain processing, and lodge a complaint with a supervisory authority.'),
             _body(
-                'To exercise these rights: use the in-app feedback option or contact $_contactEmail. For account deletion, use the in-app Delete Account flow.'),
+                'To exercise these rights, use Profile → Send feedback in the app or contact $_contactEmail. To delete your account, use Settings → Delete Account in the app, or email us from the address you signed in with.'),
             _heading('Notifications'),
             _body(
-                'Daily wonder reminders are optional. You can enable or disable them in Settings, or revoke the permission in your device settings. If you disable notifications, we stop sending pushes and remove your device token.'),
+                'Daily wonder reminders are optional. You can enable or disable them in Settings, or revoke the permission in your device settings. If you turn them off, the scheduled reminders are cancelled on your device. Nothing is sent to us either way.'),
             _heading('Children'),
             _body(
-                'The app is not directed to children under 13. If we learn we have collected personal data from a child under 13 without verified parental consent, we will take steps to remove that information.'),
+                'Awe is suitable for all ages, but signing in creates an account with personal data, so the app is not directed to children under 13. If you are under the age at which you can consent to data processing where you live (for example 16 in some EU countries, or 18 in India), please use Awe with a parent or guardian’s permission. If we learn we have collected personal data from a child without the required consent, we will delete it. Parents can contact us at $_contactEmail.'),
             _heading('Security'),
             _body(
                 'We use administrative, technical, and physical safeguards to protect personal data. However, no system is completely secure — if you suspect a breach contact $_contactEmail immediately.'),
             _heading('Changes to this policy'),
             _body(
-                'We may update this policy to reflect new features or legal requirements. We will post the updated policy in the app and update the Effective date at the top.'),
+                'We may update this policy to reflect new features or legal requirements. We will post the updated policy in the app and on our website, and update the Effective date at the top.'),
             _heading('How to contact us'),
             Row(
               children: [
@@ -138,7 +135,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                     'Email us',
                     style: GoogleFonts.sourceSans3(
                         fontWeight: FontWeight.w600,
-                        color: AweColors.accentTeal),
+                        color: AweColors.deepCoral),
                   ),
                 ),
               ],
@@ -154,8 +151,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
       padding: const EdgeInsets.only(top: 22, bottom: 8),
       child: Text(
         text,
-        style: GoogleFonts.newsreader(
-            fontSize: 18, color: AweColors.textPrimary),
+        style:
+            GoogleFonts.newsreader(fontSize: 18, color: AweColors.textPrimary),
       ),
     );
   }

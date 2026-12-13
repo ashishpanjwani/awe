@@ -37,7 +37,7 @@ class SavedItinerariesScreen extends StatelessWidget {
                 if (snap.connectionState == ConnectionState.waiting) {
                   return const Center(
                       child: CircularProgressIndicator(
-                          color: AweColors.accentTeal));
+                          color: AweColors.textPrimary));
                 }
                 final items = snap.data ?? const <Itinerary>[];
                 if (items.isEmpty) return const _EmptySaved();

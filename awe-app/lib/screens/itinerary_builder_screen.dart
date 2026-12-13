@@ -539,7 +539,7 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
           child: Container(
             height: 54,
             decoration: BoxDecoration(
-              color: AweColors.accentSlate,
+              color: AweColors.coral,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -765,7 +765,7 @@ class _ItineraryScrollBodyState extends State<_ItineraryScrollBody> {
                           style: GoogleFonts.ibmPlexMono(
                             fontSize: 10.5,
                             letterSpacing: 1.8,
-                            color: const Color(0xFFA08A64),
+                            color: AweColors.deepCoral,
                           ),
                         ),
                         const SizedBox(height: 6),

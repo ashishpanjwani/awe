@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show BoxHeightStyle;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -70,7 +71,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       WonderCategory.values.map((c) => c.name).toList());
 
   MapEntry<String, int>? get _topEmotionEntry => _topEntry(
-      _wonderState.emotionCounts, WonderEmotion.values.map((e) => e.name).toList());
+      _wonderState.emotionCounts,
+      WonderEmotion.values.map((e) => e.name).toList());
 
   /// The feeling chip picked most often in the Keep sheet, tallied across
   /// every wonder that's been kept. Null once none has been picked yet.
@@ -82,30 +84,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       tally[feeling] = (tally[feeling] ?? 0) + 1;
     }
     return _topEntry(tally, _feelingOrder);
-  }
-
-  String _subscriptionSubtitle() {
-    final svc = PremiumService();
-    final type = svc.subscriptionType == 'annual' ? 'Annual' : 'Monthly';
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec'
-    ];
-    final d = svc.expiryDate?.toLocal();
-    if (d == null) return '$type plan';
-    if (svc.isOnTrial)
-      return '$type · trial ends ${months[d.month - 1]} ${d.day}';
-    return '$type · renews ${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 
   void _showSubscriptionSheet(BuildContext context) {
@@ -257,7 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Container(
                   height: 52,
                   decoration: BoxDecoration(
-                    color: AweColors.accentSlate,
+                    color: AweColors.coral,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   alignment: Alignment.center,
@@ -317,362 +295,143 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = AuthService().currentUser;
-    final userName = user?.name ?? 'Guest';
+    // First name only — the header has room for one word at this size.
+    // Falls back to the email's local part for accounts with no name.
+    final userName = (user?.name ?? '').trim();
+    final firstName = userName.isEmpty
+        ? (user?.email ?? '').split('@').first
+        : userName.split(RegExp(r'\s+')).first;
     final joinDate = _formatJoinDate(user?.createdAt);
+    final isPremium = PremiumService().isPremium;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Profile head
-              Padding(
-                padding: const EdgeInsets.fromLTRB(28, 24, 28, 22),
-                child: Column(
-                  children: [
-                    // Avatar
-                    Container(
-                      width: 84,
-                      height: 84,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const RadialGradient(
-                          center: Alignment(-0.3, -0.4),
-                          radius: 0.7,
-                          colors: [Color(0xFF7EAEC9), Color(0xFF1D4257)],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                const Color(0xFF142D3C).withValues(alpha: 0.6),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
-                            spreadRadius: -10,
-                          ),
-                        ],
-                      ),
-                      child: (user?.photoUrl?.isNotEmpty ?? false)
-                          ? ClipOval(
-                              child: CachedNetworkImage(
-                                  imageUrl: user!.photoUrl!, fit: BoxFit.cover),
-                            )
-                          : Center(
-                              child: Text(
-                                _initials(userName),
-                                style: GoogleFonts.newsreader(
-                                  fontSize: 32,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
+              const SizedBox(height: 24),
+              // Profile head — avatar beside the name
+              Row(
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AweColors.textPrimary,
                     ),
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          userName,
-                          style: GoogleFonts.newsreader(
-                            fontSize: 26,
-                            color: AweColors.textPrimary,
-                          ),
-                        ),
-                        if (PremiumService().isPremium) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color:
-                                  AweColors.accentGold.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
+                    clipBehavior: Clip.antiAlias,
+                    child: (user?.photoUrl?.isNotEmpty ?? false)
+                        ? CachedNetworkImage(
+                            imageUrl: user!.photoUrl!, fit: BoxFit.cover)
+                        : Center(
                             child: Text(
-                              'PRO',
-                              style: GoogleFonts.ibmPlexMono(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                                color: AweColors.accentGold,
+                              _initials(firstName),
+                              style: GoogleFonts.bigShoulders(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w900,
+                                color: AweColors.background,
                               ),
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                firstName.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.bigShoulders(
+                                  fontSize: 40,
+                                  fontWeight: FontWeight.w900,
+                                  height: 0.9,
+                                  color: AweColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            if (isPremium) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AweColors.accentGold
+                                      .withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  'PRO',
+                                  style: GoogleFonts.ibmPlexMono(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: AweColors.accentGold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (joinDate.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Reading since $joinDate',
+                            style: GoogleFonts.sourceSans3(
+                              fontSize: 15,
+                              color: _muted,
                             ),
                           ),
                         ],
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    if (joinDate.isNotEmpty)
-                      Text(
-                        'WANDERING SINCE ${joinDate.toUpperCase()}',
-                        style: GoogleFonts.ibmPlexMono(
-                          fontSize: 11,
-                          letterSpacing: 0.8,
-                          color: const Color(0xFFA08A64),
-                        ),
-                      ),
-                  ],
-                ),
+                  ),
+                ],
               ),
 
-              // Stats card
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: const Color(0xFFECE3D4)),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF3C2D14).withValues(alpha: 0.13),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                        spreadRadius: -14,
-                      ),
-                    ],
-                  ),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        // Streak
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 16, horizontal: 6),
-                            child: Column(
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.local_fire_department,
-                                        size: 15,
-                                        color: const Color(0xFFC18B2C)),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      '${_wonderState.currentStreak}',
-                                      style: GoogleFonts.newsreader(
-                                          fontSize: 26,
-                                          height: 1,
-                                          color: AweColors.textPrimary),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  'DAY STREAK',
-                                  style: GoogleFonts.ibmPlexMono(
-                                      fontSize: 9,
-                                      letterSpacing: 0.8,
-                                      color: const Color(0xFF9A8C70)),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'BEST ${_wonderState.longestStreak}',
-                                  style: GoogleFonts.ibmPlexMono(
-                                      fontSize: 9,
-                                      letterSpacing: 0.4,
-                                      color: const Color(0xFFC2B69E)),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Container(
-                            width: 1,
-                            color: const Color(0xFFECE3D4),
-                            margin: const EdgeInsets.symmetric(vertical: 14)),
-                        // Wonders
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 16, horizontal: 6),
-                            child: Column(
-                              children: [
-                                Text(
-                                  '${_wonderState.totalWondersViewed}',
-                                  style: GoogleFonts.newsreader(
-                                      fontSize: 26,
-                                      height: 1,
-                                      color: AweColors.textPrimary),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  'WONDERS',
-                                  style: GoogleFonts.ibmPlexMono(
-                                      fontSize: 9,
-                                      letterSpacing: 0.8,
-                                      color: const Color(0xFF9A8C70)),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'VIEWED',
-                                  style: GoogleFonts.ibmPlexMono(
-                                      fontSize: 9,
-                                      letterSpacing: 0.4,
-                                      color: const Color(0xFFC2B69E)),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Container(
-                            width: 1,
-                            color: const Color(0xFFECE3D4),
-                            margin: const EdgeInsets.symmetric(vertical: 14)),
-                        // Countries
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                vertical: 16, horizontal: 6),
-                            child: Column(
-                              children: [
-                                Text(
-                                  '${_wonderState.countriesDiscovered.length}',
-                                  style: GoogleFonts.newsreader(
-                                      fontSize: 26,
-                                      height: 1,
-                                      color: AweColors.textPrimary),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  'COUNTRIES',
-                                  style: GoogleFonts.ibmPlexMono(
-                                      fontSize: 9,
-                                      letterSpacing: 0.8,
-                                      color: const Color(0xFF9A8C70)),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'EXPLORED',
-                                  style: GoogleFonts.ibmPlexMono(
-                                      fontSize: 9,
-                                      letterSpacing: 0.4,
-                                      color: const Color(0xFFC2B69E)),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 22),
+              const SizedBox(height: 36),
 
               // "What Awe has noticed" — surfaces categoryCounts/
               // emotionCounts/feeling data that's tracked on every keep but
               // was never shown anywhere. Hides itself once there's nothing
               // to say yet (i.e. nothing kept).
-              _NoticedCard(
+              _NoticedSection(
                 categoryEntry: _topCategoryEntry,
                 emotionEntry: _topEmotionEntry,
                 feelingEntry: _topFeelingEntry,
                 totalKept: _wonderState.engagedWonderIds.length,
               ),
 
-              const SizedBox(height: 22),
-
-              // Collection card
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: const Color(0xFFECE3D4)),
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF3C2D14).withValues(alpha: 0.1),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                        spreadRadius: -16,
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      if (!PremiumService().isPremium)
-                        _CollectionRow(
-                          icon: Icons.auto_awesome,
-                          iconColor: AweColors.accentGold,
-                          title: 'Upgrade to Premium',
-                          subtitle: 'Unlock all collections & features',
-                          showBorder: true,
-                          onTap: () =>
-                              Navigator.of(context).pushNamed('/paywall'),
-                        )
-                      else
-                        _CollectionRow(
-                          icon: Icons.workspace_premium,
-                          iconColor: AweColors.accentGold,
-                          title: 'Premium Active',
-                          subtitle: _subscriptionSubtitle(),
-                          showBorder: true,
-                          onTap: () => _showSubscriptionSheet(context),
-                        ),
-                      _CollectionRow(
-                        icon: Icons.favorite_outline,
-                        iconColor: const Color(0xFFB5483D),
-                        title: 'Liked Wonders',
-                        subtitle:
-                            '${_wonderState.savedWonderIds.length} wonders you loved',
-                        showBorder: true,
-                        onTap: () =>
-                            Navigator.of(context).pushNamed('/wonder/archive'),
-                      ),
-                      // _CollectionRow(
-                      //   icon: Icons.route,
-                      //   iconColor: const Color(0xFF7A6A93),
-                      //   title: 'Themed Journeys',
-                      //   subtitle: 'Multi-day series, hand-curated',
-                      //   showBorder: true,
-                      //   onTap: () => Navigator.of(context).pushNamed('/journeys'),
-                      // ),
-                      _CollectionRow(
-                        icon: Icons.bookmark_outline,
-                        iconColor: const Color(0xFFC0902F),
-                        title: 'Saved Itineraries',
-                        subtitle: 'Trips in progress',
-                        showBorder: false,
-                        onTap: () => Navigator.of(context)
-                            .pushNamed('/saved_itineraries'),
-                      ),
-                    ],
-                  ),
-                ),
+              // Premium banner
+              _PremiumBanner(
+                isPremium: isPremium,
+                onTap: isPremium
+                    ? () => _showSubscriptionSheet(context)
+                    : () => Navigator.of(context).pushNamed('/paywall'),
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 12),
 
-              // Settings section
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                child: Column(
-                  children: [
-                    _SettingsRow(
-                      label: 'Settings',
-                      radiusTop: true,
-                      onTap: () => Navigator.of(context).pushNamed('/settings'),
-                    ),
-                    const SizedBox(height: 1),
-                    _SettingsRow(
-                      label: 'Send feedback',
-                      radiusTop: false,
-                      onTap: _openFeedbackForm,
-                    ),
-                  ],
-                ),
+              _ProfileLinkRow(
+                label: 'Settings',
+                onTap: () => Navigator.of(context).pushNamed('/settings'),
+              ),
+              _ProfileLinkRow(
+                label: 'Send feedback',
+                onTap: _openFeedbackForm,
               ),
 
-              const SizedBox(height: 90),
+              // Clears the shell's nav bar, safe-area inset included.
+              SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
             ],
           ),
         ),
@@ -698,75 +457,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-/// "What draws you" (top content category + editorial mood, from
-/// [WonderUserState.categoryCounts]/[emotionCounts]) and "how it's left you"
-class _CollectionRow extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final bool showBorder;
-  // Null renders as a plain informational row: no chevron, no tap target.
-  // Used for the "Drawn to"/"Mostly felt" rows, which have nowhere to go.
-  final VoidCallback? onTap;
-
-  const _CollectionRow({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.showBorder,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        decoration: BoxDecoration(
-          border: showBorder
-              ? const Border(bottom: BorderSide(color: Color(0xFFF0E8DA)))
-              : null,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: iconColor),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: GoogleFonts.sourceSans3(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
-                      color: AweColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: GoogleFonts.sourceSans3(
-                      fontSize: 12.5,
-                      color: const Color(0xFF9A8C70),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (onTap != null)
-              Text('>',
-                  style:
-                      TextStyle(fontSize: 21, color: const Color(0xFFCDC3B0))),
-          ],
-        ),
-      ),
-    );
-  }
-}
+// Muted text and hairlines on cream, shared with the Settings screen.
+const _muted = Color(0xFF6F6252);
+const _rule = Color(0xFFE6DCCB);
 
 /// "What Awe has noticed" — a sentence built from up to three independent
 /// clauses (category, editorial mood, self-reported feeling), each
@@ -775,8 +468,8 @@ class _CollectionRow extends StatelessWidget {
 /// the whole space is 6 categories x 6 emotions x 5 feelings, i.e. 17
 /// hand-authored fragments (see WonderCategory.pluralLabel and
 /// WonderEmotion.middleClause), not a generation problem.
-class _NoticedCard extends StatelessWidget {
-  const _NoticedCard({
+class _NoticedSection extends StatelessWidget {
+  const _NoticedSection({
     required this.categoryEntry,
     required this.emotionEntry,
     required this.feelingEntry,
@@ -802,183 +495,231 @@ class _NoticedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final category =
-        categoryEntry != null ? WonderCategory.fromString(categoryEntry!.key) : null;
+    final category = categoryEntry != null
+        ? WonderCategory.fromString(categoryEntry!.key)
+        : null;
     // Nothing kept yet — nothing to notice.
     if (category == null) return const SizedBox.shrink();
-    final emotion =
-        emotionEntry != null ? WonderEmotion.fromString(emotionEntry!.key) : null;
+    final emotion = emotionEntry != null
+        ? WonderEmotion.fromString(emotionEntry!.key)
+        : null;
     final feeling = feelingEntry?.key;
     final feelingClause = feeling != null ? _feelingClauses[feeling] : null;
 
-    Iterable<InlineSpan> highlighted(String text, Color color) => [
-          TextSpan(
-            text: text,
-            style: TextStyle(
-              color: color,
-              decoration: TextDecoration.underline,
-              decorationColor: color,
-            ),
-          ),
-        ];
-
-    final sentence = <InlineSpan>[
-      const TextSpan(text: 'You keep '),
-      ...highlighted(category.pluralLabel, category.labelColor),
-      const TextSpan(text: ' more than anything else'),
+    // (text, highlighted) pieces of the sentence, in order.
+    final pieces = <(String, bool)>[
+      ('You keep ', false),
+      (category.pluralLabel, true),
+      (' more than anything else', false),
       if (emotion != null) ...[
-        TextSpan(text: ', ${emotion.middleClause.prefix}'),
-        ...highlighted(emotion.middleClause.highlight, emotion.labelColor),
+        (', ${emotion.middleClause.prefix}', false),
+        (emotion.middleClause.highlight, true),
         if (emotion.middleClause.suffix.isNotEmpty)
-          TextSpan(text: emotion.middleClause.suffix),
+          (emotion.middleClause.suffix, false),
       ],
-      const TextSpan(text: '.'),
+      ('.', false),
       if (feelingClause != null) ...[
-        TextSpan(text: ' ${feelingClause.prefix}'),
-        ...highlighted(feelingClause.highlight, AweColors.accentSlate),
-        TextSpan(text: feelingClause.suffix),
+        (' ${feelingClause.prefix}', false),
+        (feelingClause.highlight, true),
+        (feelingClause.suffix, false),
       ],
     ];
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 22),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFECE3D4)),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF3C2D14).withValues(alpha: 0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-              spreadRadius: -16,
-            ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'WHAT AWE HAS NOTICED',
+          style: GoogleFonts.ibmPlexMono(
+            fontSize: 10,
+            letterSpacing: 1.8,
+            color: _muted,
+          ),
         ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'WHAT AWE HAS NOTICED',
-              style: GoogleFonts.ibmPlexMono(
-                fontSize: 9,
-                letterSpacing: 1.4,
-                color: const Color(0xFF9A8C70),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text.rich(
-              TextSpan(
-                style: GoogleFonts.newsreader(
-                  fontSize: 19,
-                  height: 1.4,
-                  fontWeight: FontWeight.w600,
-                  color: AweColors.textPrimary,
-                ),
-                children: sentence,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(height: 1, color: const Color(0xFFF0E8DA)),
-            const SizedBox(height: 14),
-            _BreakdownRow(
-              dotColor: category.labelColor,
-              label: 'MOST KEPT',
-              value: category.label,
-              count: '${categoryEntry!.value} of $totalKept',
-            ),
-            if (emotion != null) ...[
-              const SizedBox(height: 10),
-              _BreakdownRow(
-                dotColor: emotion.labelColor,
-                label: 'USUAL MOOD',
-                value: emotion.label,
-                count: '${emotionEntry!.value} of $totalKept',
-              ),
-            ],
-            if (feelingEntry != null) ...[
-              const SizedBox(height: 10),
-              _BreakdownRow(
-                dotColor: AweColors.accentSlate,
-                label: 'YOU SAID',
-                value: feeling!,
-                count: '${feelingEntry!.value} times',
-              ),
-            ],
-          ],
+        const SizedBox(height: 14),
+        _UnderlinedSentence(
+          pieces: pieces,
+          style: GoogleFonts.newsreader(
+            fontSize: 23,
+            height: 1.4,
+            fontWeight: FontWeight.w600,
+            color: AweColors.textPrimary,
+          ),
         ),
+        const SizedBox(height: 20),
+        const Divider(height: 1, thickness: 1, color: _rule),
+        _BreakdownRow(
+          label: 'MOST KEPT',
+          value: category.label,
+          count: '${categoryEntry!.value} of $totalKept',
+        ),
+        if (emotion != null)
+          _BreakdownRow(
+            label: 'USUAL MOOD',
+            value: emotion.label,
+            count: '${emotionEntry!.value} of $totalKept',
+          ),
+        if (feelingEntry != null)
+          _BreakdownRow(
+            label: 'YOU SAID',
+            value: feeling!,
+            count:
+                '${feelingEntry!.value} ${feelingEntry!.value == 1 ? 'time' : 'times'}',
+          ),
+        const SizedBox(height: 28),
+      ],
+    );
+  }
+}
+
+/// A sentence whose highlighted pieces get a coral underline set a few
+/// pixels below the text. Flutter's own underline hugs the baseline with no
+/// way to move it, so the text renders normally and the lines are painted
+/// over it from the same layout — which also follows a highlight that wraps
+/// onto the next line.
+class _UnderlinedSentence extends StatelessWidget {
+  const _UnderlinedSentence({required this.pieces, required this.style});
+
+  final List<(String, bool)> pieces;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final effective = DefaultTextStyle.of(context).style.merge(style);
+    final span = TextSpan(
+      style: effective,
+      children: [for (final (text, _) in pieces) TextSpan(text: text)],
+    );
+    final ranges = <TextRange>[];
+    var offset = 0;
+    for (final (text, highlighted) in pieces) {
+      if (highlighted) {
+        ranges.add(TextRange(start: offset, end: offset + text.length));
+      }
+      offset += text.length;
+    }
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) => CustomPaint(
+        foregroundPainter: _UnderlinePainter(
+          span: span,
+          ranges: ranges,
+          textScaler: scaler,
+          maxWidth: constraints.maxWidth,
+        ),
+        child: Text.rich(span, textScaler: scaler),
       ),
     );
   }
 }
 
+class _UnderlinePainter extends CustomPainter {
+  _UnderlinePainter({
+    required this.span,
+    required this.ranges,
+    required this.textScaler,
+    required this.maxWidth,
+  });
+
+  final TextSpan span;
+  final List<TextRange> ranges;
+  final TextScaler textScaler;
+  final double maxWidth;
+
+  static const _gap = 2.0;
+  static const _thickness = 2.5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tp = TextPainter(
+      text: span,
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+    )..layout(maxWidth: maxWidth);
+    final paint = Paint()..color = AweColors.coral;
+    for (final r in ranges) {
+      // Tight boxes end at the font's descent, so the line clears
+      // descenders (the g in "forgotten") rather than cutting through them.
+      final boxes = tp.getBoxesForSelection(
+        TextSelection(baseOffset: r.start, extentOffset: r.end),
+        boxHeightStyle: BoxHeightStyle.tight,
+      );
+      for (final box in boxes) {
+        canvas.drawRect(
+          Rect.fromLTWH(
+              box.left, box.bottom + _gap, box.right - box.left, _thickness),
+          paint,
+        );
+      }
+    }
+    tp.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_UnderlinePainter old) =>
+      old.span != span ||
+      old.ranges != ranges ||
+      old.textScaler != textScaler ||
+      old.maxWidth != maxWidth;
+}
+
 class _BreakdownRow extends StatelessWidget {
   const _BreakdownRow({
-    required this.dotColor,
     required this.label,
     required this.value,
     required this.count,
   });
 
-  final Color dotColor;
   final String label;
   final String value;
   final String count;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 92,
-          child: Text(
-            label,
-            style: GoogleFonts.ibmPlexMono(
-              fontSize: 9,
-              letterSpacing: 1.0,
-              color: const Color(0xFF9A8C70),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: _rule)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 118,
+            child: Text(
+              label,
+              style: GoogleFonts.ibmPlexMono(
+                fontSize: 10,
+                letterSpacing: 1.6,
+                color: _muted,
+              ),
             ),
           ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: GoogleFonts.newsreader(
-              fontSize: 14.5,
-              color: AweColors.textPrimary,
+          Expanded(
+            child: Text(
+              value,
+              style: GoogleFonts.newsreader(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: AweColors.textPrimary,
+              ),
             ),
           ),
-        ),
-        Text(
-          count,
-          style: GoogleFonts.sourceSans3(
-            fontSize: 12,
-            color: const Color(0xFFC2B69E),
+          Text(
+            count,
+            style: GoogleFonts.sourceSans3(fontSize: 14, color: _muted),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _SettingsRow extends StatelessWidget {
-  final String label;
-  final bool radiusTop;
-  final VoidCallback onTap;
+/// Coral banner: "Try free" to the paywall, or "Manage" once subscribed.
+class _PremiumBanner extends StatelessWidget {
+  const _PremiumBanner({required this.isPremium, required this.onTap});
 
-  const _SettingsRow({
-    required this.label,
-    required this.radiusTop,
-    required this.onTap,
-  });
+  final bool isPremium;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -986,15 +727,77 @@ class _SettingsRow extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFECE3D4)),
-          borderRadius: radiusTop
-              ? const BorderRadius.vertical(
-                  top: Radius.circular(14), bottom: Radius.circular(4))
-              : const BorderRadius.vertical(
-                  top: Radius.circular(4), bottom: Radius.circular(14)),
+          color: AweColors.coral,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'PREMIUM',
+                    style: GoogleFonts.ibmPlexMono(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.8,
+                      color: AweColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'EVERY STORY EVER TOLD',
+                    style: GoogleFonts.bigShoulders(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
+                      color: AweColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              decoration: BoxDecoration(
+                color: AweColors.textPrimary,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Text(
+                isPremium ? 'Manage' : 'Try free',
+                style: GoogleFonts.sourceSans3(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileLinkRow extends StatelessWidget {
+  const _ProfileLinkRow({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: _rule)),
         ),
         child: Row(
           children: [
@@ -1002,11 +805,12 @@ class _SettingsRow extends StatelessWidget {
               child: Text(
                 label,
                 style: GoogleFonts.sourceSans3(
-                    fontSize: 15, color: const Color(0xFF3A342B)),
+                  fontSize: 17,
+                  color: AweColors.textPrimary,
+                ),
               ),
             ),
-            Text('>',
-                style: TextStyle(fontSize: 20, color: const Color(0xFFCDC3B0))),
+            const Icon(Icons.chevron_right, size: 24, color: _muted),
           ],
         ),
       ),

@@ -8,6 +8,7 @@ import 'package:awe/theme.dart';
 const _mutedLabel = Color(0xFF77694F);
 const _chipBorder = Color(0xFFE2D8C6);
 
+
 /// Opens "Keep this one" — a feeling + note capture shown after a wonder is
 /// kept (or reopened to revise an existing keep).
 ///
@@ -20,6 +21,11 @@ const _chipBorder = Color(0xFFE2D8C6);
 /// widget touching WonderUserService/WonderCubit directly, so the same sheet
 /// works whether the screen is Bloc-driven or holds its own local state.
 /// Resolves `true` once saved or removed, `false` if dismissed untouched.
+///
+/// [blockColor] is the story colour of the screen the sheet was opened from,
+/// so its button matches the Keep button the reader just tapped. Passed in
+/// rather than read from a global for the reader's sake: an older story's
+/// sheet must wear that story's colour, not today's.
 Future<bool> showKeepWonderSheet(
   BuildContext context, {
   required bool isEditing,
@@ -27,6 +33,7 @@ Future<bool> showKeepWonderSheet(
   String? initialNote,
   required Future<void> Function(String? feeling, String? note) onSave,
   Future<void> Function()? onRemove,
+  Color? blockColor,
 }) async {
   final result = await showModalBottomSheet<bool>(
     context: context,
@@ -41,6 +48,7 @@ Future<bool> showKeepWonderSheet(
       initialNote: initialNote,
       onSave: onSave,
       onRemove: onRemove,
+      block: blockColor ?? AweColors.accentSlate,
     ),
   );
   return result ?? false;
@@ -55,6 +63,7 @@ class _KeepWonderSheet extends StatefulWidget {
     required this.initialNote,
     required this.onSave,
     required this.onRemove,
+    required this.block,
   });
 
   final bool isEditing;
@@ -62,6 +71,10 @@ class _KeepWonderSheet extends StatefulWidget {
   final String? initialNote;
   final Future<void> Function(String? feeling, String? note) onSave;
   final Future<void> Function()? onRemove;
+
+  /// This story's block colour, already resolved against the 4.5:1 floor by
+  /// StoryColors, so white sits legibly on it.
+  final Color block;
 
   @override
   State<_KeepWonderSheet> createState() => _KeepWonderSheetState();
@@ -144,10 +157,11 @@ class _KeepWonderSheetState extends State<_KeepWonderSheet> {
           ),
           const SizedBox(height: 22),
           Text(
-            widget.isEditing ? 'Your note' : 'Keep this one',
-            style: GoogleFonts.dmSerifDisplay(
-              fontSize: 25,
-              height: 1.2,
+            (widget.isEditing ? 'Your note' : 'Keep this one').toUpperCase(),
+            style: GoogleFonts.bigShoulders(
+              fontSize: 38,
+              fontWeight: FontWeight.w900,
+              height: 0.9,
               color: AweColors.textPrimary,
             ),
           ),
@@ -169,6 +183,7 @@ class _KeepWonderSheetState extends State<_KeepWonderSheet> {
               return _FeelingChip(
                 label: f,
                 isSelected: isSelected,
+                block: widget.block,
                 // Tap-to-deselect: feeling is optional, so picking the same
                 // chip again clears it rather than being stuck selected.
                 onTap: () => setState(() => _feeling = isSelected ? null : f),
@@ -217,7 +232,7 @@ class _KeepWonderSheetState extends State<_KeepWonderSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: _chipBorder),
+                  borderSide: BorderSide(color: widget.block, width: 1.5),
                 ),
               ),
             ),
@@ -228,7 +243,7 @@ class _KeepWonderSheetState extends State<_KeepWonderSheet> {
             child: Container(
               height: 54,
               decoration: BoxDecoration(
-                color: AweColors.buttonPrimary,
+                color: widget.block,
                 borderRadius: BorderRadius.circular(27),
               ),
               child: Center(
@@ -290,31 +305,39 @@ class _FeelingChip extends StatelessWidget {
     required this.label,
     required this.isSelected,
     required this.onTap,
+    required this.block,
   });
 
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
+  final Color block;
+
+  static const _fade = Duration(milliseconds: 180);
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: _fade,
+        curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AweColors.buttonPrimary : Colors.transparent,
+          color: isSelected ? block : Colors.transparent,
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: isSelected ? AweColors.buttonPrimary : _chipBorder,
-          ),
+          border: Border.all(color: isSelected ? block : _chipBorder),
         ),
-        child: Text(
-          label,
+        // The label's colour is animated too, so it doesn't snap to white a
+        // beat before the fill has arrived under it.
+        child: AnimatedDefaultTextStyle(
+          duration: _fade,
+          curve: Curves.easeOut,
           style: GoogleFonts.sourceSans3(
             fontSize: 15,
             color: isSelected ? Colors.white : AweColors.textBody,
           ),
+          child: Text(label),
         ),
       ),
     );

@@ -61,232 +61,203 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       backgroundColor: AweColors.background,
-      appBar: AppBar(
-        backgroundColor: AweColors.background,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new,
-              size: 20, color: AweColors.textPrimary),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        centerTitle: true,
-        title: Text(
-          'Settings',
-          style: GoogleFonts.newsreader(
-              fontSize: 22, color: AweColors.textPrimary),
-        ),
-      ),
-      body: Column(
-        children: [
-          const SizedBox(height: 8),
-          // Notifications section
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: const Color(0xFFECE3D4)),
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF3C2D14).withValues(alpha: 0.1),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                    spreadRadius: -16,
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header — back, then the big title, same as Unearth/Archive
+            Align(
+              alignment: Alignment.centerLeft,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                child: Row(
-                  children: [
-                    Icon(Icons.notifications_outlined,
-                        size: 20, color: const Color(0xFFC0902F)),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Daily reminder',
-                            style: GoogleFonts.sourceSans3(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w600,
-                              color: AweColors.textPrimary,
+                padding: const EdgeInsets.only(left: 8, top: 4),
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new,
+                      size: 20, color: AweColors.textPrimary),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 6, 24, 22),
+              child: Text(
+                'SETTINGS',
+                style: GoogleFonts.bigShoulders(
+                  fontSize: 46,
+                  fontWeight: FontWeight.w900,
+                  height: 0.88,
+                  color: AweColors.textPrimary,
+                ),
+              ),
+            ),
+            // Notifications section
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Container(
+                decoration: _cardDecoration,
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.notifications_none_outlined,
+                          size: 22, color: AweColors.textPrimary),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Daily reminder',
+                              style: GoogleFonts.sourceSans3(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: AweColors.textPrimary,
+                              ),
                             ),
-                          ),
-                          Text(
-                            '8:00 AM · your local time',
-                            style: GoogleFonts.sourceSans3(
-                              fontSize: 12.5,
-                              color: const Color(0xFF9A8C70),
+                            const SizedBox(height: 2),
+                            Text(
+                              '8:00 AM · your local time',
+                              style: GoogleFonts.sourceSans3(
+                                fontSize: 13,
+                                color: _muted,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      Switch(
+                        value: _notifEnabled,
+                        onChanged: _toggleNotifications,
+                        activeTrackColor: AweColors.textPrimary,
+                        activeThumbColor: AweColors.background,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+            // Legal section
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Container(
+                decoration: _cardDecoration,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    _SettingsTile(
+                      icon: Icons.description_outlined,
+                      label: 'Terms & Conditions',
+                      showBorder: true,
+                      onTap: () => Navigator.of(context).pushNamed('/terms'),
                     ),
-                    Switch(
-                      value: _notifEnabled,
-                      onChanged: _toggleNotifications,
-                      activeThumbColor: AweColors.accentTeal,
+                    _SettingsTile(
+                      icon: Icons.shield_outlined,
+                      label: 'Privacy Policy',
+                      showBorder: false,
+                      onTap: () => Navigator.of(context).pushNamed('/privacy'),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 8),
-          // Legal section
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: const Color(0xFFECE3D4)),
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF3C2D14).withValues(alpha: 0.1),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                    spreadRadius: -16,
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
+            // ── Expand Collections (commented out — uncomment to use, then re-comment) ──
+            // const SizedBox(height: 16),
+            // Padding(
+            //   padding: const EdgeInsets.symmetric(horizontal: 22),
+            //   child: GestureDetector(
+            //     onTap: _expandingCollections ? null : _expandCollections,
+            //     child: Container(
+            //       padding: const EdgeInsets.symmetric(vertical: 14),
+            //       decoration: BoxDecoration(
+            //         color: const Color(0xFF2F6F8F).withValues(alpha: 0.08),
+            //         borderRadius: BorderRadius.circular(14),
+            //         border: Border.all(color: const Color(0xFF2F6F8F).withValues(alpha: 0.3)),
+            //       ),
+            //       child: Center(
+            //         child: _expandingCollections
+            //             ? const SizedBox(
+            //                 height: 18,
+            //                 width: 18,
+            //                 child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2F6F8F)),
+            //               )
+            //             : Text(
+            //                 'Expand Collections',
+            //                 style: GoogleFonts.sourceSans3(
+            //                   fontSize: 14,
+            //                   fontWeight: FontWeight.w600,
+            //                   color: const Color(0xFF2F6F8F),
+            //                 ),
+            //               ),
+            //       ),
+            //     ),
+            //   ),
+            // ),
+            // ─────────────────────────────────────────────────────────────────────────
+
+            const Spacer(),
+
+            // Bottom section
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
               child: Column(
                 children: [
-                  _SettingsTile(
-                    icon: Icons.description_outlined,
-                    iconColor: const Color(0xFF2F6F8F),
-                    label: 'Terms & Conditions',
-                    showBorder: true,
-                    onTap: () => Navigator.of(context).pushNamed('/terms'),
+                  Text(
+                    'Logged in as',
+                    style:
+                        GoogleFonts.ibmPlexMono(fontSize: 11.5, color: _muted),
                   ),
-                  _SettingsTile(
-                    icon: Icons.shield_outlined,
-                    iconColor: const Color(0xFF7A6A93),
-                    label: 'Privacy Policy',
-                    showBorder: false,
-                    onTap: () => Navigator.of(context).pushNamed('/privacy'),
+                  const SizedBox(height: 4),
+                  Text(
+                    user?.email ?? '',
+                    style:
+                        GoogleFonts.ibmPlexMono(fontSize: 11.5, color: _muted),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'App version $_version',
+                    style: GoogleFonts.ibmPlexMono(fontSize: 11, color: _muted),
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: _AweButton(
+                      label: 'Log Out',
+                      onPressed: () async {
+                        try {
+                          await context.read<AuthCubit>().signOut();
+                        } catch (_) {
+                          await AuthService().signOut();
+                        }
+                        if (!context.mounted) return;
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute(
+                              builder: (_) => const WelcomeScreen()),
+                          (route) => false,
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => _confirmDelete(context),
+                    style: TextButton.styleFrom(
+                        foregroundColor: AweColors.deepCoral),
+                    child: Text(
+                      'Delete account',
+                      style: GoogleFonts.sourceSans3(
+                          fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
                 ],
               ),
             ),
-          ),
-
-          // ── Expand Collections (commented out — uncomment to use, then re-comment) ──
-          // const SizedBox(height: 16),
-          // Padding(
-          //   padding: const EdgeInsets.symmetric(horizontal: 22),
-          //   child: GestureDetector(
-          //     onTap: _expandingCollections ? null : _expandCollections,
-          //     child: Container(
-          //       padding: const EdgeInsets.symmetric(vertical: 14),
-          //       decoration: BoxDecoration(
-          //         color: const Color(0xFF2F6F8F).withValues(alpha: 0.08),
-          //         borderRadius: BorderRadius.circular(14),
-          //         border: Border.all(color: const Color(0xFF2F6F8F).withValues(alpha: 0.3)),
-          //       ),
-          //       child: Center(
-          //         child: _expandingCollections
-          //             ? const SizedBox(
-          //                 height: 18,
-          //                 width: 18,
-          //                 child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2F6F8F)),
-          //               )
-          //             : Text(
-          //                 'Expand Collections',
-          //                 style: GoogleFonts.sourceSans3(
-          //                   fontSize: 14,
-          //                   fontWeight: FontWeight.w600,
-          //                   color: const Color(0xFF2F6F8F),
-          //                 ),
-          //               ),
-          //       ),
-          //     ),
-          //   ),
-          // ),
-          // ─────────────────────────────────────────────────────────────────────────
-
-          const Spacer(),
-
-          // Bottom section
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
-            child: Column(
-              children: [
-                if (AuthService().isLoggedIn)
-                  TextButton(
-                    onPressed: () => _confirmDelete(context),
-                    style:
-                        TextButton.styleFrom(foregroundColor: Colors.redAccent),
-                    child: Text(
-                      'Delete Account',
-                      style: GoogleFonts.sourceSans3(
-                          fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                Text(
-                  'Logged in as',
-                  style: GoogleFonts.ibmPlexMono(
-                      fontSize: 11, color: AweColors.textSecondary),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  user?.email ?? 'Guest',
-                  style: GoogleFonts.ibmPlexMono(
-                      fontSize: 11, color: AweColors.textSecondary),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'App version: $_version',
-                  style: GoogleFonts.ibmPlexMono(
-                      fontSize: 10, color: const Color(0xFFC2B69E)),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: AuthService().isLoggedIn
-                      ? _AweButton(
-                          label: 'Log Out',
-                          onPressed: () async {
-                            try {
-                              await context.read<AuthCubit>().signOut();
-                            } catch (_) {
-                              await AuthService().signOut();
-                            }
-                            if (!context.mounted) return;
-                            Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute(
-                                  builder: (_) => const WelcomeScreen()),
-                              (route) => false,
-                            );
-                          },
-                        )
-                      : _AweButton(
-                          label: 'Sign in with Google',
-                          onPressed: () async {
-                            try {
-                              await context
-                                  .read<AuthCubit>()
-                                  .signInWithGoogle();
-                            } catch (_) {
-                              await AuthService().signInWithGoogle();
-                            }
-                          },
-                        ),
-                ),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -371,16 +342,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
+// Muted text on cream, as in the mockup: darker than AweColors.textSecondary,
+// which is too faint for 11px mono.
+const _muted = Color(0xFF6F6252);
+
+final _cardDecoration = BoxDecoration(
+  color: Colors.white,
+  border: Border.all(color: const Color(0xFFE6DCCB)),
+  borderRadius: BorderRadius.circular(18),
+  boxShadow: [
+    BoxShadow(
+      color: const Color(0xFF3C2D14).withValues(alpha: 0.1),
+      blurRadius: 20,
+      offset: const Offset(0, 8),
+      spreadRadius: -16,
+    ),
+  ],
+);
+
 class _SettingsTile extends StatelessWidget {
   final IconData icon;
-  final Color iconColor;
   final String label;
   final bool showBorder;
   final VoidCallback onTap;
 
   const _SettingsTile({
     required this.icon,
-    required this.iconColor,
     required this.label,
     required this.showBorder,
     required this.onTap,
@@ -392,28 +379,27 @@ class _SettingsTile extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
         decoration: BoxDecoration(
           border: showBorder
-              ? const Border(bottom: BorderSide(color: Color(0xFFF0E8DA)))
+              ? const Border(bottom: BorderSide(color: Color(0xFFE6DCCB)))
               : null,
         ),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: iconColor),
-            const SizedBox(width: 14),
+            Icon(icon, size: 22, color: AweColors.textPrimary),
+            const SizedBox(width: 16),
             Expanded(
               child: Text(
                 label,
                 style: GoogleFonts.sourceSans3(
-                  fontSize: 15.5,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: AweColors.textPrimary,
                 ),
               ),
             ),
-            Text('>',
-                style: TextStyle(fontSize: 21, color: const Color(0xFFCDC3B0))),
+            const Icon(Icons.chevron_right, size: 24, color: _muted),
           ],
         ),
       ),
@@ -432,18 +418,18 @@ class _AweButton extends StatelessWidget {
     return GestureDetector(
       onTap: onPressed,
       child: Container(
-        height: 52,
+        height: 56,
         decoration: BoxDecoration(
-          color: AweColors.accentSlate,
-          borderRadius: BorderRadius.circular(14),
+          color: AweColors.coral,
+          borderRadius: BorderRadius.circular(28),
         ),
         alignment: Alignment.center,
         child: Text(
           label,
           style: GoogleFonts.sourceSans3(
-            fontSize: 15,
+            fontSize: 17,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: AweColors.textPrimary,
           ),
         ),
       ),

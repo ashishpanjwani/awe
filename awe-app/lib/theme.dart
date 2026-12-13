@@ -19,6 +19,18 @@ class AweColors {
   static const accentTerracotta = Color(0xFFC67D4A);
   static const accentGold = Color(0xFFA9761F);
   static const accentTeal = Color(0xFF2F6F8F);
+  // Coral is a fill only — main buttons. Coral as text (section labels,
+  // links) is deepCoral, which stays readable on cream.
+  static const coral = Color(0xFFFF6B4A);
+  static const deepCoral = Color(0xFFB8391B);
+
+  // Onboarding (Guess First): paper is text and buttons on dark photos,
+  // deerCoral matches the deer's bandana, muted and line sit on cream.
+  static const paper = Color(0xFFF4F1EA);
+  static const deerCoral = Color(0xFFFB5E3C);
+  static const deerCoralSoft = Color(0xFFFF9A80);
+  static const muted = Color(0xFF6F6252);
+  static const line = Color(0xFFE0D6C4);
 
   // Category Colors (badges and map pins)
   static const categoryPlace = Color(0xFF86C4E3);
@@ -42,7 +54,9 @@ class AweColors {
 
   // Bottom nav
   static const navActive = Color(0xFF1D4257);
-  static const navInactive = Color(0xFFA89A82);
+  // Darkened from #A89A82, which measured 2.14:1 on the nav bar — an
+  // icon that faint reads as disabled rather than unselected.
+  static const navInactive = Color(0xFF7A6D57);
   static const navBackground = Color(0xFFF6F1E9);
 
   // Overlay (for text on images)

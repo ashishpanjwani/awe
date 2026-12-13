@@ -174,10 +174,11 @@ class _GlobeMapViewState extends State<_GlobeMapView>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Where you\'ve\nwandered',
-                      style: GoogleFonts.newsreader(
-                        fontSize: 27,
-                        height: 1.06,
+                      'Where you\'ve\nwandered'.toUpperCase(),
+                      style: GoogleFonts.bigShoulders(
+                        fontSize: 44,
+                        fontWeight: FontWeight.w900,
+                        height: 0.88,
                         color: Colors.white,
                       ),
                     ),
@@ -320,8 +321,9 @@ class _StatBadge extends StatelessWidget {
         children: [
           Text(
             value,
-            style: GoogleFonts.newsreader(
-              fontSize: 22,
+            style: GoogleFonts.bigShoulders(
+              fontSize: 34,
+              fontWeight: FontWeight.w900,
               height: 1,
               color: Colors.white,
             ),
@@ -487,7 +489,7 @@ class _WonderInfoCard extends StatelessWidget {
                     style: GoogleFonts.sourceSans3(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: AweColors.accentSlate,
+                      color: AweColors.deepCoral,
                     ),
                   ),
                 ],

@@ -3,6 +3,8 @@ import 'package:awe/models/wonder.dart';
 import 'package:awe/models/wonder_user_state.dart';
 import 'package:awe/services/wonder_service.dart';
 import 'package:awe/services/wonder_user_service.dart';
+import 'package:awe/widgets/developing_photo.dart';
+import 'package:awe/widgets/story_colors.dart';
 import 'package:awe/widgets/wonder_page_tint.dart';
 
 abstract class WonderState {}
@@ -16,7 +18,16 @@ class WonderLoaded extends WonderState {
   final WonderUserState userState;
   final int globalLikeCount;
   final WonderPageTint tint;
-  WonderLoaded(this.wonder, this.userState, this.globalLikeCount, this.tint);
+
+  /// Whether this is the first time today's story has been opened today —
+  /// the photo develops and the masthead animates in only then. Resolved
+  /// here rather than in the widgets so the page never renders a frame in
+  /// the wrong state, and carried across keep/unkeep re-emits so saving a
+  /// wonder doesn't replay the opening.
+  final bool shouldDevelop;
+
+  WonderLoaded(this.wonder, this.userState, this.globalLikeCount, this.tint,
+      {this.shouldDevelop = false});
 }
 
 class WonderError extends WonderState {
@@ -39,7 +50,11 @@ class WonderCubit extends Cubit<WonderState> {
       // Resolved before emitting, so the page renders already tinted —
       // no color snap once the screen is visible.
       final tint = await WonderPageTint.fromImageUrl(wonder.imageUrl);
-      emit(WonderLoaded(wonder, userState, likeCount, tint));
+      // The bottom nav's active Awe pill follows today's story colour.
+      todayStoryBlock.value = tint.story.block;
+      final shouldDevelop = await StoryDevelopLog.claimDevelop(wonder.id);
+      emit(WonderLoaded(wonder, userState, likeCount, tint,
+          shouldDevelop: shouldDevelop));
     } catch (e) {
       emit(WonderError(e.toString()));
     }
@@ -51,7 +66,8 @@ class WonderCubit extends Cubit<WonderState> {
     await WonderUserService().keepWonder(wonder, feeling: feeling, note: note);
     final updatedState = await WonderUserService().getState();
     final likeCount = await WonderUserService().getLikeCount(wonder.id);
-    emit(WonderLoaded(current.wonder, updatedState, likeCount, current.tint));
+    emit(WonderLoaded(current.wonder, updatedState, likeCount, current.tint,
+        shouldDevelop: current.shouldDevelop));
   }
 
   Future<void> unkeepWonder(String wonderId) async {
@@ -60,6 +76,7 @@ class WonderCubit extends Cubit<WonderState> {
     await WonderUserService().unkeepWonder(wonderId);
     final updatedState = await WonderUserService().getState();
     final likeCount = await WonderUserService().getLikeCount(wonderId);
-    emit(WonderLoaded(current.wonder, updatedState, likeCount, current.tint));
+    emit(WonderLoaded(current.wonder, updatedState, likeCount, current.tint,
+        shouldDevelop: current.shouldDevelop));
   }
 }

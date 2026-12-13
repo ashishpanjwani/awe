@@ -63,8 +63,11 @@ class FlowApp extends StatelessWidget {
         themeMode: ThemeMode.light,
         // Wrap every screen in a centered, mobile-width viewport for desktop/tablet
         builder: (context, child) => AppViewport(child: child),
+        // Lets BottomNavShell see routes pushed above it, so the Atlas
+        // ambience stops when a story covers the tabs.
+        navigatorObservers: [aweRouteObserver],
         // Use named routes so Flutter Web updates the URL and browser history.
-        routes: {
+        routes: _requireSignIn({
           // Keep URL root ('/') as the Home entry. RootDecider chooses Home or Welcome without redirects.
           '/': (context) => const _RootDecider(),
           '/welcome': (context) => const WelcomeScreen(),
@@ -119,13 +122,13 @@ class FlowApp extends StatelessWidget {
                 onFinished: () => Navigator.of(context)
                     .pushNamedAndRemoveUntil('/', (r) => false),
               ),
-        },
+        }),
         onGenerateRoute: (settings) {
           final name = settings.name ?? '';
 
           if (name.startsWith('/journeys/')) {
             final id = name.substring('/journeys/'.length);
-            return MaterialPageRoute(
+            return _signedInRoute(
               settings: RouteSettings(name: name),
               builder: (_) => JourneyDetailScreen(journeyId: id),
             );
@@ -133,7 +136,7 @@ class FlowApp extends StatelessWidget {
 
           if (name.startsWith('/collections/')) {
             final id = name.substring('/collections/'.length);
-            return MaterialPageRoute(
+            return _signedInRoute(
               settings: RouteSettings(name: name),
               builder: (_) => CollectionDetailScreen(collectionId: id),
             );
@@ -141,7 +144,7 @@ class FlowApp extends StatelessWidget {
 
           if (name.startsWith('/wonder/read/')) {
             final id = name.substring('/wonder/read/'.length);
-            return MaterialPageRoute(
+            return _signedInRoute(
               settings: RouteSettings(name: name),
               builder: (_) =>
                   WonderReaderScreen(wonderId: id, source: 'wonders'),
@@ -150,7 +153,7 @@ class FlowApp extends StatelessWidget {
 
           if (name.startsWith('/wonder/daily/')) {
             final id = name.substring('/wonder/daily/'.length);
-            return MaterialPageRoute(
+            return _signedInRoute(
               settings: RouteSettings(name: name),
               builder: (_) => WonderReaderScreen(wonderId: id, source: 'daily'),
             );
@@ -216,11 +219,14 @@ class _RootDeciderState extends State<_RootDecider> {
     }
   }
 
-  Future<void> _completeOnboarding() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('onboarding_completed', true);
+  // Onboarding only finishes on a successful sign-in, so read the login
+  // state now rather than wait for the auth stream to catch up.
+  void _completeOnboarding() {
     if (mounted) {
-      setState(() => _onboardingDone = true);
+      setState(() {
+        _onboardingDone = true;
+        _isLoggedIn = AuthService().isLoggedIn;
+      });
     }
   }
 
@@ -237,6 +243,63 @@ class _RootDeciderState extends State<_RootDecider> {
     }
 
     return loggedIn ? const BottomNavShell() : const WelcomeScreen();
+  }
+}
+
+/// Routes anyone can open. Everything else needs an account: Awe has no
+/// guest mode, so a signed-out visitor who deep-links in gets Welcome.
+const _publicRoutes = {
+  '/',
+  '/welcome',
+  '/splash',
+  '/privacy',
+  '/terms',
+  '/onboarding',
+};
+
+Map<String, WidgetBuilder> _requireSignIn(Map<String, WidgetBuilder> routes) =>
+    routes.map((name, builder) => MapEntry(
+          name,
+          _publicRoutes.contains(name)
+              ? builder
+              : (context) => _SignedIn(child: builder(context)),
+        ));
+
+MaterialPageRoute<dynamic> _signedInRoute({
+  required RouteSettings settings,
+  required WidgetBuilder builder,
+}) =>
+    MaterialPageRoute(
+      settings: settings,
+      builder: (context) => _SignedIn(child: builder(context)),
+    );
+
+/// Shows [child] to a signed-in user and Welcome to anyone else. Waits for
+/// Firebase to restore the session first, so a cold deep link from a
+/// signed-in user isn't bounced.
+class _SignedIn extends StatefulWidget {
+  const _SignedIn({required this.child});
+  final Widget child;
+
+  @override
+  State<_SignedIn> createState() => _SignedInState();
+}
+
+class _SignedInState extends State<_SignedIn> {
+  late final Future<firebase_auth.User?> _user =
+      firebase_auth.FirebaseAuth.instance.authStateChanges().first;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<firebase_auth.User?>(
+      future: _user,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const ColoredBox(color: AweColors.background);
+        }
+        return snap.data != null ? widget.child : const WelcomeScreen();
+      },
+    );
   }
 }
 

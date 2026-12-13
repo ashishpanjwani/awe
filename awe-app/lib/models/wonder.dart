@@ -90,6 +90,11 @@ class Wonder {
     );
   }
 
+  /// The day this wonder ran. Daily wonders are keyed by date
+  /// (`YYYY-MM-DD`), which is the authority; [createdAt] covers the ones
+  /// that aren't (wonders pulled from a collection, say).
+  DateTime get publishedOn => DateTime.tryParse(id) ?? createdAt;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'status': status,

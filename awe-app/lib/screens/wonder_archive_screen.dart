@@ -114,7 +114,7 @@ class _WonderArchiveScreenState extends State<WonderArchiveScreen> {
                       style: GoogleFonts.ibmPlexMono(
                         fontSize: 10.5,
                         letterSpacing: 1.8,
-                        color: const Color(0xFFA08A64),
+                        color: AweColors.deepCoral,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -162,7 +162,7 @@ class _WonderArchiveScreenState extends State<WonderArchiveScreen> {
             const SliverFillRemaining(
               child: Center(
                   child:
-                      CircularProgressIndicator(color: AweColors.accentTeal)),
+                      CircularProgressIndicator(color: AweColors.textPrimary)),
             )
           else if (_filteredWonders.isEmpty)
             SliverFillRemaining(

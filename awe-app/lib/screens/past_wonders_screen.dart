@@ -182,7 +182,7 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
     return Scaffold(
       backgroundColor: AweColors.background,
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AweColors.accentTeal))
+          ? const Center(child: CircularProgressIndicator(color: AweColors.textPrimary))
           : CustomScrollView(
               controller: _scrollController,
               slivers: [
@@ -212,14 +212,16 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                             style: GoogleFonts.ibmPlexMono(
                               fontSize: 10.5,
                               letterSpacing: 1.8,
-                              color: AweColors.accentGold,
+                              color: AweColors.deepCoral,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Every day, a story',
-                            style: GoogleFonts.newsreader(
-                              fontSize: 26,
+                            'Every day, a story'.toUpperCase(),
+                            style: GoogleFonts.bigShoulders(
+                              fontSize: 44,
+                              fontWeight: FontWeight.w900,
+                              height: 0.88,
                               color: AweColors.textPrimary,
                             ),
                           ),
@@ -322,7 +324,7 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: AweColors.accentTeal),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: AweColors.textPrimary),
                               )
                             : !_hasMore
                                 ? Text(
@@ -442,7 +444,7 @@ class _WonderRow extends StatelessWidget {
                 children: [
                   Text(mon, style: GoogleFonts.ibmPlexMono(fontSize: 9.5, letterSpacing: 1.0, fontWeight: FontWeight.w600, color: category.labelColor)),
                   const SizedBox(height: 2),
-                  Text(day, style: GoogleFonts.newsreader(fontSize: 22, height: 1, fontWeight: FontWeight.w600, color: AweColors.textPrimary)),
+                  Text(day, style: GoogleFonts.bigShoulders(fontSize: 30, height: 1, fontWeight: FontWeight.w900, color: AweColors.textPrimary)),
                   const SizedBox(height: 2),
                   Text(year, style: GoogleFonts.ibmPlexMono(fontSize: 8, letterSpacing: 0.4, color: AweColors.textSecondary)),
                 ],
@@ -491,9 +493,9 @@ class _WonderRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    wonder.title,
-                    style: GoogleFonts.newsreader(fontSize: 16.5, fontWeight: FontWeight.w600, height: 1.2, color: AweColors.textPrimary),
-                    maxLines: 2,
+                    wonder.title.toUpperCase(),
+                    style: GoogleFonts.bigShoulders(fontSize: 22, fontWeight: FontWeight.w900, height: 0.94, color: AweColors.textPrimary),
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (location.isNotEmpty) ...[
@@ -501,7 +503,7 @@ class _WonderRow extends StatelessWidget {
                     Text(
                       location.toUpperCase(),
                       style: GoogleFonts.ibmPlexMono(fontSize: 9.5, letterSpacing: 0.5, color: AweColors.textSecondary),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],

@@ -15,10 +15,10 @@ const _mutedLabel = Color(0xFF77694F);
 /// one" card (once kept with a feeling or note), the Keep/Send to someone
 /// pair, and the "N people have kept this" line.
 ///
-/// Deliberately dumb about the keep flow itself: it doesn't call
-/// requireLogin or open the keep sheet — that sequence differs between the
-/// Bloc-driven daily wonder screen and wonder_reader_screen's local state —
-/// callers own [onKeepTap] and run whatever's right for their screen.
+/// Deliberately dumb about the keep flow itself: it doesn't open the keep
+/// sheet — that differs between the Bloc-driven daily wonder screen and
+/// wonder_reader_screen's local state — callers own [onKeepTap] and run
+/// whatever's right for their screen.
 class WonderActionRow extends StatelessWidget {
   const WonderActionRow({
     super.key,
@@ -26,11 +26,18 @@ class WonderActionRow extends StatelessWidget {
     required this.isKept,
     required this.onKeepTap,
     required this.globalLikeCount,
+    this.keepColor,
     this.feeling,
     this.note,
   });
 
   final Wonder wonder;
+
+  /// The story's own block colour for the Keep button, so it belongs to the
+  /// page it sits on. Falls back to the app's primary when a caller has no
+  /// story colour to hand.
+  final Color? keepColor;
+
   final bool isKept;
   final VoidCallback onKeepTap;
   final int globalLikeCount;
@@ -60,7 +67,9 @@ class WonderActionRow extends StatelessWidget {
         ],
         Row(
           children: [
-            Expanded(child: _KeepPill(isKept: isKept, onTap: onKeepTap)),
+            Expanded(
+                child: _KeepPill(
+                    isKept: isKept, onTap: onKeepTap, color: keepColor)),
             const SizedBox(width: 10),
             Expanded(child: _SendPill(onTap: _share)),
           ],
@@ -73,10 +82,11 @@ class WonderActionRow extends StatelessWidget {
 }
 
 class _KeepPill extends StatefulWidget {
-  const _KeepPill({required this.isKept, required this.onTap});
+  const _KeepPill({required this.isKept, required this.onTap, this.color});
 
   final bool isKept;
   final VoidCallback onTap;
+  final Color? color;
 
   @override
   State<_KeepPill> createState() => _KeepPillState();
@@ -130,7 +140,7 @@ class _KeepPillState extends State<_KeepPill>
         decoration: BoxDecoration(
           color: kept
               ? AweColors.emotionSacred.withValues(alpha: 0.2)
-              : AweColors.buttonPrimary,
+              : (widget.color ?? AweColors.buttonPrimary),
           borderRadius: BorderRadius.circular(27),
           border:
               kept ? Border.all(color: AweColors.emotionSacred, width: 1) : null,

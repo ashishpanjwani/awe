@@ -69,10 +69,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 Align(
                   alignment: Alignment.topRight,
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 8, right: 8),
+                    padding: const EdgeInsets.only(top: 4, right: 8),
                     child: IconButton(
                       icon: const Icon(Icons.close,
-                          color: AweColors.textSecondary),
+                          size: 24, color: AweColors.textPrimary),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
@@ -80,56 +80,63 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(28, 0, 28, 28),
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(height: 8),
-                        // Icon
-                        Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              center: Alignment(-0.3, -0.4),
-                              radius: 0.7,
-                              colors: [
-                                AweColors.accentTeal.withValues(alpha: 0.3),
-                                AweColors.accentSlate
-                              ],
-                            ),
-                          ),
-                          child: const Icon(Icons.auto_awesome,
-                              color: Colors.white, size: 32),
-                        ),
-                        const SizedBox(height: 20),
-                        // Title
+                        // Header — label + big title, as on every other screen
                         Text(
-                          'Unlock the full\nAwe experience',
-                          textAlign: TextAlign.center,
+                          'AWE PREMIUM',
+                          style: GoogleFonts.ibmPlexMono(
+                            fontSize: 10.5,
+                            letterSpacing: 1.8,
+                            color: AweColors.deepCoral,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'ONE A DAY\nNOT ENOUGH?',
+                          style: GoogleFonts.bigShoulders(
+                            fontSize: 46,
+                            fontWeight: FontWeight.w900,
+                            height: 0.88,
+                            color: AweColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Read all of Awe, from the very first story.',
                           style: GoogleFonts.newsreader(
-                            fontSize: 28,
-                            height: 1.1,
+                            fontSize: 19,
+                            fontStyle: FontStyle.italic,
                             color: AweColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 24),
-                        // Feature list
-                        _FeatureRow(
-                            icon: Icons.layers_outlined,
-                            text: 'All collections unlocked'),
-                        const SizedBox(height: 14),
-                        _FeatureRow(
+
+                        // Feature list — ruled rows
+                        const Divider(height: 1, thickness: 1, color: _rule),
+                        const _FeatureRow(
                             icon: Icons.history,
-                            text: 'Full Wonder Trail — every past wonder'),
-                        const SizedBox(height: 14),
-                        _FeatureRow(
-                            icon: Icons.flight_takeoff,
-                            text: 'AI-powered trip itineraries'),
-                        const SizedBox(height: 14),
-                        const SizedBox(height: 18),
+                            text: 'Every story ever told on Awe'),
+                        const _FeatureRow(
+                            icon: Icons.layers_outlined,
+                            text: 'All the collections'),
+                        const _FeatureRow(
+                            icon: Icons.search,
+                            text: 'Search and filter the whole archive'),
+                        const SizedBox(height: 28),
 
                         // Plan cards
+                        Text(
+                          'CHOOSE A PLAN',
+                          style: GoogleFonts.ibmPlexMono(
+                            fontSize: 10,
+                            letterSpacing: 1.8,
+                            color: _muted,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         if (monthly != null)
                           _PlanCard(
                             title: 'Monthly',
@@ -155,24 +162,25 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 20),
                             child: Text(
-                              'Subscriptions are loading...',
+                              'Subscriptions are loading…',
+                              textAlign: TextAlign.center,
                               style: GoogleFonts.sourceSans3(
-                                  color: AweColors.textSecondary),
+                                  fontSize: 15, color: _muted),
                             ),
                           ),
 
                         const SizedBox(height: 28),
 
-                        // Subscribe button
+                        // Subscribe button — coral pill, ink label
                         GestureDetector(
                           onTap: _loading ? null : () => _onSubscribe(context),
                           child: Container(
-                            height: 54,
+                            height: 56,
                             decoration: BoxDecoration(
                               color: _loading
-                                  ? AweColors.accentSlate.withValues(alpha: 0.5)
-                                  : AweColors.accentSlate,
-                              borderRadius: BorderRadius.circular(16),
+                                  ? AweColors.coral.withValues(alpha: 0.5)
+                                  : AweColors.coral,
+                              borderRadius: BorderRadius.circular(28),
                             ),
                             child: Center(
                               child: _loading
@@ -181,44 +189,45 @@ class _PaywallScreenState extends State<PaywallScreen> {
                                       height: 24,
                                       child: CircularProgressIndicator(
                                           strokeWidth: 2.5,
-                                          color: Colors.white),
+                                          color: AweColors.textPrimary),
                                     )
                                   : Text(
                                       _subscribeButtonLabel(
                                         _selectedPlan == 1 ? annual : monthly,
                                       ),
                                       style: GoogleFonts.sourceSans3(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                        color: AweColors.textPrimary,
                                       ),
                                     ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
 
                         // Restore
-                        GestureDetector(
-                          onTap: () async {
-                            await PremiumService().restorePurchases();
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text(
-                                      'Checking for previous purchases...')),
-                            );
-                          },
-                          child: Text(
-                            'Restore purchases',
-                            style: GoogleFonts.sourceSans3(
-                              fontSize: 14,
-                              color: AweColors.textSecondary,
-                              decoration: TextDecoration.underline,
+                        Center(
+                          child: TextButton(
+                            onPressed: () async {
+                              await PremiumService().restorePurchases();
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text(
+                                        'Checking for previous purchases...')),
+                              );
+                            },
+                            style: TextButton.styleFrom(
+                                foregroundColor: AweColors.deepCoral),
+                            child: Text(
+                              'Restore purchases',
+                              style: GoogleFonts.sourceSans3(
+                                  fontSize: 15, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 4),
 
                         // Legal links
                         Row(
@@ -229,22 +238,20 @@ class _PaywallScreenState extends State<PaywallScreen> {
                                   Navigator.of(context).pushNamed('/terms'),
                               child: Text(
                                 'Terms',
-                                style: GoogleFonts.sourceSans3(
-                                    fontSize: 12,
-                                    color: AweColors.textSecondary),
+                                style: GoogleFonts.ibmPlexMono(
+                                    fontSize: 11.5, color: _muted),
                               ),
                             ),
                             Text(' · ',
-                                style:
-                                    TextStyle(color: AweColors.textSecondary)),
+                                style: GoogleFonts.ibmPlexMono(
+                                    fontSize: 11.5, color: _muted)),
                             GestureDetector(
                               onTap: () =>
                                   Navigator.of(context).pushNamed('/privacy'),
                               child: Text(
                                 'Privacy',
-                                style: GoogleFonts.sourceSans3(
-                                    fontSize: 12,
-                                    color: AweColors.textSecondary),
+                                style: GoogleFonts.ibmPlexMono(
+                                    fontSize: 11.5, color: _muted),
                               ),
                             ),
                           ],
@@ -267,14 +274,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   children: [
                     const CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: AweColors.accentSlate,
+                      color: AweColors.textPrimary,
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Activating your plan…',
-                      style: GoogleFonts.sourceSans3(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                      'ACTIVATING YOUR PLAN',
+                      style: GoogleFonts.bigShoulders(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
                         color: AweColors.textPrimary,
                       ),
                     ),
@@ -282,8 +289,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                     Text(
                       'Just a moment',
                       style: GoogleFonts.sourceSans3(
-                        fontSize: 13,
-                        color: AweColors.textSecondary,
+                        fontSize: 15,
+                        color: _muted,
                       ),
                     ),
                   ],
@@ -362,6 +369,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
   }
 }
 
+// Muted text and hairlines on cream, shared with Settings and Profile.
+const _muted = Color(0xFF6F6252);
+const _rule = Color(0xFFE6DCCB);
+
 class _FeatureRow extends StatelessWidget {
   final IconData icon;
   final String text;
@@ -369,29 +380,27 @@ class _FeatureRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AweColors.accentTeal.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 18, color: AweColors.accentTeal),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Text(
-            text,
-            style: GoogleFonts.sourceSans3(
-              fontSize: 15.5,
-              fontWeight: FontWeight.w600,
-              color: AweColors.textPrimary,
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: _rule)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 22, color: AweColors.textPrimary),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              text,
+              style: GoogleFonts.sourceSans3(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AweColors.textPrimary,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -417,23 +426,24 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isSelected ? AweColors.accentSlate : const Color(0xFFECE3D4),
+            color: isSelected ? AweColors.textPrimary : _rule,
             width: isSelected ? 2 : 1,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                      color: AweColors.accentSlate.withValues(alpha: 0.1),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4))
-                ]
-              : null,
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF3C2D14).withValues(alpha: 0.1),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+              spreadRadius: -16,
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -444,54 +454,67 @@ class _PlanCard extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected
-                      ? AweColors.accentSlate
-                      : AweColors.navInactive,
+                  color: isSelected ? AweColors.textPrimary : _muted,
                   width: isSelected ? 6 : 2,
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             // Title + price
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
-                    style: GoogleFonts.sourceSans3(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                    title.toUpperCase(),
+                    style: GoogleFonts.bigShoulders(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
                       color: AweColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$price$period',
-                    style: GoogleFonts.ibmPlexMono(
-                      fontSize: 13,
-                      color: AweColors.textSecondary,
+                  const SizedBox(height: 4),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: price,
+                          style: GoogleFonts.newsreader(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: AweColors.textPrimary,
+                          ),
+                        ),
+                        TextSpan(
+                          text: ' $period',
+                          style: GoogleFonts.sourceSans3(
+                            fontSize: 14,
+                            color: _muted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            // Badge
+            // Badge — deep coral text, outlined; coral never fills a badge
             if (badge != null)
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF6F8C6A).withValues(alpha: 0.15),
+                  border: Border.all(color: AweColors.deepCoral),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  badge!,
+                  badge!.toUpperCase(),
                   style: GoogleFonts.ibmPlexMono(
                     fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                    color: const Color(0xFF6F8C6A),
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.2,
+                    color: AweColors.deepCoral,
                   ),
                 ),
               ),

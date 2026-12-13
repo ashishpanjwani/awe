@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:awe/data/wonder_categories.dart';
 import 'package:awe/models/kept_wonder_details.dart';
 import 'package:awe/models/wonder.dart';
@@ -11,8 +10,9 @@ import 'package:awe/services/wonder_service.dart';
 import 'package:awe/services/wonder_user_service.dart';
 import 'package:awe/theme.dart';
 import 'package:awe/widgets/keep_wonder_sheet.dart';
-import 'package:awe/widgets/login_prompt_sheet.dart';
+import 'package:awe/widgets/developing_photo.dart';
 import 'package:awe/widgets/related_wonders.dart';
+import 'package:awe/widgets/story_title_block.dart';
 import 'package:awe/widgets/wonder_action_row.dart';
 import 'package:awe/widgets/wonder_page_tint.dart';
 
@@ -37,6 +37,10 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
   // source it from, so it's tracked locally like everything else here.
   int _keepCount = 0;
   WonderPageTint _tint = WonderPageTint.fallback;
+  // First open of this story today: the photo develops and the masthead
+  // animates in. Resolved below, alongside the tint, so the page never
+  // renders a frame in the wrong state.
+  bool _develop = false;
 
   @override
   void initState() {
@@ -79,9 +83,11 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
     // Resolved before the loading flag clears, so the screen appears
     // already tinted — no color snap once it's on screen.
     final tint = await WonderPageTint.fromImageUrl(enriched.imageUrl);
+    final develop = await StoryDevelopLog.claimDevelop(enriched.id);
     if (mounted) {
       setState(() {
         _wonder = enriched;
+        _develop = develop;
         _isKept = userState.isWonderSaved(enriched.id);
         _keptDetails = userState.keepDetailsFor(enriched.id);
         _keepCount = keepCount;
@@ -91,20 +97,14 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
     }
   }
 
-  /// Gates on sign-in, then opens the "Keep this one" sheet — reopening it
-  /// pre-filled if this wonder is already kept, so it acts as an edit rather
-  /// than a fresh keep.
+  /// Opens the "Keep this one" sheet — reopening it pre-filled if this
+  /// wonder is already kept, so it acts as an edit rather than a fresh keep.
   Future<void> _onKeepTap() async {
     if (_wonder == null) return;
-    final signedIn = await requireLogin(
-      context,
-      headline: 'Save what moves you',
-      body: "Sign in to keep this one and start building your Atlas.",
-    );
-    if (!signedIn || !mounted) return;
     await showKeepWonderSheet(
       context,
       isEditing: _isKept,
+      blockColor: _tint.story.block,
       initialFeeling: _keptDetails?.feeling,
       initialNote: _keptDetails?.note,
       onSave: (feeling, note) => _keepWonder(feeling: feeling, note: note),
@@ -147,7 +147,7 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
       return const Scaffold(
         backgroundColor: AweColors.background,
         body: Center(
-            child: CircularProgressIndicator(color: AweColors.accentTeal)),
+            child: CircularProgressIndicator(color: AweColors.textPrimary)),
       );
     }
     if (_wonder == null) {
@@ -166,11 +166,6 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
     final storyParagraphs =
         wonder.story.split('\n').where((p) => p.trim().isNotEmpty).toList();
 
-    // Published date from the wonder ID (date key) or createdAt
-    final publishedDate = DateTime.tryParse(wonder.id) ?? wonder.createdAt;
-    final dateStr =
-        DateFormat('d MMMM yyyy').format(publishedDate).toUpperCase();
-
     return Scaffold(
       backgroundColor: _tint.background,
       body: CustomScrollView(
@@ -182,32 +177,9 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _buildHeroImage(wonder),
-                  // One continuous fade over the whole photo — barely
-                  // touches it up top, only fully resolves near the very
-                  // bottom. A flat wash + a short fixed-height fade isn't
-                  // enough on a dark photo: a light wash barely lightens
-                  // near-black pixels, so the melt only reads as a seam
-                  // right at the end. Spanning the whole image and easing
-                  // in early gives it room to dissolve gradually instead.
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0, 0.45, 0.68, 0.82, 0.92, 1],
-                          colors: [
-                            _tint.background.withValues(alpha: 0.05),
-                            _tint.background.withValues(alpha: 0.08),
-                            _tint.background.withValues(alpha: 0.22),
-                            _tint.background.withValues(alpha: 0.5),
-                            _tint.background.withValues(alpha: 0.8),
-                            _tint.background,
-                          ],
-                        ),
-                      ),
-                    ),
+                  DevelopingPhoto(
+                    develop: _develop,
+                    child: _buildHeroImage(wonder),
                   ),
                   // Back button — top left
                   Positioned(
@@ -226,17 +198,28 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
                       ),
                     ),
                   ),
-                  // Category/date sit on the fade, where the photo has
-                  // already dissolved enough into the tint to stay legible.
+                  // Category pill. The hero has no wash over it any more,
+                  // so the label carries its own scrim rather than leaning
+                  // on the photo. The date used to sit here too — the title
+                  // block's date line has it now, so this doesn't repeat it.
                   Positioned(
-                    left: 24,
-                    bottom: 14,
-                    child: Text(
-                      '${category.label.toUpperCase()} · $dateStr',
-                      style: GoogleFonts.ibmPlexMono(
-                        fontSize: 10.5,
-                        letterSpacing: 1.4,
-                        color: _tint.accent,
+                    left: 18,
+                    bottom: 16,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: ShapeDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        category.label.toUpperCase(),
+                        style: GoogleFonts.ibmPlexMono(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.6,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -244,67 +227,12 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
               ),
             ),
           ),
-          // Title section — below image
+          // Title block — the masthead, on this story's own colour
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 4, 24, 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    wonder.title,
-                    style: GoogleFonts.newsreader(
-                      fontSize: 36,
-                      height: 1.1,
-                      color: _tint.title,
-                      letterSpacing: -0.3,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    wonder.subtitle,
-                    style: GoogleFonts.newsreader(
-                      fontSize: 16,
-                      fontStyle: FontStyle.italic,
-                      height: 1.5,
-                      color: _tint.subtitle,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Container(width: 40, height: 2, color: _tint.accent),
-                ],
-              ),
-            ),
-          ),
-          // Place + coordinates
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${wonder.place.name.toUpperCase()} · ${wonder.place.region.toUpperCase()}, ${wonder.place.country.toUpperCase()}',
-                    style: GoogleFonts.ibmPlexMono(
-                      fontSize: 10,
-                      letterSpacing: 0.3,
-                      color: AweColors.textSecondary,
-                      height: 1.5,
-                    ),
-                    maxLines: 2,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${wonder.place.lat.toStringAsFixed(2)}°${wonder.place.lat >= 0 ? 'N' : 'S'}, ${wonder.place.lon.toStringAsFixed(2)}°${wonder.place.lon >= 0 ? 'E' : 'W'}',
-                    style: GoogleFonts.ibmPlexMono(
-                      fontSize: 10,
-                      letterSpacing: 0.3,
-                      color: AweColors.textSecondary.withValues(alpha: 0.5),
-                    ),
-                  ),
-                ],
-              ),
+            child: StoryTitleBlock(
+              wonder: wonder,
+              colors: _tint.story,
+              animate: _develop,
             ),
           ),
           // Story body
@@ -337,7 +265,7 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AweColors.sparkBackground,
+                    color: _tint.story.soft,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
@@ -348,7 +276,7 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
                         style: GoogleFonts.ibmPlexMono(
                             fontSize: 11,
                             letterSpacing: 1.5,
-                            color: AweColors.sparkAccent),
+                            color: _tint.story.deep),
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -356,7 +284,7 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
                         style: GoogleFonts.sourceSans3(
                             fontSize: 15.5,
                             height: 1.62,
-                            color: const Color(0xFF2C3A42)),
+                            color: _tint.story.deep),
                       ),
                     ],
                   ),
@@ -369,6 +297,7 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
             sliver: SliverToBoxAdapter(
               child: WonderActionRow(
                 wonder: wonder,
+                keepColor: _tint.story.block,
                 isKept: _isKept,
                 onKeepTap: _onKeepTap,
                 globalLikeCount: _keepCount,
