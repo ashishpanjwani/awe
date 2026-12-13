@@ -25,7 +25,6 @@ file://, the globe in "Keep the ones that stay with you" won't load.
     `og:image` and `twitter:image` in `index.html`, or apps that already fetched it keep showing the old one.
   - `awe-surprised.webp`, which no page uses at the moment
 - `js/three.min.js`: three.js r128, used only for the globe.
-- `old/`: an old Flutter web build, served at `/old/` by a rewrite in `firebase.json`.
 - `awe-landing.html` is excluded from hosting in `firebase.json`.
 
 Fonts come from Google Fonts: Inter Tight and Instrument Serif on the homepage, and the older set on the legal pages.

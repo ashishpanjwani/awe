@@ -43,8 +43,7 @@
     {
       "target": "main",
       "public": "awe-landing",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "README.md", "awe-landing.html"],
-      "rewrites": [{ "source": "/old/**", "destination": "/old/index.html" }]
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "README.md", "awe-landing.html"]
     },
     {
       "target": "new",
