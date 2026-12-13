@@ -57,7 +57,10 @@ function ReadingColumn({ draft, onBack, onImages, onDetails }: {
         ‹ Back to batch
       </button>
 
-      <div className="relative mb-2 h-[280px] overflow-hidden rounded-[14px]">
+      {/* Same shape as the hero on the phone: full width × 64% of the screen
+          height, object-cover. On a 390×844 phone that's 390×540, so this
+          crop is what readers will actually see. */}
+      <div className="relative mb-2 aspect-[390/540] w-full max-w-[390px] overflow-hidden rounded-[14px]">
         {draft.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={draft.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />

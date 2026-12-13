@@ -70,7 +70,7 @@ export function ImagesModal({ draft, onClose }: { draft: Draft; onClose: () => v
                   url: c.url, attribution: c.attribution,
                   downloadLocation: c.downloadLocation, source: "unsplash",
                 }))}
-                className="relative aspect-square overflow-hidden rounded-[10px] transition"
+                className="relative aspect-[390/540] overflow-hidden rounded-[10px] transition"
                 style={{
                   outline: active ? "3px solid #1D4257" : "1px solid #E0D6C4",
                   outlineOffset: active ? 2 : 0,
