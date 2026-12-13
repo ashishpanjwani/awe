@@ -1,0 +1,114 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Awe is a light-only, parchment-and-ink product on every platform. */
+:root { color-scheme: light; }
+
+body {
+  @apply bg-parchment text-ink antialiased;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+@layer components {
+  /* Small uppercase mono label: every eyebrow on every screen. */
+  .eyebrow {
+    @apply font-mono text-[10.5px] uppercase tracking-[0.18em];
+  }
+  /* The heavy condensed headline used for screen titles and story titles. */
+  .headline {
+    @apply font-display font-black uppercase leading-[0.88];
+  }
+  .pill-button {
+    @apply flex h-14 w-full items-center justify-center gap-3 rounded-full font-sans text-[16px] font-semibold transition-transform active:scale-[0.97] disabled:opacity-80;
+  }
+}
+
+/* The reader app's darkroom reveal: the hero comes up blurred, dark and
+   colourless and resolves to the finished print over 1.6s. */
+@keyframes develop {
+  from { filter: grayscale(1) brightness(0.2) blur(16px); transform: scale(1.07); }
+  to { filter: none; transform: none; }
+}
+.develop { animation: develop 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* The masthead's opening, choreographed around the photo's 1.6s develop:
+   the block fades up 0.9s–1.4s, the title rises into it 1.1s–1.8s. */
+@keyframes block-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes title-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes prose-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.masthead-in { animation: block-in 0.5s ease-out 0.9s both; }
+.title-rise { animation: title-rise 0.7s ease-out 1.1s both; }
+.prose-in { animation: prose-in 0.55s ease-out 0.95s both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .develop, .masthead-in, .title-rise, .prose-in,
+  .animate-fadeUp, .animate-sheetUp, .animate-float {
+    animation: none !important;
+  }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Subtle sparse stars for the Atlas night-sky backdrop. */
+.starfield {
+  background-image:
+    radial-gradient(1px 1px at 14% 22%, rgba(255, 255, 255, 0.45) 0, transparent 100%),
+    radial-gradient(1px 1px at 31% 67%, rgba(255, 255, 255, 0.35) 0, transparent 100%),
+    radial-gradient(1.5px 1.5px at 54% 18%, rgba(191, 224, 240, 0.55) 0, transparent 100%),
+    radial-gradient(1px 1px at 78% 42%, rgba(255, 255, 255, 0.4) 0, transparent 100%),
+    radial-gradient(1px 1px at 88% 79%, rgba(255, 255, 255, 0.3) 0, transparent 100%),
+    radial-gradient(1.2px 1.2px at 23% 85%, rgba(191, 224, 240, 0.45) 0, transparent 100%),
+    radial-gradient(1px 1px at 66% 61%, rgba(255, 255, 255, 0.35) 0, transparent 100%);
+}
+
+/* Globe markers, after Polarsteps: each story is a round photo in a ring
+   of its category's colour. The wrapper is a zero-size point on the globe;
+   the photo and label hang off it, so scaling the photo never moves it. */
+.awe-pin { position: relative; width: 0; height: 0; transition: opacity .25s ease; }
+.awe-pin.is-hidden { opacity: 0; }
+.awe-pin.is-hidden * { pointer-events: none !important; }
+.awe-pin-dot {
+  position: absolute; left: -15px; top: -15px; width: 30px; height: 30px;
+  border-radius: 50%; border: 2.5px solid var(--ring); background: var(--ring);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5); overflow: hidden; cursor: pointer;
+  pointer-events: auto; padding: 0; transition: transform .2s cubic-bezier(.2,.7,.2,1), border-color .2s;
+}
+.awe-pin-dot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.awe-pin-dot:focus-visible { outline: 2px solid #F6F1E9; outline-offset: 3px; }
+.awe-pin:hover { z-index: 3; }
+.awe-pin:hover .awe-pin-dot, .awe-pin.is-highlight .awe-pin-dot { transform: scale(1.35); }
+.awe-pin.is-selected { z-index: 4; }
+.awe-pin.is-selected .awe-pin-dot { transform: scale(1.8); border-color: #F6F1E9; box-shadow: 0 8px 24px rgba(0, 0, 0, .6); }
+/* The open story sends out slow ripples in its own category's colour, two
+   rings half a beat apart so one is always on its way out. They sit under
+   the photo (z-index -1 within the pin's stacking context). */
+.awe-pin.is-selected::before, .awe-pin.is-selected::after {
+  content: ""; position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; z-index: -1;
+  border-radius: 50%; border: 2px solid var(--ring); background: color-mix(in srgb, var(--ring) 18%, transparent);
+  pointer-events: none; animation: awe-ripple 2.8s cubic-bezier(.2,.6,.3,1) infinite;
+}
+.awe-pin.is-selected::after { animation-delay: 1.4s; }
+@keyframes awe-ripple {
+  0% { transform: scale(1); opacity: .85; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .awe-pin.is-selected::before { animation: none; transform: scale(1.35); opacity: .5; }
+  .awe-pin.is-selected::after { display: none; }
+}
+.awe-pin-label {
+  position: absolute; left: 24px; top: -12px; white-space: nowrap; pointer-events: none;
+  background: rgba(12, 30, 40, .82); color: #fff; border-radius: 999px; padding: 4px 10px;
+  font: 600 12.5px var(--font-sans), sans-serif; opacity: 0; transform: translateX(-4px);
+  transition: opacity .18s, transform .18s; backdrop-filter: blur(6px);
+}
+.awe-pin:hover .awe-pin-label, .awe-pin.is-highlight .awe-pin-label { opacity: 1; transform: none; }
+.awe-pin.is-selected .awe-pin-label { opacity: 0; }
+.awe-pin-today {
+  position: absolute; left: 0; bottom: 20px; transform: translateX(-50%); pointer-events: none;
+  background: #F6F1E9; color: #211D18; border-radius: 999px; padding: 2px 8px;
+  font: 600 9.5px var(--font-mono), monospace; letter-spacing: .14em; box-shadow: 0 2px 8px rgba(0,0,0,.4);
+}
+.awe-pin.is-selected .awe-pin-today { bottom: 34px; }

@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+.env.local
+# The root .gitignore has a blanket .env.* rule; the example carries no
+# secrets and the README tells you to copy it, so it must be tracked.
+!.env.local.example
+.vercel
+*.tsbuildinfo

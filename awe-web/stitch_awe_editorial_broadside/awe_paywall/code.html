@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Awe — Every Story Ever Told</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1D4257',
+        'on-primary': '#EBF3F7',
+        'canvas': '#F6F1E9',
+        'on-canvas': '#211D18',
+        'surface-warm': '#ECE3D4',
+        'on-surface-warm': '#211D18',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#211D18',
+        'border-hairline': '#E6DCCB',
+        'ink-primary': '#211D18',
+        'ink-body': '#33302A',
+        'ink-muted': '#6F6252',
+        'coral': '#FF6B4A',
+        'on-coral': '#211D18',
+        'coral-deep': '#B8391B',
+        'slate': '#1D4257',
+        'on-slate': '#EBF3F7',
+        'slate-tint': '#E9F1F4',
+        'on-slate-tint': '#1D4257',
+        'gold': '#A9761F',
+        'terracotta': '#6E2E1E',
+        'on-terracotta': '#F6F1E9',
+        'moss': '#2D4230',
+        'on-moss': '#F6F1E9',
+        'umber': '#4A3525',
+        'on-umber': '#F6F1E9',
+        'sage': '#6F8C6A',
+        'on-sage': '#0F0D0B',
+        'night-sky': '#091B26',
+        'night-glass': '#0C1E28',
+        'ice-blue': '#9FC4D8',
+        'halo-blue': '#BFE0F0',
+        'pin-place': '#54A8D6',
+        'pin-tradition': '#E0805E',
+        'pin-taste': '#E2B04A',
+        'pin-story': '#A48FC4',
+        'pin-sound': '#8FB084',
+        'pin-person': '#D96A5E',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        '2xl': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-md': '48px',
+        'section-lg': '64px',
+        'page-margin': '40px',
+      },
+      fontFamily: {
+        'display': ['"Barlow Condensed"', 'sans-serif'],
+        'headline': ['"Barlow Condensed"', 'sans-serif'],
+        'wordmark': ['"Big Shoulders Display"', 'sans-serif'],
+        'subtitle': ['"DM Serif Display"', 'sans-serif'],
+        'body': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Source Sans 3"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-hero': ['68px', { lineHeight: '0.88', letterSpacing: '-0.02em', fontWeight: '900' }],
+        'display-paywall': ['56px', { lineHeight: '0.88', letterSpacing: '-0.02em', fontWeight: '900' }],
+        'display-hero-mobile': ['32px', { lineHeight: '0.9', letterSpacing: '-0.01em', fontWeight: '900' }],
+        'headline-lg': ['36px', { lineHeight: '0.88', letterSpacing: '-0.01em', fontWeight: '900' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '0.92', letterSpacing: '-0.01em', fontWeight: '900' }],
+        'headline-md': ['26px', { lineHeight: '0.92', letterSpacing: '0em', fontWeight: '900' }],
+        'headline-sm': ['20px', { lineHeight: '1', letterSpacing: '0.02em', fontWeight: '900' }],
+        'wordmark-start': ['56px', { lineHeight: '1.05', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'wordmark-lg': ['32px', { lineHeight: '1', letterSpacing: '0.01em', fontWeight: '900' }],
+        'subtitle-italic': ['20px', { lineHeight: '1.45', letterSpacing: '0em', fontWeight: '400' }],
+        'insight-lg': ['28px', { lineHeight: '1.38', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'title-story': ['22px', { lineHeight: '1.3', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'body-quote': ['20px', { lineHeight: '1.6', letterSpacing: '0em', fontWeight: '400' }],
+        'body-story': ['19px', { lineHeight: '1.75', letterSpacing: '0em', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '1.55', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '1.2', letterSpacing: '0.01em', fontWeight: '600' }],
+        'mono-meta': ['11px', { lineHeight: '1.4', letterSpacing: '0.12em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&amp;family=Big+Shoulders+Display:wght@700;900&amp;family=DM+Serif+Display:ital@0;1&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Source+Sans+3:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas text-on-canvas antialiased">
+  <main class="min-h-[1024px] w-full flex items-center justify-center px-page-margin py-section-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Centered 560px Editorial Paywall Card -->
+    <article aria-label="Awe Premium Subscription" class="w-full max-w-[560px] rounded-xl bg-surface-card text-on-surface-card border border-border-hairline p-gutter-xl flex flex-col gap-gutter-lg relative">
+      <!-- Top Row: Eyebrow + Close Icon -->
+      <header class="flex items-center justify-between gap-gutter-md">
+        <span class="font-mono text-mono-meta uppercase text-coral-deep" data-design-text-token="mono-meta">
+          AWE PREMIUM
+        </span>
+        <a href="../todays-wonder/TodaysWonder.html" aria-label="Close paywall" class="w-9 h-9 rounded-full border border-border-hairline bg-canvas text-ink-primary inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:border-ink-primary hover:bg-surface-warm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+        </a>
+      </header>
+
+      <!-- Headline & Italic Newsreader Subhead -->
+      <div class="flex flex-col gap-gutter-sm">
+        <h1 class="font-display text-display-paywall uppercase text-ink-primary text-balance" data-design-text-token="display-paywall">
+          EVERY STORY EVER TOLD
+        </h1>
+        <p class="font-body italic text-body-quote text-ink-body text-pretty" data-design-text-token="body-quote">
+          Read all of Awe, from the very first morning.
+        </p>
+      </div>
+
+      <!-- 3 Clean Ruled Feature Rows -->
+      <ul class="divide-y divide-border-hairline border-y border-border-hairline">
+        <li class="py-gutter-md flex items-center gap-gutter-md">
+          <span class="material-symbols-outlined text-body-story text-coral-deep shrink-0" aria-hidden="true">auto_stories</span>
+          <span class="font-label text-body-md text-ink-primary" data-design-text-token="body-md">
+            Every story in the Wonder Trail
+          </span>
+        </li>
+        <li class="py-gutter-md flex items-center gap-gutter-md">
+          <span class="material-symbols-outlined text-body-story text-coral-deep shrink-0" aria-hidden="true">collections_bookmark</span>
+          <span class="font-label text-body-md text-ink-primary" data-design-text-token="body-md">
+            All themed Collections unlocked
+          </span>
+        </li>
+        <li class="py-gutter-md flex items-center gap-gutter-md">
+          <span class="material-symbols-outlined text-body-story text-coral-deep shrink-0" aria-hidden="true">devices</span>
+          <span class="font-label text-body-md text-ink-primary" data-design-text-token="body-md">
+            Syncs seamlessly between web and mobile
+          </span>
+        </li>
+      </ul>
+
+      <!-- Two Selectable White Plan Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" role="radiogroup" aria-label="Choose a subscription plan">
+        <!-- Monthly Plan -->
+        <button type="button" data-plan="monthly" role="radio" aria-checked="false" class="plan-card text-left rounded-lg bg-surface-card border border-border-hairline p-gutter-md flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:border-ink-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary">
+          <div class="flex items-center justify-between gap-gutter-sm w-full">
+            <span class="rounded-full bg-surface-warm text-ink-primary px-gutter-sm py-gutter-xs font-mono text-mono-meta uppercase" data-design-text-token="mono-meta">
+              7 DAYS FREE
+            </span>
+            <span class="plan-radio w-5 h-5 rounded-full border-2 border-border-hairline inline-flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="plan-dot hidden w-2.5 h-2.5 rounded-full bg-ink-primary"></span>
+            </span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-meta uppercase text-ink-muted" data-design-text-token="mono-meta">MONTHLY</span>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span class="font-headline text-headline-lg text-ink-primary tabular-nums" data-design-text-token="headline-lg">₹59</span>
+              <span class="font-label text-body-md text-ink-muted" data-design-text-token="body-md">/month</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Annual Plan (Selected by Default with 2px #211D18 border) -->
+        <button type="button" data-plan="annual" role="radio" aria-checked="true" class="plan-card text-left rounded-lg bg-surface-card border-2 border-ink-primary p-gutter-md flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary">
+          <div class="flex items-center justify-between gap-gutter-sm w-full">
+            <span class="rounded-full bg-surface-warm text-ink-primary px-gutter-sm py-gutter-xs font-mono text-mono-meta uppercase" data-design-text-token="mono-meta">
+              7 DAYS FREE
+            </span>
+            <span class="plan-radio w-5 h-5 rounded-full border-2 border-ink-primary inline-flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="plan-dot w-2.5 h-2.5 rounded-full bg-ink-primary"></span>
+            </span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-meta uppercase text-ink-muted" data-design-text-token="mono-meta">ANNUAL</span>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span class="font-headline text-headline-lg text-ink-primary tabular-nums" data-design-text-token="headline-lg">₹499</span>
+              <span class="font-label text-body-md text-ink-muted" data-design-text-token="body-md">/year</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Full-Width Coral Pill CTA Button -->
+      <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center rounded-full bg-coral text-on-coral px-gutter-xl py-gutter-md font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-coral-deep hover:text-on-slate focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary">
+        <span data-design-text-token="label-lg">Start 7-Day Free Trial</span>
+      </button>
+
+    </article>
+
+  </main>
+
+  <script>
+    (function () {
+      const cards = document.querySelectorAll('.plan-card');
+      cards.forEach((card) => {
+        card.addEventListener('click', () => {
+          cards.forEach((c) => {
+            c.setAttribute('aria-checked', 'false');
+            c.classList.remove('border-2', 'border-ink-primary');
+            c.classList.add('border', 'border-border-hairline');
+            c.querySelector('.plan-radio').classList.remove('border-ink-primary');
+            c.querySelector('.plan-radio').classList.add('border-border-hairline');
+            c.querySelector('.plan-dot').classList.add('hidden');
+          });
+          card.setAttribute('aria-checked', 'true');
+          card.classList.remove('border', 'border-border-hairline');
+          card.classList.add('border-2', 'border-ink-primary');
+          card.querySelector('.plan-radio').classList.remove('border-border-hairline');
+          card.querySelector('.plan-radio').classList.add('border-ink-primary');
+          card.querySelector('.plan-dot').classList.remove('hidden');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

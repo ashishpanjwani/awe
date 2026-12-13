@@ -1,0 +1,266 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { AuthGate } from "@/components/AuthGate";
+import { CollectionsSkeleton, TrailSkeleton } from "@/components/Skeletons";
+import { SmoothImage } from "@/components/SmoothImage";
+import { TopNav } from "@/components/TopNav";
+import { LockIcon } from "@/components/icons";
+import { useAuth } from "@/lib/auth";
+import { categoryColor, categoryLabel } from "@/lib/categories";
+import { localDayKey } from "@/lib/days";
+import { thumb } from "@/lib/thumb";
+import type { Wonder, WonderCollection } from "@/lib/types";
+import { getCollections, getReadyWonderCount, getWonderTrail } from "@/lib/wonders";
+
+const TRAIL_LIMIT = 12;
+const HEIGHT_PATTERN = ["h-[380px]", "h-[280px]", "h-[310px]", "h-[350px]", "h-[300px]", "h-[340px]"];
+
+function UnearthContent() {
+  const { user, isPremium } = useAuth();
+  const [trail, setTrail] = useState<Wonder[] | null>(null);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [collections, setCollections] = useState<WonderCollection[] | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let live = true;
+    Promise.all([getWonderTrail(TRAIL_LIMIT), getReadyWonderCount(), getCollections()]).then(
+      ([t, count, cols]) => {
+        if (!live) return;
+        setTrail(t);
+        setTotalCount(count || t.length);
+        setCollections(cols);
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [user]);
+
+  const todayId = localDayKey();
+
+  const columns = useMemo(() => {
+    const cols: { wonder: Wonder; idx: number }[][] = [[], [], [], []];
+    (trail ?? []).forEach((wonder, idx) => cols[idx % 4].push({ wonder, idx }));
+    return cols;
+  }, [trail]);
+
+  return (
+    <div className="min-h-dvh bg-parchment pb-24 text-ink md:pb-16">
+      <TopNav active="unearth" />
+
+      <main className="w-full">
+        {/* 1. PAGE HEADER */}
+        <section aria-label="Unearth Header" className="mx-auto flex max-w-[1280px] flex-col gap-2 px-5 pb-8 pt-10 md:px-10 md:pt-12">
+          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-deepcoral">
+            UNEARTH
+          </span>
+          <h1 className="font-condensed text-[46px] font-black uppercase leading-[0.88] tracking-[-0.02em] text-ink lg:text-[64px]">
+            YOUR WORLD OF WONDER
+          </h1>
+        </section>
+
+        {/* 2. WONDER TRAIL (Recent 12 + See More -> /wonder/past) */}
+        <section aria-label="Wonder Trail" className="mx-auto max-w-[1280px] px-5 pb-14 md:px-10 md:pb-16">
+          <div className="flex flex-col gap-8 border-t-2 border-ink pt-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <h2 className="font-condensed text-[30px] font-black uppercase leading-[0.88] text-ink lg:text-[36px]">
+                WONDER TRAIL
+              </h2>
+              <span className="font-mono text-[11px] font-medium uppercase tabular-nums tracking-[0.12em] text-muted">
+                {totalCount ? `${totalCount} WONDERS` : ""}
+              </span>
+            </div>
+
+            {!trail ? (
+              <TrailSkeleton />
+            ) : (
+              <>
+                {/* Desktop 4-column staggered masonry */}
+                <div className="hidden animate-fadeUp grid-cols-4 items-start gap-6 lg:grid">
+                  {columns.map((col, ci) => (
+                    <div key={ci} className="flex flex-col gap-6">
+                      {col.map(({ wonder, idx }) => (
+                        <TrailCard
+                          key={wonder.id}
+                          wonder={wonder}
+                          dayNumber={Math.max(1, totalCount - idx)}
+                          isToday={wonder.id === todayId}
+                          heightClass={HEIGHT_PATTERN[(idx + ci) % HEIGHT_PATTERN.length]}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Mobile & Tablet responsive 1-2 column grid */}
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:hidden">
+                  {trail.map((wonder, idx) => (
+                    <TrailCard
+                      key={wonder.id}
+                      wonder={wonder}
+                      dayNumber={Math.max(1, totalCount - idx)}
+                      isToday={wonder.id === todayId}
+                      heightClass="h-[300px]"
+                    />
+                  ))}
+                </div>
+
+                {totalCount > trail.length || trail.length > 0 ? (
+                  <div className="flex justify-center pt-2">
+                    <Link
+                      href="/wonder/past"
+                      className="inline-flex items-center gap-2 rounded-full border border-ink bg-white px-7 py-3 font-sans text-[14.5px] font-semibold text-ink transition-colors hover:bg-ink hover:text-parchment"
+                    >
+                      See more →
+                    </Link>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* 3. COLLECTIONS */}
+        <section id="collections" aria-label="Collections" className="mx-auto max-w-[1280px] px-5 pb-10 md:px-10">
+          <div className="flex flex-col gap-8 border-t-2 border-ink pt-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <h2 className="font-condensed text-[30px] font-black uppercase leading-[0.88] text-ink lg:text-[36px]">
+                COLLECTIONS
+              </h2>
+              <span className="font-mono text-[11px] font-medium uppercase tabular-nums tracking-[0.12em] text-muted">
+                {collections ? `${collections.length} SETS` : ""}
+              </span>
+            </div>
+
+            {!collections ? (
+              <CollectionsSkeleton />
+            ) : (
+              <div className="grid animate-fadeUp grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {collections.map((c) => {
+                  const locked = !c.isFree && !isPremium;
+                  const href = locked ? "/paywall" : `/collections/${c.id}`;
+                  return (
+                    <Link
+                      key={c.id}
+                      href={href}
+                      className="group relative block h-[240px] overflow-hidden rounded-lg border border-rule bg-slate transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99]"
+                    >
+                      {c.coverImageUrl ? (
+                        <SmoothImage
+                          src={thumb(c.coverImageUrl, 640)}
+                          alt={c.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div
+                          className="h-full w-full"
+                          style={{
+                            background: `linear-gradient(135deg, ${categoryColor(c.category)}66, #1D4257)`,
+                          }}
+                        />
+                      )}
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/40 to-ink/20"
+                        aria-hidden="true"
+                      />
+                      <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-ink/75 px-3 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#EBF3F7] backdrop-blur-sm">
+                          {c.wonderIds.length} WONDERS
+                        </span>
+                        {c.isFree ? (
+                          <span className="rounded-full bg-sage px-3 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#0F0D0B]">
+                            FREE
+                          </span>
+                        ) : locked ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#EBF3F7] backdrop-blur-sm">
+                            <LockIcon size={12} />
+                            LOCKED · PREMIUM
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="absolute inset-x-5 bottom-5 flex flex-col gap-1 text-[#EBF3F7]">
+                        <h3 className="font-condensed text-[28px] font-black uppercase leading-[0.92]">
+                          {c.title}
+                        </h3>
+                        <p className="line-clamp-2 font-sans text-[14.5px] text-white/85">
+                          {c.subtitle}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function TrailCard({
+  wonder,
+  dayNumber,
+  isToday,
+  heightClass,
+}: {
+  wonder: Wonder;
+  dayNumber: number;
+  isToday: boolean;
+  heightClass: string;
+}) {
+  return (
+    <Link
+      href={`/wonder/daily/${wonder.id}`}
+      className={`group relative block ${heightClass} overflow-hidden rounded-lg border border-rule bg-slate transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99]`}
+    >
+      {wonder.imageUrl ? (
+        <SmoothImage
+          src={thumb(wonder.imageUrl, 640)}
+          alt={wonder.title}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        />
+      ) : (
+        <div
+          className="h-full w-full"
+          style={{
+            background: `linear-gradient(135deg, ${categoryColor(wonder.category)}66, #1D4257)`,
+          }}
+        />
+      )}
+      <div
+        className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/35 to-ink/15"
+        aria-hidden="true"
+      />
+      <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
+        <span className="rounded-full bg-ink/75 px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#EBF3F7] backdrop-blur-sm">
+          {isToday ? "TODAY" : `DAY ${dayNumber}`}
+        </span>
+        <span className="rounded-full border border-white/25 bg-ink/55 px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#EBF3F7] backdrop-blur-sm">
+          {categoryLabel(wonder.category)}
+        </span>
+      </div>
+      <div className="absolute inset-x-4 bottom-4 flex flex-col gap-1 text-[#EBF3F7]">
+        <h3 className="font-condensed text-[24px] font-black uppercase leading-[0.92]">
+          {wonder.title}
+        </h3>
+        <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-white/80">
+          {wonder.place.country}
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+export default function UnearthPage() {
+  return (
+    <AuthGate>
+      <UnearthContent />
+    </AuthGate>
+  );
+}
