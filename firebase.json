@@ -42,9 +42,9 @@
   "hosting": [
     {
       "target": "main",
-      "public": "awe-app/build/web",
-      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-      "rewrites": [{ "source": "**", "destination": "/index.html" }]
+      "public": "awe-landing",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "README.md", "awe-landing.html"],
+      "rewrites": [{ "source": "/old/**", "destination": "/old/index.html" }]
     },
     {
       "target": "new",

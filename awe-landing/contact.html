@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact Us · Awe</title>
+<meta name="description" content="Get in touch with Awe for help, subscription questions, or data requests.">
+<meta name="theme-color" content="#F6F1E9">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="legal.css?v=3">
+<style>
+.reasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:0 0 clamp(36px,5vw,56px)}
+.doc .reason{display:block;padding:26px 26px 28px;border-radius:24px;background:var(--paper2);text-decoration:none;transition:transform .3s cubic-bezier(.2,.75,.15,1),background .25s}
+.doc .reason:hover{transform:translateY(-3px);background:#E0D5C3}
+.reason b{display:block;font-family:'Instrument Serif',serif;font-size:27px;font-weight:400;line-height:1.1;letter-spacing:-.01em;margin-bottom:10px}
+.reason span{display:block;font-size:16px;line-height:1.5;color:var(--ink2)}
+.doc .email{font-family:'Instrument Serif',serif;font-size:clamp(28px,3.4vw,40px);line-height:1.2;word-break:break-word}
+</style>
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<header class="nav"><div class="w"><div class="bar">
+  <a class="brand" href="index.html" aria-label="Awe home"><img src="img/awe-logo.webp" alt=""><span>awe</span></a>
+  <nav class="links" aria-label="Main"><a href="index.html#pricing">Pricing</a><a href="index.html#note">About</a><a class="cta" href="index.html#get">Get Awe</a></nav>
+</div></div></header>
+
+<main class="doc">
+  <div class="eyebrow">Contact us</div>
+  <h1>Say hello.</h1>
+  <p class="lede">Every email gets read, and we usually reply within two working days.</p>
+
+  <div class="reasons">
+    <a class="reason" href="mailto:madebyfeelsgood@gmail.com?subject=Awe%3A%20help"><b>Help with the app</b><span>Something broken, confusing, or not loading.</span></a>
+    <a class="reason" href="mailto:madebyfeelsgood@gmail.com?subject=Awe%3A%20subscription"><b>Subscription &amp; billing</b><span>Charges, trials, or cancelling. See also the <u>refund policy</u>.</span></a>
+    <a class="reason" href="mailto:madebyfeelsgood@gmail.com?subject=Awe%3A%20privacy%20%2F%20data%20request"><b>Privacy &amp; your data</b><span>Access, correct, or delete what we hold about you.</span></a>
+    <a class="reason" href="mailto:madebyfeelsgood@gmail.com?subject=Awe%3A%20a%20wonder%20idea"><b>Suggest a wonder</b><span>Know a story the world should hear? Tell us.</span></a>
+  </div>
+
+  <h2>Email</h2>
+  <p class="email"><a href="mailto:madebyfeelsgood@gmail.com">madebyfeelsgood@gmail.com</a></p>
+  <p>If you’re writing about your account, send it from the email you signed in with so we can find it.</p>
+
+  <h2>Who runs Awe</h2>
+  <p>Awe is made and operated by Ashish Panjwani, India.</p>
+  <!-- Add the postal address and phone number here (must match the Razorpay KYC details). -->
+
+  <h2>Useful links</h2>
+  <ul>
+    <li><a href="refunds.html">Cancellation &amp; refunds</a></li>
+    <li><a href="privacy.html#rights">Your privacy rights</a></li>
+    <li>To delete your account, open the app and go to <strong>Settings → Delete Account</strong>.</li>
+  </ul>
+</main>
+
+<footer>
+  <div class="w">
+    <div class="ftop">
+      <div style="flex:1 1 360px;max-width:620px">
+        <div class="flabel">Write to us</div>
+        <a class="mail" href="mailto:madebyfeelsgood@gmail.com">madebyfeelsgood@gmail.com</a>
+        <div class="say">Questions, feedback, or a story we should tell.</div>
+      </div>
+      <div class="fcols">
+        <div><div class="flabel">Company</div><a href="index.html#note">About Us</a><a href="contact.html" aria-current="page">Contact Us</a><a href="index.html#pricing">Pricing</a></div>
+        <div><div class="flabel">Legal</div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="refunds.html">Cancellation &amp; Refund Policy</a></div>
+      </div>
+    </div>
+    <div class="fbot"><a class="fdeer" id="fdeer" href="index.html" aria-label="Awe home"><img src="img/awe-logo.webp" alt=""></a><small>© 2026 Awe. All rights reserved.</small></div>
+  </div>
+</footer>
+
+<script>
+// The footer deer pops up as it comes into view, as on the homepage.
+(() => {
+  const d = document.getElementById('fdeer');
+  if (!('IntersectionObserver' in window)) { d.classList.add('in'); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { d.classList.add('in'); io.disconnect(); } }), { threshold: .4 });
+  io.observe(d);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cancellation &amp; Refunds · Awe</title>
+<meta name="description" content="How to cancel Awe Premium, and when and how refunds are made.">
+<meta name="theme-color" content="#F6F1E9">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="legal.css?v=3">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<header class="nav"><div class="w"><div class="bar">
+  <a class="brand" href="index.html" aria-label="Awe home"><img src="img/awe-logo.webp" alt=""><span>awe</span></a>
+  <nav class="links" aria-label="Main"><a href="index.html#pricing">Pricing</a><a href="index.html#note">About</a><a class="cta" href="index.html#get">Get Awe</a></nav>
+</div></div></header>
+
+<main class="doc">
+  <div class="eyebrow">Legal</div>
+  <h1>Cancellation &amp; Refunds</h1>
+  <p class="effective">Effective date: October 23, 2026</p>
+
+  <p>This policy covers Awe Premium, the paid subscription for the Awe app, operated by Ashish Panjwani. Reading today’s wonder is always free and needs no payment.</p>
+
+  <h2>Plans and free trial</h2>
+  <p>Awe Premium costs ₹59 per month (Monthly plan) or ₹499 per year (Annual plan), taxes included. New subscribers get the first 7 days free. If you cancel before the trial ends, you are not charged.</p>
+
+  <h2>Renewal</h2>
+  <p>Premium renews automatically at the end of each billing period (every month, or every year on the Annual plan) through UPI Autopay until you cancel. A Monthly subscriber who switches to the Annual plan moves over when the paid month ends.</p>
+
+  <h2>How to cancel</h2>
+  <p>You can cancel anytime from the app. You can also cancel the UPI Autopay mandate from your UPI app, or email us at <a href="mailto:madebyfeelsgood@gmail.com?subject=Awe%3A%20cancel%20subscription">madebyfeelsgood@gmail.com</a> and we will cancel it for you within two working days.</p>
+  <p>After you cancel, Premium stays active until the end of the period you have already paid for, and you are not charged again.</p>
+
+  <h2>Refunds</h2>
+  <p>Subscription fees already paid are non-refundable, including for a partly used month or year, except where required by law.</p>
+  <p>If you were charged in error, charged twice, or charged after cancelling, email us within 7 days of the charge at <a href="mailto:madebyfeelsgood@gmail.com?subject=Awe%3A%20refund%20request">madebyfeelsgood@gmail.com</a> with the email you signed in with and the date of the charge. We will refund the incorrect amount.</p>
+  <p>Approved refunds are processed within 5–7 working days to the original payment method. Your bank may take a few more days to show it.</p>
+
+  <h2>Price changes</h2>
+  <p>We may change the Premium price with advance notice in the app. A new price applies only from your next billing period.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about a charge or a refund? Write to <a href="mailto:madebyfeelsgood@gmail.com?subject=Awe%3A%20subscription">madebyfeelsgood@gmail.com</a> or see our <a href="contact.html">contact page</a>. These terms form part of our <a href="terms.html#refunds">Terms &amp; Conditions</a>.</p>
+</main>
+
+<footer>
+  <div class="w">
+    <div class="ftop">
+      <div style="flex:1 1 360px;max-width:620px">
+        <div class="flabel">Write to us</div>
+        <a class="mail" href="mailto:madebyfeelsgood@gmail.com">madebyfeelsgood@gmail.com</a>
+        <div class="say">Questions, feedback, or a story we should tell.</div>
+      </div>
+      <div class="fcols">
+        <div><div class="flabel">Company</div><a href="index.html#note">About Us</a><a href="contact.html">Contact Us</a><a href="index.html#pricing">Pricing</a></div>
+        <div><div class="flabel">Legal</div><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a><a href="refunds.html" aria-current="page">Cancellation &amp; Refund Policy</a></div>
+      </div>
+    </div>
+    <div class="fbot"><a class="fdeer" id="fdeer" href="index.html" aria-label="Awe home"><img src="img/awe-logo.webp" alt=""></a><small>© 2026 Awe. All rights reserved.</small></div>
+  </div>
+</footer>
+
+<script>
+// The footer deer pops up as it comes into view, as on the homepage.
+(() => {
+  const d = document.getElementById('fdeer');
+  if (!('IntersectionObserver' in window)) { d.classList.add('in'); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { d.classList.add('in'); io.disconnect(); } }), { threshold: .4 });
+  io.observe(d);
+})();
+</script>
+
+</body>
+</html>
