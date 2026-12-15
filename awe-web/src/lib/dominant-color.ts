@@ -60,6 +60,12 @@ function sample(url: string): Promise<Rgb | null> {
   });
 }
 
+/// Starts reading a story's colour before the story is opened (on hover or
+/// touch), so the reader usually finds it already worked out.
+export function warmStoryColors(url: string) {
+  void dominantColorOf(url);
+}
+
 export async function pageTintFor(url: string): Promise<PageTint> {
   const rgb = await dominantColorOf(url);
   return rgb ? pageTintFromDominant(rgb) : FALLBACK_TINT;

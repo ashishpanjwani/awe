@@ -12,10 +12,11 @@
 
 const CF_PREFIX = "/cdn-cgi/image/";
 
-const CF_WIDTHS: Record<96 | 256 | 640, number> = {
+const CF_WIDTHS: Record<96 | 256 | 640 | 1280, number> = {
   96: 192,
   256: 480,
   640: 1200,
+  1280: 1800,
 };
 
 function canUseCloudflareImages(): boolean {
@@ -24,7 +25,7 @@ function canUseCloudflareImages(): boolean {
   return host === "getawe.in" || host.endsWith(".getawe.in");
 }
 
-export function thumb(url: string, width: 96 | 256 | 640 = 96): string {
+export function thumb(url: string, width: 96 | 256 | 640 | 1280 = 96): string {
   if (!url) return "";
   if (/^https:\/\/(images|plus)\.unsplash\.com\//.test(url)) {
     const u = new URL(url);

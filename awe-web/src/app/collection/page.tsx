@@ -11,6 +11,7 @@ import { LockIcon, Spinner } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { categoryColor, categoryLabel, categoryLabelColor } from "@/lib/categories";
 import { thumb } from "@/lib/thumb";
+import { warmStoryColors } from "@/lib/dominant-color";
 import type { Wonder, WonderCollection } from "@/lib/types";
 import { getCollection, getWondersForCollection } from "@/lib/wonders";
 
@@ -160,6 +161,8 @@ function CollectionDetailContent() {
                         <li key={w.id}>
                           <Link
                             href={href}
+                            onPointerEnter={() => warmStoryColors(w.imageUrl)}
+                            onPointerDown={() => warmStoryColors(w.imageUrl)}
                             className="group -mx-2 flex items-center gap-5 rounded px-2 py-6 transition-colors hover:bg-surface/50 md:gap-6"
                           >
                             <span className="min-w-10 shrink-0 font-condensed text-[32px] font-black uppercase tabular-nums leading-none text-ink/40 md:min-w-12 md:text-[36px]">

@@ -32,14 +32,14 @@ body {
 }
 .develop { animation: develop 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
-/* The masthead's opening, choreographed around the photo's 1.6s develop:
-   the block fades up 0.9s–1.4s, the title rises into it 1.1s–1.8s. */
+/* The masthead's opening. It no longer waits for the photo: the words are
+   there at once, and the photo develops beside them whenever it arrives. */
 @keyframes block-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes title-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 @keyframes prose-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.masthead-in { animation: block-in 0.5s ease-out 0.9s both; }
-.title-rise { animation: title-rise 0.7s ease-out 1.1s both; }
-.prose-in { animation: prose-in 0.55s ease-out 0.95s both; }
+.masthead-in { animation: block-in 0.4s ease-out both; }
+.title-rise { animation: title-rise 0.6s ease-out 0.1s both; }
+.prose-in { animation: prose-in 0.5s ease-out 0.2s both; }
 
 @media (prefers-reduced-motion: reduce) {
   .develop, .masthead-in, .title-rise, .prose-in,

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { preloadAtlasAmbience, startAtlasAmbience } from "@/lib/atlas-audio";
 import { useAuth } from "@/lib/auth";
 import { FEELINGS, categoryColor, categoryLabel } from "@/lib/categories";
@@ -10,13 +10,57 @@ import { pageTintFor, storyColorsFor } from "@/lib/dominant-color";
 import { claimDevelop } from "@/lib/local";
 import { storyParagraphs } from "@/lib/parse";
 import { FALLBACK_STORY_COLORS, FALLBACK_TINT, type PageTint, type StoryColors } from "@/lib/story-colors";
-import { thumb } from "@/lib/thumb";
+import { rawUrlFromThumb, thumb } from "@/lib/thumb";
 import { EMPTY_USER_STATE, type Wonder, type WonderSource, type WonderUserState } from "@/lib/types";
 import { getKeepCount, getUserState, isKept, keepWonder, subscribeUserState, unkeepWonder } from "@/lib/user-state";
 import { getRelatedWonders } from "@/lib/wonders";
 import { Spinner } from "./icons";
+import { StorySkeleton } from "./Skeletons";
 import { SmoothImage } from "./SmoothImage";
 import { useToast } from "./toast";
+
+const TINT_WAIT_MS = 1500;
+
+/// The story's photograph. A blurred copy of the small thumbnail (usually
+/// already cached from the list the reader came from) fills the frame at
+/// once; the large copy fades, or develops, in over it once it has loaded.
+function HeroPhoto({ url, alt, develop }: { url: string; alt: string; develop: boolean }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [src, setSrc] = useState(() => thumb(url, 1280));
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const img = ref.current;
+    if (img?.complete && img.naturalWidth > 0) setReady(true);
+  }, [src]);
+
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={thumb(url, 256)}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={ref}
+        src={src}
+        alt={alt}
+        decoding="async"
+        onLoad={() => setReady(true)}
+        onError={() => {
+          const raw = rawUrlFromThumb(src);
+          if (raw && raw !== src) setSrc(raw);
+        }}
+        className={`relative h-full w-full object-cover ${
+          !ready ? "opacity-0" : develop ? "develop" : "opacity-100 transition-opacity duration-500 ease-out"
+        }`}
+      />
+    </>
+  );
+}
 
 function coordinates(lat: number, lon: number) {
   return `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
@@ -33,16 +77,24 @@ export function StoryReader({
   back?: { label: string; href: string };
   isToday?: boolean;
 }) {
-  const [tint, setTint] = useState<PageTint>(FALLBACK_TINT);
+  // Like the app, the story appears already in its photo's colour: the page
+  // holds its skeleton until the colour is read, so nothing changes colour
+  // on screen. A photo slower than TINT_WAIT_MS gets the fallback instead.
+  const [tint, setTint] = useState<PageTint | null>(null);
   const [develop, setDevelop] = useState(false);
   const [related, setRelated] = useState<Wonder[]>([]);
 
   useEffect(() => {
     let live = true;
-    setTint(FALLBACK_TINT);
+    setTint(null);
     setDevelop(claimDevelop(wonder.id));
     window.scrollTo({ top: 0 });
-    pageTintFor(wonder.imageUrl).then((t) => live && setTint(t));
+    const timer = window.setTimeout(() => live && setTint((t) => t ?? FALLBACK_TINT), TINT_WAIT_MS);
+    pageTintFor(wonder.imageUrl).then((t) => {
+      if (!live) return;
+      window.clearTimeout(timer);
+      setTint(t);
+    });
     if (source === "daily") {
       getRelatedWonders(wonder).then((rs) => live && setRelated(rs.slice(0, 3)));
     } else {
@@ -50,8 +102,11 @@ export function StoryReader({
     }
     return () => {
       live = false;
+      window.clearTimeout(timer);
     };
   }, [wonder, source]);
+
+  if (!tint) return <StorySkeleton />;
 
   const c = tint.story;
   const paragraphs = storyParagraphs(wonder.story);
@@ -88,15 +143,9 @@ export function StoryReader({
       <section aria-label="Story Hero" className="mx-auto max-w-[1280px] px-5 pb-10 pt-6 md:px-10 md:pb-12 md:pt-8">
         <div className="grid grid-cols-1 overflow-hidden rounded border border-rule lg:grid-cols-[58fr_42fr]">
           {/* Left (58%): Full-bleed photograph */}
-          <div className="relative min-h-[340px] overflow-hidden bg-slate sm:min-h-[420px] lg:min-h-[540px]">
+          <div className="relative min-h-[340px] overflow-hidden bg-surface sm:min-h-[420px] lg:min-h-[540px]">
             {wonder.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={wonder.id}
-                src={wonder.imageUrl}
-                alt={wonder.title}
-                className={`h-full w-full object-cover ${develop ? "develop" : ""}`}
-              />
+              <HeroPhoto key={wonder.id} url={wonder.imageUrl} alt={wonder.title} develop={develop} />
             ) : (
               <div
                 className="h-full w-full"

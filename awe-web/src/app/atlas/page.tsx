@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/auth";
 import { ATLAS_PIN_COLORS, CATEGORIES, categoryLabel, toCategory } from "@/lib/categories";
 import { parseDayKey, shortDate } from "@/lib/days";
 import { thumb } from "@/lib/thumb";
+import { warmStoryColors } from "@/lib/dominant-color";
 import { EMPTY_USER_STATE, type Wonder, type WonderUserState } from "@/lib/types";
 import { getUserState, subscribeUserState } from "@/lib/user-state";
 
@@ -246,6 +247,8 @@ function AtlasContent() {
                   )}
                   <Link
                     href={`/wonder/daily?id=${encodeURIComponent(selected.id)}&from=atlas`}
+                    onPointerEnter={() => warmStoryColors(selected.imageUrl)}
+                    onPointerDown={() => warmStoryColors(selected.imageUrl)}
                     className="font-sans text-[13.5px] font-semibold text-deepcoral hover:underline"
                   >
                     Read this wonder →
