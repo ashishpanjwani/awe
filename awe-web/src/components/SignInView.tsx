@@ -69,7 +69,9 @@ export function SignInView() {
                 TODAY · SOMEWHERE ON EARTH
               </span>
               <h2 className="font-condensed text-[26px] font-black uppercase leading-[0.92] text-parchment">
-                THE WORLD&apos;S QUIET WONDERS, EVERY MORNING
+                LET THE WORLD
+                <br />
+                SURPRISE YOU
               </h2>
             </div>
           </article>
