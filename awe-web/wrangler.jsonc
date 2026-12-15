@@ -1,0 +1,14 @@
+// Serves the static Next.js export (`out/`) as a Cloudflare Worker with static assets.
+// No Worker script: every request is a file from `out/`, plus `_redirects` from public/.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "awe-web",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    // /collection serves collection.html; /collection.html redirects to /collection.
+    "html_handling": "auto-trailing-slash",
+    // Pages served out/404.html automatically; Workers needs it spelled out.
+    "not_found_handling": "404-page"
+  }
+}

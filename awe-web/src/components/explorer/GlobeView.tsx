@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { ATLAS_PIN_COLORS, categoryLabel, toCategory } from "@/lib/categories";
-import { thumb } from "@/lib/thumb";
+import { thumb, rawUrlFromThumb } from "@/lib/thumb";
 import type { Wonder } from "@/lib/types";
 
 /// The camera altitude at which the globe spans `share` of the narrower
@@ -85,8 +85,15 @@ export default function GlobeView({ wonders, selectedId, todayId, highlightId, f
       img.src = thumb(w.imageUrl, 96);
       img.alt = "";
       img.decoding = "async";
-      // An unresizable or broken photo leaves the ring's colour showing.
-      img.onerror = () => img.remove();
+      // Fall back to the raw Storage URL if `/cdn-cgi/image` fails; otherwise remove broken images so the ring remains visible.
+      img.onerror = () => {
+        const fallback = rawUrlFromThumb(img.src);
+        if (fallback && img.src !== fallback) {
+          img.src = fallback;
+          return;
+        }
+        img.remove();
+      };
       dot.appendChild(img);
     }
     dot.addEventListener("click", (e) => {

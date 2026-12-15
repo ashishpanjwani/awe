@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { ArchiveSkeleton } from "@/components/Skeletons";
 import { SmoothImage } from "@/components/SmoothImage";
@@ -14,14 +14,24 @@ import { thumb } from "@/lib/thumb";
 import type { Wonder, WonderCollection } from "@/lib/types";
 import { getCollection, getWondersForCollection } from "@/lib/wonders";
 
-function CollectionDetailContent({ id }: { id: string }) {
+function CollectionDetailContent() {
   const { user, isPremium } = useAuth();
+  const search = useSearchParams();
+  const id = search.get("id")?.trim() ?? "";
+
   const [collection, setCollection] = useState<WonderCollection | null>(null);
   const [wonders, setWonders] = useState<Wonder[] | null>(null);
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     if (!user) return;
+    setCollection(null);
+    setWonders(null);
+    setMissing(false);
+    if (!id) {
+      setMissing(true);
+      return;
+    }
     let live = true;
     getCollection(id)
       .then(async (col) => {
@@ -44,8 +54,8 @@ function CollectionDetailContent({ id }: { id: string }) {
   const firstWonder = wonders?.[0] ?? null;
   const startHref = locked
     ? "/paywall"
-    : firstWonder
-      ? `/wonder/read/${firstWonder.id}?collection=${collection?.id}`
+    : firstWonder && collection
+      ? `/wonder/read?id=${encodeURIComponent(firstWonder.id)}&collection=${encodeURIComponent(collection.id)}`
       : "#";
 
   return (
@@ -82,7 +92,7 @@ function CollectionDetailContent({ id }: { id: string }) {
               <div className="relative flex min-h-[380px] animate-fadeUp items-end overflow-hidden rounded-3xl border border-rule bg-slate lg:min-h-[440px]">
                 {collection.coverImageUrl ? (
                   <SmoothImage
-                    src={collection.coverImageUrl}
+                    src={thumb(collection.coverImageUrl, 640)}
                     alt={collection.title}
                     loading="eager"
                     className="absolute inset-0 h-full w-full object-cover"
@@ -145,7 +155,7 @@ function CollectionDetailContent({ id }: { id: string }) {
                       const num = String(i + 1).padStart(2, "0");
                       const href = locked
                         ? "/paywall"
-                        : `/wonder/read/${w.id}?collection=${collection.id}`;
+                        : `/wonder/read?id=${encodeURIComponent(w.id)}&collection=${encodeURIComponent(collection.id)}`;
                       return (
                         <li key={w.id}>
                           <Link
@@ -201,10 +211,17 @@ function CollectionDetailContent({ id }: { id: string }) {
 }
 
 export default function CollectionPage() {
-  const params = useParams<{ id: string }>();
   return (
     <AuthGate>
-      <CollectionDetailContent id={params.id} />
+      <Suspense
+        fallback={
+          <div className="flex min-h-dvh items-center justify-center bg-parchment text-ink/60">
+            <Spinner size={26} />
+          </div>
+        }
+      >
+        <CollectionDetailContent />
+      </Suspense>
     </AuthGate>
   );
 }

@@ -212,7 +212,7 @@ function ArchiveRow({ wonder, isKept }: { wonder: Wonder; isKept: boolean }) {
   return (
     <li>
       <Link
-        href={`/wonder/daily/${wonder.id}?from=archive`}
+        href={`/wonder/daily?id=${encodeURIComponent(wonder.id)}&from=archive`}
         className="group -mx-2 flex items-center gap-4 rounded px-2 py-4 transition-colors hover:bg-surface/50 md:gap-6 md:py-5"
       >
         {/* Date column */}

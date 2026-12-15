@@ -225,7 +225,7 @@ function RelatedWonderCard({ wonder }: { wonder: Wonder }) {
 
   return (
     <Link
-      href={`/wonder/daily/${wonder.id}`}
+      href={`/wonder/daily?id=${encodeURIComponent(wonder.id)}`}
       className="group flex h-full flex-col overflow-hidden rounded border border-rule transition-transform duration-200 ease-out hover:-translate-y-0.5"
     >
       <div className="aspect-[16/10] overflow-hidden bg-surface">

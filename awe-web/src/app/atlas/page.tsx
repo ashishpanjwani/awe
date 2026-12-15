@@ -245,7 +245,7 @@ function AtlasContent() {
                     <span />
                   )}
                   <Link
-                    href={`/wonder/daily/${selected.id}?from=atlas`}
+                    href={`/wonder/daily?id=${encodeURIComponent(selected.id)}&from=atlas`}
                     className="font-sans text-[13.5px] font-semibold text-deepcoral hover:underline"
                   >
                     Read this wonder →

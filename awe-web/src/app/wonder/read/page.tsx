@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { StorySkeleton } from "@/components/Skeletons";
@@ -12,10 +12,11 @@ import { useAuth } from "@/lib/auth";
 import type { Wonder, WonderCollection } from "@/lib/types";
 import { getCollectionWonder, getCollections } from "@/lib/wonders";
 
-function CollectionWonderContent({ id }: { id: string }) {
+function CollectionWonderContent() {
   const { user, isPremium, loading: authLoading } = useAuth();
   const router = useRouter();
   const search = useSearchParams();
+  const id = search.get("id")?.trim() ?? "";
   const collectionHint = search.get("collection");
 
   const [wonder, setWonder] = useState<Wonder | null>(null);
@@ -24,6 +25,13 @@ function CollectionWonderContent({ id }: { id: string }) {
 
   useEffect(() => {
     if (!user || authLoading) return;
+    setWonder(null);
+    setCollection(null);
+    setMissing(false);
+    if (!id) {
+      setMissing(true);
+      return;
+    }
     let live = true;
     Promise.all([getCollectionWonder(id), getCollections()])
       .then(([w, cols]) => {
@@ -70,7 +78,7 @@ function CollectionWonderContent({ id }: { id: string }) {
             source="collection"
             back={
               collection
-                ? { label: collection.title, href: `/collections/${collection.id}` }
+                ? { label: collection.title, href: `/collection?id=${encodeURIComponent(collection.id)}` }
                 : { label: "All Collections", href: "/unearth#collections" }
             }
           />
@@ -81,7 +89,6 @@ function CollectionWonderContent({ id }: { id: string }) {
 }
 
 export default function CollectionWonderRoute() {
-  const params = useParams<{ id: string }>();
   return (
     <AuthGate>
       <Suspense
@@ -91,7 +98,7 @@ export default function CollectionWonderRoute() {
           </div>
         }
       >
-        <CollectionWonderContent id={params.id} />
+        <CollectionWonderContent />
       </Suspense>
     </AuthGate>
   );

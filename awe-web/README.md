@@ -21,12 +21,12 @@ npm run build                      # production build + typecheck
 Web Awe pairs the app's four-section structure (`AWE`, `UNEARTH`, `ATLAS`, `ME`) with a wide-screen
 parchment-and-ink magazine layout, gated behind Google Sign-In (no guest access, matching `awe-app`):
 
-- **`/` (`AWE`)** & **`/wonder/daily/[id]`**: Today's story (or a specific daily wonder) in an asymmetric
+- **`/` (`AWE`)** & **`/wonder/daily?id=...`**: Today's story (or a specific daily wonder) in an asymmetric
   photo + dominant-color masthead split, `65ch` Newsreader prose, sticky `✦ DID YOU KNOW` sidebar,
   inline `"Keep this one"` feeling & note card, and a 3-column `"RELATED WONDERS"` shelf.
-- **`/unearth`**: Search, category filter chips, sort toggle, 4-column staggered Wonder Trail masonry
-  archive, and themed Collections.
-- **`/collections/[id]`** & **`/wonder/read/[id]`**: Editorial collection cover banner and numbered
+- **`/unearth`** & **`/wonder/past`**: Search, category filter chips, sort toggle, 4-column staggered Wonder Trail
+  archive, full archive index (`/wonder/past`), and themed Collections.
+- **`/collection?id=...`** & **`/wonder/read?id=...`**: Editorial collection cover banner and numbered
   Table of Contents anthology; paid collections gate behind `/paywall`.
 - **`/atlas`**: Dedicated dark night-sky (`#091B26`) 3D globe sanctuary (`react-globe.gl`) with
   My Kept Stories / All Published toggle, country & wonder counters, category legend filter,
@@ -38,6 +38,6 @@ parchment-and-ink magazine layout, gated behind Google Sign-In (no guest access,
 
 ## Deploying
 
-It needs a Node host for `/api/photo` (same-origin image proxy for dominant-color pixel sampling)
-and dynamic routes. Vercel is the simplest fit: set the `NEXT_PUBLIC_FIREBASE_*` variables and
-`NEXT_PUBLIC_SITE_URL`, then add the domain under **Firebase Console → Authentication → Settings → Authorized domains**.
+`awe-web` exports statically (`output: "export"` into `out/`) for a **Cloudflare Worker with static assets** at `app.getawe.in`,
+using Cloudflare Image Transformations (`/cdn-cgi/image`) for Storage photo resizing. See
+[DEPLOY.md](./DEPLOY.md) for full setup steps.

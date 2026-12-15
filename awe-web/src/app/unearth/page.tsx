@@ -141,7 +141,7 @@ function UnearthContent() {
               <div className="grid animate-fadeUp grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {collections.map((c) => {
                   const locked = !c.isFree && !isPremium;
-                  const href = locked ? "/paywall" : `/collections/${c.id}`;
+                  const href = locked ? "/paywall" : `/collection?id=${encodeURIComponent(c.id)}`;
                   return (
                     <Link
                       key={c.id}
@@ -215,7 +215,7 @@ function TrailCard({
 }) {
   return (
     <Link
-      href={`/wonder/daily/${wonder.id}`}
+      href={`/wonder/daily?id=${encodeURIComponent(wonder.id)}`}
       className={`group relative block ${heightClass} overflow-hidden rounded-lg border border-rule bg-slate transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99]`}
     >
       {wonder.imageUrl ? (

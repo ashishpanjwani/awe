@@ -1,24 +1,24 @@
 "use client";
 
 import { FALLBACK_STORY_COLORS, FALLBACK_TINT, pageTintFromDominant, storyColorsFromDominant, type PageTint, type Rgb, type StoryColors } from "./story-colors";
+import { thumb } from "./thumb";
 
 const cache = new Map<string, Promise<Rgb | null>>();
 
 /// The dominant colour of a story's photograph: a 24×24 grid of pixel
 /// samples averaged, as in the app. A rough reading is all a page colour
-/// needs, and it stays cheap at any image resolution.
+/// needs, and sampling a resized copy stays cheap at any image resolution.
 ///
-/// Reading pixels needs CORS. Most photos are uploaded by hand to the
-/// project's Storage bucket, which sends none, so they go through the
-/// same-origin /api/photo copy. The older Unsplash photos (images. and
-/// plus.unsplash.com) do send it and are sampled directly. A host the route
-/// refuses resolves to null and the story keeps the fallback palette.
+/// Reading pixels needs CORS. On getawe.in, Firebase Storage images load via
+/// same-origin `/cdn-cgi/image/...`; elsewhere (and on fallback), Unsplash and
+/// CORS-enabled Firebase Storage buckets are sampled directly. If a host
+/// refuses CORS or fails to load, the story keeps the fallback palette.
 export function dominantColorOf(url: string): Promise<Rgb | null> {
   if (!url) return Promise.resolve(null);
   let hit = cache.get(url);
   if (!hit) {
-    const direct = /^https:\/\/(images|plus)\.unsplash\.com\//.test(url);
-    hit = direct ? sample(url) : sample(`/api/photo?url=${encodeURIComponent(url)}`);
+    const preferred = thumb(url, 256);
+    hit = sample(preferred).then((rgb) => (rgb || preferred === url ? rgb : sample(url)));
     cache.set(url, hit);
   }
   return hit;

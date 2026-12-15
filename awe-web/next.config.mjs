@@ -1,30 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: "export",
   reactStrictMode: true,
-  // The optimiser makes the small copies the globe's markers use (lib/thumb.ts).
-  // Story photos come mostly from the Firebase Storage bucket and some from
-  // Unsplash; a URL an editor pasted from anywhere else is shown unresized.
+  // Static export serves pre-built HTML/JS from a Cloudflare Worker (static assets, see wrangler.jsonc) without a Node server.
+  // Story thumbnails resize via Cloudflare Image Transformations (/cdn-cgi/image) in
+  // src/lib/thumb.ts when served on getawe.in, and Unsplash uses its own query params.
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "firebasestorage.googleapis.com", pathname: "/v0/b/flow-2538d.firebasestorage.app/**" },
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "plus.unsplash.com" },
-    ],
-  },
-  // Legacy web / Flutter web routes mapped to the new section structure.
-  async redirects() {
-    return [
-      ...["/home", "/welcome", "/onboarding"].map((source) => ({
-        source,
-        destination: "/",
-        permanent: false,
-      })),
-      {
-        source: "/wonder/archive",
-        destination: "/wonder/past",
-        permanent: false,
-      },
-    ];
+    unoptimized: true,
   },
 };
 
