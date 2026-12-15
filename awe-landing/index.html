@@ -101,9 +101,6 @@ h1,h2,h3{font-weight:500;letter-spacing:-.045em;line-height:.95;margin:0;text-wr
 
 /* COMING SOON */
 .soon{margin-top:clamp(36px,4vw,52px)}
-.soonk{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;margin:0 0 16px}
-.soonk::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--coral);animation:blink 2.4s ease-in-out infinite}
-@keyframes blink{50%{opacity:.35}}
 .store.off{background:rgba(58,26,18,.55);cursor:default}
 .store.off:hover{transform:none;background:rgba(58,26,18,.55)}
 .close .soon{display:flex;flex-direction:column;align-items:center}
@@ -280,10 +277,9 @@ footer{background:var(--ink);color:var(--on)}
     <div class="w">
       <p class="big reveal">Awe finds these stories all over the world and brings you <mark>one every morning.</mark></p>
       <div class="soon reveal">
-        <p class="soonk">Coming soon</p>
         <div class="stores">
-          <span class="store off"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2.1-.9-3.4-.9-1.8 0-3.4 1-4.3 2.6-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.6-1-2.6-4.2zM13.9 4.9c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg><span><small>Soon on the</small><b>App Store</b></span></span>
-          <span class="store off"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.6 2.2c-.3.3-.4.7-.4 1.2v17.2c0 .5.1.9.4 1.2l9.7-9.8-9.7-9.8zm10.8 10.9 2.6 2.6-11.5 6.6 8.9-9.2zm0-2.2L5.5 1.7 17 8.3l-2.6 2.6zm3.6 4.3-2.9-2.9 2.9-2.9 3.3 1.9c.9.5.9 1.5 0 2l-3.3 1.9z"/></svg><span><small>Soon on</small><b>Google Play</b></span></span>
+          <a class="store" href="https://app.getawe.in"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.7 15.7 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14a8.2 8.2 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4H4.26zm.81 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.07 16zm2.95-8H5.07a7.99 7.99 0 0 1 4.33-3.56A15.7 15.7 0 0 0 8.02 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82A13.4 13.4 0 0 1 12 19.96zM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14a16.5 16.5 0 0 0 0-4h3.38a8.2 8.2 0 0 1 0 4h-3.38z"/></svg><span><small>Read it now</small><b>on the web</b></span></a>
+          <span class="store off"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.6 2.2c-.3.3-.4.7-.4 1.2v17.2c0 .5.1.9.4 1.2l9.7-9.8-9.7-9.8zm10.8 10.9 2.6 2.6-11.5 6.6 8.9-9.2zm0-2.2L5.5 1.7 17 8.3l-2.6 2.6zm3.6 4.3-2.9-2.9 2.9-2.9 3.3 1.9c.9.5.9 1.5 0 2l-3.3 1.9z"/></svg><span><small>Coming soon to</small><b>Google Play</b></span></span>
         </div>
       </div>
     </div>
@@ -366,7 +362,7 @@ footer{background:var(--ink);color:var(--on)}
           <a class="btn" href="#get">Try it free for a week</a>
         </div>
       </div>
-      <p class="fine reveal">Prices in rupees, taxes included. Billed through the App Store or Google Play; cancel anytime from your store account. <a href="refunds.html">Cancellation &amp; Refund Policy</a></p>
+      <p class="fine reveal">Prices in rupees, taxes included. Billed through Google Play; cancel anytime from your Google Play account. <a href="refunds.html">Cancellation &amp; Refund Policy</a></p>
     </div>
   </section>
 
@@ -375,10 +371,9 @@ footer{background:var(--ink);color:var(--on)}
     <div class="w">
       <h2 class="reveal">be surprised<br>tomorrow morning.</h2>
       <div class="soon reveal">
-        <p class="soonk">Coming soon</p>
         <div class="stores">
-          <span class="store off"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2.1-.9-3.4-.9-1.8 0-3.4 1-4.3 2.6-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.6-1-2.6-4.2zM13.9 4.9c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg><span><small>Soon on the</small><b>App Store</b></span></span>
-          <span class="store off"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.6 2.2c-.3.3-.4.7-.4 1.2v17.2c0 .5.1.9.4 1.2l9.7-9.8-9.7-9.8zm10.8 10.9 2.6 2.6-11.5 6.6 8.9-9.2zm0-2.2L5.5 1.7 17 8.3l-2.6 2.6zm3.6 4.3-2.9-2.9 2.9-2.9 3.3 1.9c.9.5.9 1.5 0 2l-3.3 1.9z"/></svg><span><small>Soon on</small><b>Google Play</b></span></span>
+          <a class="store" href="https://app.getawe.in"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.7 15.7 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14a8.2 8.2 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4H4.26zm.81 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.07 16zm2.95-8H5.07a7.99 7.99 0 0 1 4.33-3.56A15.7 15.7 0 0 0 8.02 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82A13.4 13.4 0 0 1 12 19.96zM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14a16.5 16.5 0 0 0 0-4h3.38a8.2 8.2 0 0 1 0 4h-3.38z"/></svg><span><small>Read it now</small><b>on the web</b></span></a>
+          <span class="store off"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.6 2.2c-.3.3-.4.7-.4 1.2v17.2c0 .5.1.9.4 1.2l9.7-9.8-9.7-9.8zm10.8 10.9 2.6 2.6-11.5 6.6 8.9-9.2zm0-2.2L5.5 1.7 17 8.3l-2.6 2.6zm3.6 4.3-2.9-2.9 2.9-2.9 3.3 1.9c.9.5.9 1.5 0 2l-3.3 1.9z"/></svg><span><small>Coming soon to</small><b>Google Play</b></span></span>
         </div>
       </div>
     </div>
