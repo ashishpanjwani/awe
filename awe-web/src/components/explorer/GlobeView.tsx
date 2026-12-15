@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GlobeGL, { type GlobeMethods } from "react-globe.gl";
 import { ATLAS_PIN_COLORS, categoryLabel, toCategory } from "@/lib/categories";
 import { thumb, rawUrlFromThumb } from "@/lib/thumb";
@@ -16,6 +16,13 @@ function fitAltitude(w: number, h: number, share: number): number {
   const x = t / Math.sqrt(1 + t * t);
   return 1 / x - 1;
 }
+
+// Accessors live outside the component so they never change: globe.gl
+// rebuilds every marker whenever `htmlElement` is a new function, and a
+// marker rebuilt between press and release swallows the click.
+const pinLat = (d: object) => (d as Wonder).place.lat;
+const pinLng = (d: object) => (d as Wonder).place.lon;
+const pinVisibility = (el: HTMLElement, visible: boolean) => el.classList.toggle("is-hidden", !visible);
 
 export interface FlyTarget {
   key: string;
@@ -42,8 +49,16 @@ export default function GlobeView({ wonders, selectedId, todayId, highlightId, f
   const ref = useRef<GlobeMethods | undefined>(undefined);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const [hovering, setHovering] = useState(false);
   const [ready, setReady] = useState(false);
+  // Hover pauses the spin straight on the controls rather than through
+  // state, so pointing at a pin doesn't re-render the globe under it.
+  const hovering = useRef(false);
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
+  const syncSpin = () => {
+    const c = ref.current?.controls();
+    if (c) c.autoRotate = !selectedRef.current && !hovering.current;
+  };
 
   // Markers are real DOM nodes, made once per story and kept, so selection
   // and hover only flip classes instead of rebuilding them.
@@ -96,12 +111,22 @@ export default function GlobeView({ wonders, selectedId, todayId, highlightId, f
       };
       dot.appendChild(img);
     }
+    // globe.gl turns every press on its container into a background click,
+    // fired a frame after release, which would deselect the story this pin
+    // just opened. A press that never reaches the container isn't counted.
+    dot.addEventListener("pointerdown", (e) => e.stopPropagation());
     dot.addEventListener("click", (e) => {
       e.stopPropagation();
       onSelectRef.current(w);
     });
-    dot.addEventListener("pointerenter", () => setHovering(true));
-    dot.addEventListener("pointerleave", () => setHovering(false));
+    dot.addEventListener("pointerenter", () => {
+      hovering.current = true;
+      syncSpin();
+    });
+    dot.addEventListener("pointerleave", () => {
+      hovering.current = false;
+      syncSpin();
+    });
 
     const label = document.createElement("span");
     label.className = "awe-pin-label";
@@ -180,9 +205,16 @@ export default function GlobeView({ wonders, selectedId, todayId, highlightId, f
   // Spin while browsing; hold still while a story is open or the pointer
   // is on a marker, so it doesn't slide away from the cursor.
   useEffect(() => {
-    const c = ref.current?.controls();
-    if (c) c.autoRotate = !selectedId && !hovering;
-  }, [ready, selectedId, hovering]);
+    syncSpin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, selectedId]);
+
+  const markerForRef = useRef(markerFor);
+  markerForRef.current = markerFor;
+  const htmlElement = useCallback((d: object) => markerForRef.current(d as Wonder), []);
+  const onDeselectRef = useRef(onDeselect);
+  onDeselectRef.current = onDeselect;
+  const onGlobeClick = useCallback(() => onDeselectRef.current?.(), []);
 
   return (
     <div
@@ -202,13 +234,13 @@ export default function GlobeView({ wonders, selectedId, todayId, highlightId, f
           atmosphereColor="#BFE0F0"
           atmosphereAltitude={0.16}
           htmlElementsData={wonders}
-          htmlLat={(d) => (d as Wonder).place.lat}
-          htmlLng={(d) => (d as Wonder).place.lon}
+          htmlLat={pinLat}
+          htmlLng={pinLng}
           htmlAltitude={0.01}
-          htmlElement={(d) => markerFor(d as Wonder)}
+          htmlElement={htmlElement}
           htmlTransitionDuration={0}
-          htmlElementVisibilityModifier={(el, visible) => el.classList.toggle("is-hidden", !visible)}
-          onGlobeClick={() => onDeselect?.()}
+          htmlElementVisibilityModifier={pinVisibility}
+          onGlobeClick={onGlobeClick}
           onGlobeReady={() => {
             const g = ref.current;
             if (g) {
