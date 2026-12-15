@@ -38,11 +38,12 @@ export function TrailSkeleton() {
   );
 }
 
+/// Placeholder volumes for Unearth's Collections band.
 export function CollectionsSkeleton() {
   return (
-    <div className="grid animate-pulse grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div className="-mx-5 flex animate-pulse gap-4 overflow-hidden px-5 md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:px-0 lg:grid-cols-3">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-[240px] rounded-lg border border-rule bg-surface/80" />
+        <div key={i} className="aspect-[4/5] w-[78%] shrink-0 rounded-lg bg-ink/10 sm:w-[46%] md:w-auto" />
       ))}
     </div>
   );
