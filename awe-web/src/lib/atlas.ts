@@ -15,11 +15,25 @@ const PIN_FIELDS = ["category", "emotion", "title", "subtitle", "place", "imageU
 
 /// Every published daily wonder up to the reader's own today, newest first.
 /// Anything already scheduled for a later date stays off the globe.
-export async function loadAtlas(): Promise<Wonder[]> {
-  const rows = await queryPublished(localDayKey(), PIN_FIELDS);
-  return rows
-    .map(({ id, data }) => parseWonder(id, { ...data, status: "ready" }))
-    .filter((w) => w.title && (w.place.lat !== 0 || w.place.lon !== 0));
+/// Fetched once per day per tab, so going back to the Atlas or the Archive
+/// shows the list at once instead of loading it again.
+let atlas: { day: string; list: Promise<Wonder[]> } | null = null;
+
+export function loadAtlas(): Promise<Wonder[]> {
+  const day = localDayKey();
+  if (atlas?.day !== day) {
+    const list = queryPublished(day, PIN_FIELDS).then((rows) =>
+      rows
+        .map(({ id, data }) => parseWonder(id, { ...data, status: "ready" }))
+        .filter((w) => w.title && (w.place.lat !== 0 || w.place.lon !== 0))
+    );
+    // A failed fetch shouldn't stick: the next visit tries again.
+    list.catch(() => {
+      if (atlas?.list === list) atlas = null;
+    });
+    atlas = { day, list };
+  }
+  return atlas.list;
 }
 
 const stories = new Map<string, Promise<Wonder | null>>();

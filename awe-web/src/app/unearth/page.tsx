@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { CollectionsSkeleton, TrailSkeleton } from "@/components/Skeletons";
 import { SmoothImage } from "@/components/SmoothImage";
@@ -10,34 +10,64 @@ import { LockIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { categoryColor, categoryLabel } from "@/lib/categories";
 import { localDayKey } from "@/lib/days";
+import { hasReturnScroll, saveReturnScroll, takeReturnScroll } from "@/lib/local";
 import { thumb } from "@/lib/thumb";
+import { warmStoryColors } from "@/lib/dominant-color";
 import type { Wonder, WonderCollection } from "@/lib/types";
 import { getCollections, getReadyWonderCount, getWonderTrail } from "@/lib/wonders";
 
 const TRAIL_LIMIT = 12;
 const HEIGHT_PATTERN = ["h-[380px]", "h-[280px]", "h-[310px]", "h-[350px]", "h-[300px]", "h-[340px]"];
 
+/// What Unearth last showed, kept for the tab and the day, so coming back
+/// from a story draws the page at once (same cards, same height) instead of
+/// loading it again behind skeletons.
+let shown: { day: string; trail: Wonder[]; count: number; collections: WonderCollection[] } | null = null;
+
 function UnearthContent() {
   const { user, isPremium } = useAuth();
-  const [trail, setTrail] = useState<Wonder[] | null>(null);
-  const [totalCount, setTotalCount] = useState<number>(0);
-  const [collections, setCollections] = useState<WonderCollection[] | null>(null);
+  const memo = shown?.day === localDayKey() ? shown : null;
+  const [trail, setTrail] = useState<Wonder[] | null>(memo?.trail ?? null);
+  // The cards fade up on every visit, except coming back from a story or
+  // collection opened here, where the page should look as it was left.
+  const [fresh] = useState(() => !hasReturnScroll("unearth"));
+  const [totalCount, setTotalCount] = useState<number>(memo?.count ?? 0);
+  const [collections, setCollections] = useState<WonderCollection[] | null>(memo?.collections ?? null);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || memo) return;
     let live = true;
     Promise.all([getWonderTrail(TRAIL_LIMIT), getReadyWonderCount(), getCollections()]).then(
       ([t, count, cols]) => {
         if (!live) return;
+        const total = count || t.length;
         setTrail(t);
-        setTotalCount(count || t.length);
+        setTotalCount(total);
         setCollections(cols);
+        if (t.length) shown = { day: localDayKey(), trail: t, count: total, collections: cols };
       }
     );
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
+
+  // Back from a story or collection opened here: return to the same spot
+  // once both lists are on the page (every card has a fixed height).
+  const returnTo = useRef<number | null>(null);
+  useEffect(() => {
+    // Only ever set, never cleared here: in development React runs this
+    // twice, and the second read finds the position already taken.
+    const y = takeReturnScroll("unearth");
+    if (y !== null) returnTo.current = y;
+  }, []);
+  useEffect(() => {
+    const y = returnTo.current;
+    if (!trail || !collections || y === null) return;
+    returnTo.current = null;
+    requestAnimationFrame(() => window.scrollTo({ top: y }));
+  }, [trail, collections]);
 
   const todayId = localDayKey();
 
@@ -79,7 +109,7 @@ function UnearthContent() {
             ) : (
               <>
                 {/* Desktop 4-column staggered masonry */}
-                <div className="hidden animate-fadeUp grid-cols-4 items-start gap-6 lg:grid">
+                <div className={`hidden grid-cols-4 items-start gap-6 lg:grid ${fresh ? "animate-fadeUp" : ""}`}>
                   {columns.map((col, ci) => (
                     <div key={ci} className="flex flex-col gap-6">
                       {col.map(({ wonder, idx }) => (
@@ -138,7 +168,7 @@ function UnearthContent() {
             {!collections ? (
               <CollectionsSkeleton />
             ) : (
-              <div className="grid animate-fadeUp grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className={`grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 ${fresh ? "animate-fadeUp" : ""}`}>
                 {collections.map((c) => {
                   const locked = !c.isFree && !isPremium;
                   const href = locked ? "/paywall" : `/collection?id=${encodeURIComponent(c.id)}`;
@@ -146,6 +176,7 @@ function UnearthContent() {
                     <Link
                       key={c.id}
                       href={href}
+                      onClick={() => saveReturnScroll("unearth")}
                       className="group relative block h-[240px] overflow-hidden rounded-lg border border-rule bg-slate transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99]"
                     >
                       {c.coverImageUrl ? (
@@ -216,6 +247,9 @@ function TrailCard({
   return (
     <Link
       href={`/wonder/daily?id=${encodeURIComponent(wonder.id)}`}
+      onClick={() => saveReturnScroll("unearth")}
+      onPointerEnter={() => warmStoryColors(wonder.imageUrl)}
+      onPointerDown={() => warmStoryColors(wonder.imageUrl)}
       className={`group relative block ${heightClass} overflow-hidden rounded-lg border border-rule bg-slate transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99]`}
     >
       {wonder.imageUrl ? (

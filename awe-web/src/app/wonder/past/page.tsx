@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { ArchiveSkeleton } from "@/components/Skeletons";
 import { SmoothImage } from "@/components/SmoothImage";
@@ -11,6 +11,8 @@ import { loadAtlas } from "@/lib/atlas";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIES, categoryColor, categoryLabel, categoryLabelColor } from "@/lib/categories";
 import { parseDayKey } from "@/lib/days";
+import { warmStoryColors } from "@/lib/dominant-color";
+import { saveArchiveView, takeArchiveView, type ArchiveView } from "@/lib/local";
 import { thumb } from "@/lib/thumb";
 import { EMPTY_USER_STATE, type Wonder, type WonderUserState } from "@/lib/types";
 import { getUserState, subscribeUserState } from "@/lib/user-state";
@@ -26,6 +28,29 @@ function PastWondersContent() {
   const [query, setQuery] = useState("");
   const [newestFirst, setNewestFirst] = useState(true);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  // Set when returning from a story: the filters come back straight away,
+  // the scroll position once the rows are on the page.
+  const restore = useRef<ArchiveView | null>(null);
+
+  useEffect(() => {
+    const view = takeArchiveView();
+    if (!view) return;
+    restore.current = view;
+    setCategory(view.category);
+    setQuery(view.query);
+    setNewestFirst(view.newestFirst);
+    setVisibleCount(view.visibleCount);
+  }, []);
+
+  useEffect(() => {
+    const view = restore.current;
+    if (!wonders || !view) return;
+    restore.current = null;
+    requestAnimationFrame(() => window.scrollTo({ top: view.scrollY }));
+  }, [wonders]);
+
+  const rememberView = () =>
+    saveArchiveView({ category, query, newestFirst, visibleCount, scrollY: window.scrollY });
 
   useEffect(() => {
     if (!user) return;
@@ -174,7 +199,7 @@ function PastWondersContent() {
               <>
                 <ol className="divide-y divide-rule">
                   {shown.map((w) => (
-                    <ArchiveRow key={w.id} wonder={w} isKept={keptIds.has(w.id)} />
+                    <ArchiveRow key={w.id} wonder={w} isKept={keptIds.has(w.id)} onOpen={rememberView} />
                   ))}
                 </ol>
 
@@ -202,7 +227,7 @@ function PastWondersContent() {
   );
 }
 
-function ArchiveRow({ wonder, isKept }: { wonder: Wonder; isKept: boolean }) {
+function ArchiveRow({ wonder, isKept, onOpen }: { wonder: Wonder; isKept: boolean; onOpen: () => void }) {
   const d = parseDayKey(wonder.id);
   const mon = d ? MONTHS[d.getMonth()] : "";
   const day = d ? String(d.getDate()).padStart(2, "0") : "";
@@ -213,6 +238,9 @@ function ArchiveRow({ wonder, isKept }: { wonder: Wonder; isKept: boolean }) {
     <li>
       <Link
         href={`/wonder/daily?id=${encodeURIComponent(wonder.id)}&from=archive`}
+        onClick={onOpen}
+        onPointerEnter={() => warmStoryColors(wonder.imageUrl)}
+        onPointerDown={() => warmStoryColors(wonder.imageUrl)}
         className="group -mx-2 flex items-center gap-4 rounded px-2 py-4 transition-colors hover:bg-surface/50 md:gap-6 md:py-5"
       >
         {/* Date column */}

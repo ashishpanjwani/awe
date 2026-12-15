@@ -44,3 +44,56 @@ export function claimDevelop(storyId: string): boolean {
   // opening than to silently lose it on every story.
   return true;
 }
+
+/// Where the reader was in the Archive when they opened a story, so coming
+/// back lands on the same row with the same filters. Kept for the tab only
+/// and used once: arriving at the Archive any other way starts at the top.
+export type ArchiveView = {
+  category: string;
+  query: string;
+  newestFirst: boolean;
+  visibleCount: number;
+  scrollY: number;
+};
+
+export function saveArchiveView(view: ArchiveView) {
+  write("session", "archive_view", JSON.stringify(view));
+}
+
+export function takeArchiveView(): ArchiveView | null {
+  const raw = read("session", "archive_view");
+  if (!raw) return null;
+  try {
+    sessionStorage.removeItem("archive_view");
+  } catch {
+    // Storage blocked: nothing was saved either.
+  }
+  try {
+    return JSON.parse(raw) as ArchiveView;
+  } catch {
+    return null;
+  }
+}
+
+/// The scroll position to come back to on a list page after opening a story
+/// from it. Like the Archive view, kept for the tab and used once.
+export function saveReturnScroll(page: string) {
+  write("session", `return_scroll_${page}`, String(window.scrollY));
+}
+
+/// Whether a return position is waiting, without using it up.
+export function hasReturnScroll(page: string): boolean {
+  return read("session", `return_scroll_${page}`) !== null;
+}
+
+export function takeReturnScroll(page: string): number | null {
+  const raw = read("session", `return_scroll_${page}`);
+  if (raw === null) return null;
+  try {
+    sessionStorage.removeItem(`return_scroll_${page}`);
+  } catch {
+    // Storage blocked: nothing was saved either.
+  }
+  const y = Number(raw);
+  return Number.isFinite(y) ? y : null;
+}
