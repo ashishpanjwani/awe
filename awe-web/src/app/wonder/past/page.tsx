@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { ArchiveSkeleton } from "@/components/Skeletons";
@@ -21,7 +22,14 @@ const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "
 const PAGE_SIZE = 24;
 
 function PastWondersContent() {
-  const { user } = useAuth();
+  const { user, isPremium, premiumKnown } = useAuth();
+  const router = useRouter();
+  // The whole archive is Premium: free readers get the 12 most recent on
+  // Unearth. Decided only once premium is known, never on the early guess.
+  const locked = premiumKnown && !isPremium;
+  useEffect(() => {
+    if (locked) router.replace("/paywall");
+  }, [locked, router]);
   const [wonders, setWonders] = useState<Wonder[] | null>(null);
   const [userState, setUserState] = useState<WonderUserState>(EMPTY_USER_STATE);
   const [category, setCategory] = useState<string>("all");
@@ -53,7 +61,7 @@ function PastWondersContent() {
     saveArchiveView({ category, query, newestFirst, visibleCount, scrollY: window.scrollY });
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !premiumKnown || !isPremium) return;
     let live = true;
     loadAtlas().then((a) => live && setWonders(a));
     getUserState().then((s) => live && setUserState(s));
@@ -62,7 +70,7 @@ function PastWondersContent() {
       live = false;
       unsub();
     };
-  }, [user]);
+  }, [user, premiumKnown, isPremium]);
 
   const keptIds = useMemo(() => new Set(userState.savedWonderIds), [userState.savedWonderIds]);
 

@@ -13,7 +13,7 @@ import type { Wonder, WonderCollection } from "@/lib/types";
 import { getCollectionWonder, getCollections } from "@/lib/wonders";
 
 function CollectionWonderContent() {
-  const { user, isPremium, loading: authLoading } = useAuth();
+  const { user, isPremium, premiumKnown, loading: authLoading } = useAuth();
   const router = useRouter();
   const search = useSearchParams();
   const id = search.get("id")?.trim() ?? "";
@@ -24,7 +24,9 @@ function CollectionWonderContent() {
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
-    if (!user || authLoading) return;
+    // Waits for premium to be known: deciding on the early guess would send
+    // a premium reader opening a locked collection's story to the paywall.
+    if (!user || authLoading || !premiumKnown) return;
     setWonder(null);
     setCollection(null);
     setMissing(false);
@@ -55,7 +57,7 @@ function CollectionWonderContent() {
     return () => {
       live = false;
     };
-  }, [user, authLoading, isPremium, id, collectionHint, router]);
+  }, [user, authLoading, premiumKnown, isPremium, id, collectionHint, router]);
 
   return (
     <div className="min-h-dvh bg-parchment">

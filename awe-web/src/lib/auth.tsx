@@ -16,6 +16,10 @@ interface AuthState {
   /// Premium per users/{uid}, which verifyPlaySubscription writes after a
   /// Play purchase. An expiry in the past reads as lapsed.
   isPremium: boolean;
+  /// Whether `isPremium` is the real answer yet. Sign-in resolves before the
+  /// users/{uid} doc, and until that lands everyone reads as not premium,
+  /// so a premium gate must wait for this rather than for `loading`.
+  premiumKnown: boolean;
   loading: boolean;
   /// Resolves true once signed in, false if the reader closed the popup.
   signInWithGoogle: () => Promise<boolean>;
@@ -81,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<AweProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [premiumKnown, setPremiumKnown] = useState(false);
 
   useEffect(() => {
     let unsubProfile: (() => void) | undefined;
@@ -89,8 +94,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unsubProfile = undefined;
       invalidateUserState();
       setUser(u);
+      setPremiumKnown(false);
       if (!u) {
         setProfile(null);
+        setPremiumKnown(true);
         setLoading(false);
         return;
       }
@@ -101,8 +108,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // this tab the moment the purchase is verified.
       unsubProfile = onSnapshot(
         doc(db(), "users", u.uid),
-        (snap) => setProfile(profileFrom(u, snap.data())),
-        () => {}
+        (snap) => {
+          setProfile(profileFrom(u, snap.data()));
+          setPremiumKnown(true);
+        },
+        // Unreadable: treat as not premium rather than wait forever.
+        () => setPremiumKnown(true)
       );
     });
     return () => {
@@ -146,7 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     !!profile?.isPremium && !(profile.subscriptionExpiry && profile.subscriptionExpiry.getTime() < Date.now());
 
   return (
-    <Ctx.Provider value={{ user, profile, isPremium, loading, signInWithGoogle, signOut, deleteAccount }}>
+    <Ctx.Provider value={{ user, profile, isPremium, premiumKnown, loading, signInWithGoogle, signOut, deleteAccount }}>
       {children}
     </Ctx.Provider>
   );
