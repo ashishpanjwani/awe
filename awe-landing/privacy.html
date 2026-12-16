@@ -23,6 +23,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="legal.css?v=3">
 <script>document.documentElement.classList.add('js')</script>
+<!-- Google Analytics: the same property as the app and app.getawe.in. Its cookie sits on getawe.in, so a visitor keeps one ID when they move on to the web app. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LLHP9T9H44"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-LLHP9T9H44');
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="https://app.getawe.in"]');
+  if (a) gtag('event', 'open_web_app', {from: location.pathname});
+});
+</script>
 </head>
 <body>
 
@@ -34,10 +46,10 @@
 <main class="doc">
   <div class="eyebrow">Legal</div>
   <h1>Privacy Policy</h1>
-  <p class="effective">Effective date: October 22, 2026</p>
+  <p class="effective">Effective date: December 16, 2026</p>
 
   <h2>Overview</h2>
-  <p>Awe (“we”, “us”, “our”) is a daily wonder discovery app that surfaces one extraordinary phenomenon, tradition, or place from around the world each day, along with curated collections and an interactive atlas. This policy explains what data we collect, why we collect it, and how you can control your information.</p>
+  <p>Awe (“we”, “us”, “our”) is a daily wonder discovery app that surfaces one extraordinary phenomenon, tradition, or place from around the world each day, along with curated collections and an interactive atlas. This policy covers the Android app, the web app at app.getawe.in and our website getawe.in. It explains what data we collect, why we collect it, and how you can control your information.</p>
 
   <h2>Data controller &amp; contact</h2>
   <p>Data controller: Ashish Panjwani, who operates Awe. For questions or data requests: <a href="mailto:madebyfeelsgood@gmail.com?subject=Awe%3A%20privacy%20%2F%20data%20request">madebyfeelsgood@gmail.com</a></p>
@@ -48,36 +60,44 @@
     <li><strong>Wonder interactions:</strong> likes (saved wonders), total wonders viewed, and countries discovered through wonders. These are stored under your user document in Firestore.</li>
     <li><strong>Notifications:</strong> Daily reminders are scheduled locally on your device. We don’t collect or store a push token or any other device identifier for them.</li>
     <li><strong>Daily public content:</strong> Daily Wonder entries are stored globally by UTC date and are not linked to your identity.</li>
-    <li><strong>Diagnostics and logs:</strong> basic error logs and anonymised diagnostics to improve reliability. We do not include third-party analytics SDKs.</li>
+    <li><strong>Usage analytics:</strong> We use Google Analytics for Firebase on our website, the web app and the Android app to see how Awe is used: the pages and screens you visit, the stories you open and read to the end, the stories you keep (with the feeling you pick, but never the words of your note), shares, your reminder setting, and visits to Premium and subscriptions you start. When you’re signed in, these events are linked to your account ID and to whether you have Premium. Google also records your device or browser type, the app version, and an approximate location (country and city) worked out from your IP address. We don’t collect your device’s advertising ID.</li>
+    <li><strong>Crash reports:</strong> When the Android app crashes, Firebase Crashlytics sends us a report with the error, your device model, Android version, app version and account ID, so we can fix it.</li>
   </ul>
+
+  <h2 id="cookies">Cookies</h2>
+  <p>Our website and the web app use Google Analytics cookies (named _ga and _ga_ followed by an ID) to tell one visit from another. They are set on getawe.in, last up to two years, and are used only for analytics. We use no advertising cookies. The web app also keeps you signed in using your browser’s local storage. The Android app uses no cookies.</p>
+  <p>You can block or delete cookies in your browser settings, or install Google’s opt-out add-on at <a href="https://tools.google.com/dlpage/gaoptout">tools.google.com/dlpage/gaoptout</a>.</p>
 
   <h2>How we use data</h2>
   <ul>
     <li>Authenticate you and keep you signed in across sessions.</li>
     <li>Display your liked wonders and countries explored.</li>
     <li>Schedule your daily wonder reminder on your device at your chosen time.</li>
-    <li>Diagnose and fix bugs; improve reliability with minimal, anonymised logs.</li>
+    <li>Understand which stories and features readers use, so we can make Awe better.</li>
+    <li>Find and fix crashes and bugs.</li>
     <li>Comply with legal obligations.</li>
   </ul>
 
   <h2>Legal basis (EU/EEA users)</h2>
-  <p>Where applicable, our lawful bases for processing personal data include: performance of contract (account &amp; sync), consent (optional features you turn on), and legitimate interests (service improvement and security), balanced against your rights.</p>
+  <p>Where applicable, our lawful bases for processing personal data include: performance of contract (account &amp; sync), consent (optional features you turn on), and legitimate interests (understanding how Awe is used, fixing crashes, and security), balanced against your rights.</p>
 
   <h2>Third-party services &amp; processors</h2>
   <p>We rely on third-party services to operate the app, including but not limited to:</p>
   <ul>
     <li><strong>Firebase (Auth &amp; Firestore):</strong> authentication and cloud data storage.</li>
     <li><strong>Google Sign-In:</strong> authentication and basic profile.</li>
+    <li><strong>Google Analytics for Firebase:</strong> usage analytics for the website, the web app and the Android app.</li>
+    <li><strong>Firebase Crashlytics:</strong> crash reports from the Android app.</li>
     <li><strong>Unsplash:</strong> public image URLs for wonder entries.</li>
     <li><strong>Google Play Billing:</strong> processes Premium payments. We receive your subscription status (plan, renewal date and a purchase reference), never your card or bank details.</li>
   </ul>
-  <p>These processors have their own privacy practices and may store or process data in different countries.</p>
+  <p>These processors have their own privacy practices and may store or process data in different countries. We don’t sell your data or use it for advertising.</p>
 
   <h2>Data storage &amp; transfers</h2>
   <p>Your data is stored in Firebase (Firestore) and may be hosted in multiple countries. By using the app you consent to transfers to and processing in other jurisdictions. Data is encrypted in transit (TLS) and we rely on Firebase for encryption at rest.</p>
 
   <h2>Retention</h2>
-  <p>We retain your account profile and user data while your account exists. When you delete your account, associated data will be removed from active databases. Some backups or logs may persist for up to 30 days.</p>
+  <p>We retain your account profile and user data while your account exists. When you delete your account, associated data will be removed from active databases. Some backups or logs may persist for up to 30 days. Google Analytics keeps events for up to 14 months and Crashlytics keeps crash reports for 90 days, after which Google deletes them. Deleting your account doesn’t remove these automatically; email us and we’ll delete your analytics data.</p>
 
   <h2 id="rights">Your choices &amp; rights</h2>
   <p>Depending on your jurisdiction, you may have rights to access, correct, delete, or port your data, restrict or object to certain processing, and lodge a complaint with a supervisory authority.</p>

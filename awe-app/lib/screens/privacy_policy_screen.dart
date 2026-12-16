@@ -6,7 +6,7 @@ import 'package:awe/theme.dart';
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
-  static const _effectiveDate = 'October 22, 2026';
+  static const _effectiveDate = 'December 16, 2026';
   static const _contactEmail = 'madebyfeelsgood@gmail.com';
 
   @override
@@ -56,7 +56,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             const SizedBox(height: 20),
             _heading('Overview'),
             _body(
-                'Awe ("we", "us", "our") is a daily wonder discovery app that surfaces one extraordinary phenomenon, tradition, or place from around the world each day, along with curated collections and an interactive atlas. This policy explains what data we collect, why we collect it, and how you can control your information.'),
+                'Awe ("we", "us", "our") is a daily wonder discovery app that surfaces one extraordinary phenomenon, tradition, or place from around the world each day, along with curated collections and an interactive atlas. This policy covers the Android app, the web app at app.getawe.in and our website getawe.in. It explains what data we collect, why we collect it, and how you can control your information.'),
             _heading('Data controller & contact'),
             _body(
                 'Data controller: Ashish Panjwani, who operates Awe. For questions or data requests: $_contactEmail'),
@@ -70,7 +70,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
             _bullet(
                 'Daily public content: Daily Wonder entries are stored globally by UTC date and are not linked to your identity.'),
             _bullet(
-                'Diagnostics and logs: basic error logs and anonymised diagnostics to improve reliability. We do not include third-party analytics SDKs.'),
+                'Usage analytics: We use Google Analytics for Firebase on our website, the web app and the Android app to see how Awe is used: the pages and screens you visit, the stories you open and read to the end, the stories you keep (with the feeling you pick, but never the words of your note), shares, your reminder setting, and visits to Premium and subscriptions you start. When you’re signed in, these events are linked to your account ID and to whether you have Premium. Google also records your device or browser type, the app version, and an approximate location (country and city) worked out from your IP address. We don’t collect your device’s advertising ID.'),
+            _bullet(
+                'Crash reports: When the Android app crashes, Firebase Crashlytics sends us a report with the error, your device model, Android version, app version and account ID, so we can fix it.'),
+            _heading('Cookies'),
+            _body(
+                'Our website and the web app use Google Analytics cookies (named _ga and _ga_ followed by an ID) to tell one visit from another. They are set on getawe.in, last up to two years, and are used only for analytics. We use no advertising cookies. The web app also keeps you signed in using your browser’s local storage. The Android app uses no cookies.'),
+            _body(
+                'You can block or delete cookies in your browser settings, or install Google’s opt-out add-on at tools.google.com/dlpage/gaoptout.'),
             _heading('How we use data'),
             _bullet('Authenticate you and keep you signed in across sessions.'),
             _bullet(
@@ -78,11 +85,13 @@ class PrivacyPolicyScreen extends StatelessWidget {
             _bullet(
                 'Schedule your daily wonder reminder on your device at your chosen time.'),
             _bullet(
-                'Diagnose and fix bugs; improve reliability with minimal, anonymised logs.'),
+                'Understand which stories and features readers use, so we can make Awe better.'),
+            _bullet(
+                'Find and fix crashes and bugs.'),
             _bullet('Comply with legal obligations.'),
             _heading('Legal basis (EU/EEA users)'),
             _body(
-                'Where applicable, our lawful bases for processing personal data include: performance of contract (account & sync), consent (optional features you turn on), and legitimate interests (service improvement and security), balanced against your rights.'),
+                'Where applicable, our lawful bases for processing personal data include: performance of contract (account & sync), consent (optional features you turn on), and legitimate interests (understanding how Awe is used, fixing crashes, and security), balanced against your rights.'),
             _heading('Third-party services & processors'),
             _body(
                 'We rely on third-party services to operate the app, including but not limited to:'),
@@ -90,18 +99,22 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 'Firebase (Auth & Firestore) — authentication and cloud data storage.'),
             _bullet('Google Sign-In — authentication and basic profile.'),
             _bullet(
+                'Google Analytics for Firebase — usage analytics for the website, the web app and the Android app.'),
+            _bullet(
+                'Firebase Crashlytics — crash reports from the Android app.'),
+            _bullet(
                 'Gemini AI (Google) — AI-powered wonder content generation. Text input used for generation is not used to train Google\'s models under our API agreement.'),
             _bullet('Unsplash — public image URLs for wonder entries.'),
             _bullet(
                 'Google Play Billing — processes Premium payments. We receive your subscription status (plan, renewal date and a purchase reference), never your card or bank details.'),
             _body(
-                'These processors have their own privacy practices and may store or process data in different countries.'),
+                'These processors have their own privacy practices and may store or process data in different countries. We don’t sell your data or use it for advertising.'),
             _heading('Data storage & transfers'),
             _body(
                 'Your data is stored in Firebase (Firestore) and may be hosted in multiple countries. By using the app you consent to transfers to and processing in other jurisdictions. Data is encrypted in transit (TLS) and we rely on Firebase for encryption at rest.'),
             _heading('Retention'),
             _body(
-                'We retain your account profile and user data while your account exists. When you delete your account, associated data will be removed from active databases. Some backups or logs may persist for up to 30 days.'),
+                'We retain your account profile and user data while your account exists. When you delete your account, associated data will be removed from active databases. Some backups or logs may persist for up to 30 days. Google Analytics keeps events for up to 14 months and Crashlytics keeps crash reports for 90 days, after which Google deletes them. Deleting your account doesn’t remove these automatically; email us and we’ll delete your analytics data.'),
             _heading('Your choices & rights'),
             _body(
                 'Depending on your jurisdiction, you may have rights to access, correct, delete, or port your data, restrict or object to certain processing, and lodge a complaint with a supervisory authority.'),
