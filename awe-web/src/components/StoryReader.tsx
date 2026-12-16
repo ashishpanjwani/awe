@@ -244,10 +244,10 @@ export function StoryReader({
 
       {/* 3. RELATED WONDERS SHELF (separated by a 2px #211D18 rule) */}
       {related.length > 0 ? (
-        <section aria-label="Related Wonders" className="mx-auto max-w-[1280px] px-5 pb-6 md:px-10">
+        <section aria-label="Meanwhile, Elsewhere" className="mx-auto max-w-[1280px] px-5 pb-6 md:px-10">
           <div className="flex flex-col gap-6 border-t-2 border-ink pt-8">
             <h2 className="font-condensed text-[30px] font-black uppercase leading-[0.88] tracking-[-0.01em] text-ink md:text-[36px]">
-              RELATED WONDERS
+              MEANWHILE, ELSEWHERE
             </h2>
             <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
               {related.map((w) => (
