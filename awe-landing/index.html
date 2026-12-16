@@ -187,6 +187,8 @@ h1,h2,h3{font-weight:500;letter-spacing:-.045em;line-height:.95;margin:0;text-wr
 .toggle button{height:42px;padding:0 18px;border:none;border-radius:21px;background:transparent;color:var(--ink2);font-weight:600;font-size:15px;cursor:pointer;transition:background .25s,color .25s}
 .toggle button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .toggle em{font-style:normal;color:var(--coral);margin-left:6px;font-size:13px}
+.ptoggles{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toggle.cur button{padding:0 14px;min-width:46px}
 .plans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:clamp(40px,5vw,64px)}
 .plan{border-radius:30px;padding:clamp(28px,3vw,44px);display:flex;flex-direction:column}
 .plan.free{background:var(--paper);box-shadow:0 0 0 1px rgba(58,26,18,.08)}
@@ -344,12 +346,15 @@ footer{background:var(--ink);color:var(--on)}
     <div class="w">
       <div class="phead">
         <h2 class="h2 reveal">reading is free.</h2>
-        <div class="toggle reveal" role="group" aria-label="Billing period"><button type="button" data-p="m" aria-pressed="false">Monthly</button><button type="button" data-p="y" aria-pressed="true">Annual<em>−30%</em></button></div>
+        <div class="ptoggles reveal">
+          <div class="toggle per" role="group" aria-label="Billing period"><button type="button" data-p="m" aria-pressed="false">Monthly</button><button type="button" data-p="y" aria-pressed="true">Annual<em id="save">−30%</em></button></div>
+          <div class="toggle cur" role="group" aria-label="Currency"><button type="button" data-c="inr" aria-pressed="true" aria-label="Indian rupees">₹</button><button type="button" data-c="usd" aria-pressed="false" aria-label="US dollars">$</button></div>
+        </div>
       </div>
       <div class="plans">
         <div class="plan free reveal">
           <p class="name">Free</p>
-          <div class="price"><b>₹0</b></div>
+          <div class="price"><b id="free">₹0</b></div>
           <p class="desc">Today’s wonder, every day, free for as long as you like.</p>
           <ul>
             <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Keep the ones you love</li>
@@ -371,7 +376,7 @@ footer{background:var(--ink);color:var(--on)}
           <a class="btn" href="#get">Try it free for a week</a>
         </div>
       </div>
-      <p class="fine reveal">Prices in rupees, taxes included. Billed through Google Play; cancel anytime from your Google Play account. <a href="refunds.html">Cancellation &amp; Refund Policy</a></p>
+      <p class="fine reveal"><span id="fineCur">Prices in rupees, taxes included.</span> Billed through Google Play; cancel anytime from your Google Play account. <a href="refunds.html">Cancellation &amp; Refund Policy</a></p>
     </div>
   </section>
 
@@ -433,13 +438,32 @@ footer{background:var(--ink);color:var(--on)}
   cards.addEventListener('scroll', () => { const m = cards.scrollWidth - cards.clientWidth; sb.style.transform = `scaleX(${.33 + .67 * (m ? cards.scrollLeft / m : 0)})`; }, {passive: true});
 
   /* pricing toggle */
-  const P = {m: ['₹59', 'a month'], y: ['₹499', 'a year']};
-  document.querySelector('.toggle').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    document.querySelectorAll('.toggle button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    const [p, per] = P[b.dataset.p];
-    document.getElementById('price').textContent = p; document.getElementById('period').textContent = per;
+  /* India pays in rupees; everyone else sees US dollars. The visitor's time
+     zone picks the default and the ₹ / $ switch overrides it. */
+  const PRICES = {
+    inr: {free: '₹0', m: '₹59', y: '₹499', save: '−30%', fine: 'Prices in rupees, taxes included.'},
+    usd: {free: '$0', m: '$2.99', y: '$19.99', save: '−44%', fine: 'Prices in US dollars.'},
+  };
+  const PERIOD = {m: 'a month', y: 'a year'};
+  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
+  let cur = /^Asia\/(Kolkata|Calcutta)$/.test(tz) ? 'inr' : 'usd', per = 'y';
+  const renderPrice = () => {
+    const c = PRICES[cur];
+    document.getElementById('price').textContent = c[per];
+    document.getElementById('period').textContent = PERIOD[per];
+    document.getElementById('free').textContent = c.free;
+    document.getElementById('save').textContent = c.save;
+    document.getElementById('fineCur').textContent = c.fine;
+    document.querySelectorAll('.toggle.cur button').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === cur));
+    document.querySelectorAll('.toggle.per button').forEach(x => x.setAttribute('aria-pressed', x.dataset.p === per));
+  };
+  document.querySelector('.toggle.per').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; per = b.dataset.p; renderPrice();
   });
+  document.querySelector('.toggle.cur').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; cur = b.dataset.c; renderPrice();
+  });
+  renderPrice();
 
   /* scroll effects */
   const heroArt = document.getElementById('heroArt'), village = document.getElementById('village');
