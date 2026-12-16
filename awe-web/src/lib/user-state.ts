@@ -1,6 +1,7 @@
 "use client";
 
 import { deleteDoc, deleteField, doc, FieldPath, getDoc, increment, setDoc, updateDoc } from "firebase/firestore";
+import { track } from "./analytics";
 import { auth, db } from "./firebase";
 import { EMPTY_USER_STATE, type KeptWonderDetails, type Wonder, type WonderUserState } from "./types";
 
@@ -123,6 +124,8 @@ export async function keepWonder(wonder: Wonder, feeling: string | null, note: s
     // A nested object under merge deep-merges, touching only this entry.
     keptWonderDetails: { [wonder.id]: details },
   };
+
+  if (!wasKept) track("wonder_kept", { wonder_id: wonder.id, ...(feeling && { feeling }), has_note: String(!!trimmed) });
 
   // Atlas stats count each wonder once, even if it's unkept and kept again.
   if (!wasKept && !state.engagedWonderIds.includes(wonder.id)) {

@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:awe/services/analytics_service.dart';
 import 'package:awe/services/premium_service.dart';
 import 'package:awe/theme.dart';
 
 class PaywallScreen extends StatefulWidget {
-  const PaywallScreen({super.key});
+  const PaywallScreen({super.key, this.from = 'unknown'});
+
+  /// Which screen sent the reader here, for the `paywall_viewed` event.
+  final String from;
 
   @override
   State<PaywallScreen> createState() => _PaywallScreenState();
@@ -23,6 +27,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
   @override
   void initState() {
     super.initState();
+    AnalyticsService().paywallViewed(widget.from);
     _premiumSub = PremiumService().onPremiumActivated.listen((_) {
       if (mounted) Navigator.of(context).pop();
     });
@@ -353,6 +358,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
     }
 
     setState(() => _loading = true);
+    AnalyticsService().checkoutStarted(_selectedPlan == 1 ? 'annual' : 'monthly');
     _watchPurchaseResult();
     try {
       await premium.purchaseSubscription(product);

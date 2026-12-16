@@ -342,6 +342,18 @@ footer{background:var(--ink);color:var(--on)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hero h1 .ln span{transform:none}.hero .lede,.hero .sub,.hero .stores{opacity:1}.reveal{opacity:1;transform:none}.fdeer img{transform:none}}
 </style>
+<!-- Google Analytics: the same property as the app and app.getawe.in. Its cookie sits on getawe.in, so a visitor keeps one ID when they move on to the web app. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LLHP9T9H44"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-LLHP9T9H44');
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="https://app.getawe.in"]');
+  if (a) gtag('event', 'open_web_app', {from: location.pathname});
+});
+</script>
 </head>
 <body>
 

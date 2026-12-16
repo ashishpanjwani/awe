@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:awe/services/analytics_service.dart';
 
 const _kMonthlyId = 'awe_premium_monthly';
 const _kAnnualId = 'awe_premium_annual';
@@ -139,6 +140,7 @@ class PremiumService {
       debugPrint('[Premium] _loadFromFirestore error: $e');
     }
     debugPrint('[Premium] _loadFromFirestore — final isPremium: $_isPremium');
+    AnalyticsService().setPremium(_isPremium);
   }
 
   Future<void> _syncWithPlay() async {
@@ -190,6 +192,7 @@ class PremiumService {
       debugPrint('[Premium] _syncWithPlay error: $e');
     }
     debugPrint('[Premium] _syncWithPlay — done, isPremium: $_isPremium');
+    AnalyticsService().setPremium(_isPremium);
   }
 
   /// Calls the Cloud Function which in turn calls Play Developer API and writes
@@ -270,6 +273,12 @@ class PremiumService {
           await _writeFallbackPremium(token);
         }
 
+        AnalyticsService().setPremium(true);
+        // A restore is an existing subscription coming back, not a new one.
+        if (purchase.status == PurchaseStatus.purchased) {
+          AnalyticsService()
+              .subscriptionStarted(_subscriptionType!, trial: _isOnTrial);
+        }
         _premiumController.add(true);
         debugPrint('[Premium] _handlePurchase — done. verified: $verified, isOnTrial: $_isOnTrial, expiry: $_expiryDate');
       }

@@ -63,12 +63,13 @@ class _LibraryTabScreenState extends State<LibraryTabScreen> {
   /// The whole archive is Premium; free readers get the recent trail above.
   void _openSeeMore(BuildContext context) {
     final isPremium = PremiumService().isPremium;
-    Navigator.of(context).pushNamed(isPremium ? '/wonder/past' : '/paywall');
+    Navigator.of(context).pushNamed(isPremium ? '/wonder/past' : '/paywall',
+        arguments: 'library_archive');
   }
 
   void _openCollection(BuildContext context, WonderCollection c) {
     if (!c.isFree && !PremiumService().isPremium) {
-      Navigator.of(context).pushNamed('/paywall');
+      Navigator.of(context).pushNamed('/paywall', arguments: 'library_collection');
     } else {
       Navigator.of(context).pushNamed('/collections/${c.id}');
     }

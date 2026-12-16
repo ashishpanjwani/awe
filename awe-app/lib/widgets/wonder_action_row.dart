@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:awe/models/wonder.dart';
+import 'package:awe/services/analytics_service.dart';
 import 'package:awe/theme.dart';
 
 // AweColors.textSecondary (#8C8576) measures 3.26:1 on AweColors.background —
@@ -45,6 +46,7 @@ class WonderActionRow extends StatelessWidget {
   final String? note;
 
   void _share() {
+    AnalyticsService().wonderShared(wonder.id);
     SharePlus.instance.share(
       ShareParams(
         title: wonder.title,

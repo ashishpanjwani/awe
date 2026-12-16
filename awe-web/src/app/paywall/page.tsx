@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { CloseIcon, CollectionsIcon, HistoryIcon, SearchIcon } from "@/components/icons";
 import { useToast } from "@/components/toast";
+import { track } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import { PLANS, TRIAL_BADGE, planPrice } from "@/lib/premium";
 import { PLAY_STORE_URL } from "@/lib/site";
@@ -21,6 +22,10 @@ function PaywallContent() {
   const [showNote, setShowNote] = useState(false);
 
   const close = () => (window.history.length > 1 ? router.back() : router.push("/"));
+
+  useEffect(() => {
+    track("paywall_viewed", { from: "web" });
+  }, []);
 
   useEffect(() => {
     if (isPremium) close();
@@ -126,6 +131,8 @@ function PaywallContent() {
         <button
           type="button"
           onClick={() => {
+            // No web checkout yet: this counts readers who'd pay on the web.
+            track("checkout_started", { plan });
             setShowNote(true);
             toast("Web checkout via Razorpay is coming soon.");
           }}
@@ -141,6 +148,7 @@ function PaywallContent() {
             </p>
             <a
               href={PLAY_STORE_URL}
+              onClick={() => track("play_store_click", { from: "paywall" })}
               target="_blank"
               rel="noreferrer"
               className="mt-2 inline-block font-sans text-[13.5px] font-semibold text-deepcoral hover:underline"

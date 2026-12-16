@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:awe/data/wonder_categories.dart';
 import 'package:awe/models/kept_wonder_details.dart';
 import 'package:awe/models/wonder.dart';
+import 'package:awe/services/analytics_service.dart';
 import 'package:awe/services/collection_service.dart';
 import 'package:awe/services/wonder_service.dart';
 import 'package:awe/services/wonder_user_service.dart';
@@ -94,6 +95,7 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
         _tint = tint;
         _loading = false;
       });
+      AnalyticsService().wonderOpened(enriched.id, source: widget.source);
     }
   }
 
@@ -295,14 +297,17 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
             sliver: SliverToBoxAdapter(
-              child: WonderActionRow(
-                wonder: wonder,
-                keepColor: _tint.story.block,
-                isKept: _isKept,
-                onKeepTap: _onKeepTap,
-                globalLikeCount: _keepCount,
-                feeling: _keptDetails?.feeling,
-                note: _keptDetails?.note,
+              child: LogWhenSeen(
+                onSeen: () => AnalyticsService().storyFinished(wonder.id),
+                child: WonderActionRow(
+                  wonder: wonder,
+                  keepColor: _tint.story.block,
+                  isKept: _isKept,
+                  onKeepTap: _onKeepTap,
+                  globalLikeCount: _keepCount,
+                  feeling: _keptDetails?.feeling,
+                  note: _keptDetails?.note,
+                ),
               ),
             ),
           ),

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:awe/theme.dart';
 import 'package:awe/services/auth_service.dart';
+import 'package:awe/services/analytics_service.dart';
 import 'package:awe/services/notification_service.dart';
 import 'package:awe/bloc/auth_cubit.dart';
 import 'package:awe/screens/welcome_screen.dart';
@@ -52,6 +53,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } else {
       await NotificationService().cancel();
     }
+    AnalyticsService().notificationsToggled(value);
     if (mounted) setState(() => _notifEnabled = value);
   }
 

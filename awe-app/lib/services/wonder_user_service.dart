@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:awe/services/analytics_service.dart';
 import 'package:awe/models/kept_wonder_details.dart';
 import 'package:awe/models/wonder.dart';
 import 'package:awe/models/wonder_user_state.dart';
@@ -219,6 +220,8 @@ class WonderUserService {
     // Only the first keep moves Atlas stats or the global like count —
     // resaving from the edit sheet is a revision, not a new like.
     if (!wasKept) {
+      AnalyticsService()
+          .wonderKept(wonder.id, feeling: feeling, hasNote: trimmedNote != null);
       await markEngaged(wonder);
       try {
         await _db.collection('daily_wonders').doc(wonder.id).update({

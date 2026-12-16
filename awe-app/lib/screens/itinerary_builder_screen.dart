@@ -567,7 +567,7 @@ class _ItineraryBuilderScreenState extends State<ItineraryBuilderScreen> {
 extension on _ItineraryBuilderScreenState {
   void _onGenerateTap(BuildContext context) {
     if (!PremiumService().isPremium) {
-      Navigator.of(context).pushNamed('/paywall');
+      Navigator.of(context).pushNamed('/paywall', arguments: 'itinerary');
       return;
     }
     final dest = _destinationCtrl.text.trim();

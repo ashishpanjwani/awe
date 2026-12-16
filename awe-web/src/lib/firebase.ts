@@ -26,7 +26,7 @@ let authInstance: Auth | undefined;
 let dbInstance: Firestore | undefined;
 let fnInstance: Functions | undefined;
 
-function getAppInstance(): FirebaseApp {
+export function firebaseApp(): FirebaseApp {
   if (!config.apiKey || !config.projectId) {
     throw new Error(
       "Firebase config is missing. Copy .env.local.example to .env.local and fill it in."
@@ -37,16 +37,16 @@ function getAppInstance(): FirebaseApp {
 }
 
 export function auth(): Auth {
-  if (!authInstance) authInstance = getAuth(getAppInstance());
+  if (!authInstance) authInstance = getAuth(firebaseApp());
   return authInstance;
 }
 
 export function db(): Firestore {
-  if (!dbInstance) dbInstance = getFirestore(getAppInstance());
+  if (!dbInstance) dbInstance = getFirestore(firebaseApp());
   return dbInstance;
 }
 
 export function functions(): Functions {
-  if (!fnInstance) fnInstance = getFunctions(getAppInstance(), FUNCTIONS_REGION);
+  if (!fnInstance) fnInstance = getFunctions(firebaseApp(), FUNCTIONS_REGION);
   return fnInstance;
 }

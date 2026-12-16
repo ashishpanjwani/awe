@@ -7,6 +7,7 @@ import 'package:awe/screens/daily_wonder_screen.dart';
 import 'package:awe/screens/wonder_map_screen.dart';
 import 'package:awe/screens/library_tab_screen.dart';
 import 'package:awe/screens/profile_screen.dart';
+import 'package:awe/services/analytics_service.dart';
 import 'package:awe/services/notification_service.dart';
 import 'package:awe/theme.dart';
 
@@ -110,6 +111,7 @@ class _BottomNavShellState extends State<BottomNavShell>
     if (prefs.getBool('notif_permission_requested') ?? false) return;
     await prefs.setBool('notif_permission_requested', true);
     final granted = await NotificationService().requestPermission();
+    AnalyticsService().notificationsToggled(granted);
     if (granted) await NotificationService().scheduleDaily();
   }
 
@@ -127,6 +129,7 @@ class _BottomNavShellState extends State<BottomNavShell>
 
     _persistedIndex = index;
     setState(() => _currentIndex = index);
+    AnalyticsService().logTab(_tabs[index].label.toLowerCase());
 
     SystemChrome.setSystemUIOverlayStyle(
       isAtlas ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,

@@ -6,6 +6,7 @@ import {
   signOut as fbSignOut, type User,
 } from "firebase/auth";
 import { deleteDoc, doc, getDoc, onSnapshot, setDoc, Timestamp } from "firebase/firestore";
+import { identify, track } from "./analytics";
 import { auth, db } from "./firebase";
 import { deleteUserState, invalidateUserState } from "./user-state";
 import type { AweProfile } from "./types";
@@ -93,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unsubProfile?.();
       unsubProfile = undefined;
       invalidateUserState();
+      identify(u?.uid ?? null);
       setUser(u);
       setPremiumKnown(false);
       if (!u) {
@@ -125,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     try {
       const cred = await signInWithPopup(auth(), googleProvider());
+      track("login", { method: "google" });
       await ensureUserDoc(cred.user).catch((e) => console.warn("[auth] profile write failed", e));
       return true;
     } catch (e) {

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:awe/models/wonder.dart';
 import 'package:awe/models/wonder_user_state.dart';
+import 'package:awe/services/analytics_service.dart';
 import 'package:awe/services/wonder_service.dart';
 import 'package:awe/services/wonder_user_service.dart';
 import 'package:awe/widgets/developing_photo.dart';
@@ -55,6 +56,7 @@ class WonderCubit extends Cubit<WonderState> {
       final shouldDevelop = await StoryDevelopLog.claimDevelop(wonder.id);
       emit(WonderLoaded(wonder, userState, likeCount, tint,
           shouldDevelop: shouldDevelop));
+      AnalyticsService().wonderOpened(wonder.id, source: 'today');
     } catch (e) {
       emit(WonderError(e.toString()));
     }

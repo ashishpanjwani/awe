@@ -86,7 +86,7 @@ class _DetailContentState extends State<_DetailContent> {
 
   void _open(Wonder wonder) {
     if (_isLocked) {
-      Navigator.of(context).pushNamed('/paywall');
+      Navigator.of(context).pushNamed('/paywall', arguments: 'collection');
       return;
     }
     Navigator.of(context).pushNamed('/wonder/read/${wonder.id}');

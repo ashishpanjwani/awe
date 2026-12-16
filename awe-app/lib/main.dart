@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:awe/firebase_options.dart';
 import 'package:awe/theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,6 +28,7 @@ import 'package:awe/screens/collection_detail_screen.dart';
 import 'package:awe/screens/wonder_reader_screen.dart';
 import 'package:awe/screens/journey_list_screen.dart';
 import 'package:awe/screens/journey_detail_screen.dart';
+import 'package:awe/services/analytics_service.dart';
 import 'package:awe/services/auth_service.dart';
 import 'package:awe/services/notification_service.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
@@ -40,6 +43,13 @@ void main() async {
   print('[Main] Dotenv loaded');
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   print('[Main] Firebase initialized');
+  _initCrashReporting();
+  // Every event and crash carries the signed-in uid, so one reader's
+  // journey can be followed across sessions.
+  firebase_auth.FirebaseAuth.instance.authStateChanges().listen((user) {
+    AnalyticsService().setUser(user?.uid);
+    if (!kIsWeb) FirebaseCrashlytics.instance.setUserIdentifier(user?.uid ?? '');
+  });
   await PremiumService().initialize();
   print('[Main] PremiumService initialized');
   await NotificationService().initialize();
@@ -47,6 +57,19 @@ void main() async {
 
   runApp(const FlowApp());
   print('[Main] runApp called');
+}
+
+/// Sends uncaught Flutter and platform errors to Crashlytics. Crashlytics
+/// has no web SDK, and debug builds stay out of the reports.
+void _initCrashReporting() {
+  if (kIsWeb) return;
+  final crashlytics = FirebaseCrashlytics.instance;
+  crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+  FlutterError.onError = crashlytics.recordFlutterFatalError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    crashlytics.recordError(error, stack, fatal: true);
+    return true;
+  };
 }
 
 class FlowApp extends StatelessWidget {
@@ -65,7 +88,7 @@ class FlowApp extends StatelessWidget {
         builder: (context, child) => AppViewport(child: child),
         // Lets BottomNavShell see routes pushed above it, so the Atlas
         // ambience stops when a story covers the tabs.
-        navigatorObservers: [aweRouteObserver],
+        navigatorObservers: [aweRouteObserver, AnalyticsService().observer],
         // Use named routes so Flutter Web updates the URL and browser history.
         routes: _requireSignIn({
           // Keep URL root ('/') as the Home entry. RootDecider chooses Home or Welcome without redirects.
@@ -75,12 +98,15 @@ class FlowApp extends StatelessWidget {
           // Legacy: redirect old bookmarks '/home' -> '/'
           '/home': (context) => const _LegacyHomeRedirect(),
           '/wonder/archive': (context) => const WonderArchiveScreen(),
-          '/paywall': (context) => const PaywallScreen(),
+          '/paywall': (context) => PaywallScreen(
+                from: ModalRoute.of(context)?.settings.arguments as String? ??
+                    'unknown',
+              ),
           // The whole archive is Premium; a free reader who lands here (an
           // old link, a deep link) sees the paywall instead.
           '/wonder/past': (context) => PremiumService().isPremium
               ? const PastWondersScreen()
-              : const PaywallScreen(),
+              : const PaywallScreen(from: 'past_wonders'),
           '/journeys': (context) => const JourneyListScreen(),
           '/itinerary': (context) {
             final args = ModalRoute.of(context)?.settings.arguments;

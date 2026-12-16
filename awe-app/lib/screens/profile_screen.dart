@@ -416,7 +416,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 isPremium: isPremium,
                 onTap: isPremium
                     ? () => _showSubscriptionSheet(context)
-                    : () => Navigator.of(context).pushNamed('/paywall'),
+                    : () => Navigator.of(context)
+                        .pushNamed('/paywall', arguments: 'profile'),
               ),
 
               const SizedBox(height: 12),

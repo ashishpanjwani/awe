@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics";
 import { preloadAtlasAmbience, startAtlasAmbience } from "@/lib/atlas-audio";
 import { useAuth } from "@/lib/auth";
 import { FEELINGS, categoryColor, categoryLabel } from "@/lib/categories";
@@ -88,6 +89,7 @@ export function StoryReader({
     let live = true;
     setTint(null);
     setDevelop(claimDevelop(wonder.id));
+    track("wonder_opened", { wonder_id: wonder.id, source });
     window.scrollTo({ top: 0 });
     const timer = window.setTimeout(() => live && setTint((t) => t ?? FALLBACK_TINT), TINT_WAIT_MS);
     pageTintFor(wonder.imageUrl).then((t) => {
@@ -539,6 +541,7 @@ function ShareButton({ wonder, source }: { wonder: Wonder; source: WonderSource 
       type="button"
       onClick={async () => {
         const url = `${window.location.origin}/wonder/${source === "daily" ? "daily" : "read"}/${wonder.id}`;
+        track("share", { content_type: "wonder", item_id: wonder.id, method: "web" });
         if (navigator.share && matchMedia("(pointer: coarse)").matches) {
           try {
             await navigator.share({

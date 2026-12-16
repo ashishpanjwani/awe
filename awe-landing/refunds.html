@@ -23,6 +23,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="legal.css?v=3">
 <script>document.documentElement.classList.add('js')</script>
+<!-- Google Analytics: the same property as the app and app.getawe.in. Its cookie sits on getawe.in, so a visitor keeps one ID when they move on to the web app. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LLHP9T9H44"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-LLHP9T9H44');
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="https://app.getawe.in"]');
+  if (a) gtag('event', 'open_web_app', {from: location.pathname});
+});
+</script>
 </head>
 <body>
 

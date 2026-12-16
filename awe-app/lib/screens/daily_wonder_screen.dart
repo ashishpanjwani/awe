@@ -5,6 +5,7 @@ import 'package:awe/bloc/wonder_cubit.dart';
 import 'package:awe/data/wonder_categories.dart';
 import 'package:awe/models/wonder.dart';
 import 'package:awe/models/wonder_user_state.dart';
+import 'package:awe/services/analytics_service.dart';
 import 'package:awe/theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:awe/widgets/keep_wonder_sheet.dart';
@@ -272,15 +273,18 @@ class _WonderContent extends StatelessWidget {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 34),
             sliver: SliverToBoxAdapter(
-              child: WonderActionRow(
-                wonder: wonder,
-                keepColor: tint.story.block,
-                isKept: isSaved,
-                onKeepTap: () =>
-                    _onKeepTap(context, wonder, userState, tint.story.block),
-                globalLikeCount: globalLikeCount,
-                feeling: userState.keepDetailsFor(wonder.id)?.feeling,
-                note: userState.keepDetailsFor(wonder.id)?.note,
+              child: LogWhenSeen(
+                onSeen: () => AnalyticsService().storyFinished(wonder.id),
+                child: WonderActionRow(
+                  wonder: wonder,
+                  keepColor: tint.story.block,
+                  isKept: isSaved,
+                  onKeepTap: () =>
+                      _onKeepTap(context, wonder, userState, tint.story.block),
+                  globalLikeCount: globalLikeCount,
+                  feeling: userState.keepDetailsFor(wonder.id)?.feeling,
+                  note: userState.keepDetailsFor(wonder.id)?.note,
+                ),
               ),
             ),
           ),

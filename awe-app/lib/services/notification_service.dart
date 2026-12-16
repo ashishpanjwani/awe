@@ -4,6 +4,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:awe/services/analytics_service.dart';
 
 class NotificationService {
   NotificationService._();
@@ -45,8 +46,16 @@ class NotificationService {
         const InitializationSettings(android: android, iOS: ios),
         onDidReceiveNotificationResponse: (details) {
           debugPrint('[NotificationService] Notification received/tapped: ${details.payload}');
+          AnalyticsService().notificationOpened(launch: false);
         },
       );
+
+      // A tap on a notification while the app was closed starts the app
+      // without calling the handler above.
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) {
+        AnalyticsService().notificationOpened(launch: true);
+      }
 
       if (await isEnabled()) {
         await _scheduleAt8AM();
