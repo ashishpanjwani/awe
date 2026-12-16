@@ -117,12 +117,13 @@ h1,h2,h3{font-weight:500;letter-spacing:-.045em;line-height:.95;margin:0;text-wr
 .stories .h2{max-width:900px}
 .rows{display:flex;flex-direction:column;gap:14px;margin-top:clamp(44px,6vw,72px)}
 .row{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.track{display:flex;width:max-content;gap:14px;animation:marq 80s linear infinite}
+.track{list-style:none;margin:0;padding:0;display:flex;width:max-content;gap:14px;animation:marq 80s linear infinite}
 .row.rev .track{animation-direction:reverse;animation-duration:90s}
 .row:hover .track{animation-play-state:paused}
 @keyframes marq{to{transform:translateX(calc(-50% - 7px))}}
 .pill{display:inline-flex;align-items:center;gap:16px;padding:16px 26px 16px 20px;border-radius:22px;background:rgba(243,237,227,.07);box-shadow:inset 0 0 0 1px rgba(243,237,227,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);white-space:nowrap}
-.pill i{width:11px;height:11px;border-radius:50%;flex:none}
+.pill i{width:11px;height:11px;border-radius:50%;flex:none;background:var(--k)}
+.pill[data-k=place]{--k:#5FA8D3}.pill[data-k=tradition]{--k:#E0875A}.pill[data-k=taste]{--k:#E3B341}.pill[data-k=story]{--k:#A78BDA}.pill[data-k=sound]{--k:#7DBE86}.pill[data-k=person]{--k:#E2707A}
 .pill b{font-weight:500;font-size:clamp(24px,2.6vw,38px);letter-spacing:-.035em}
 .pill span{font-size:13px;letter-spacing:.06em;color:var(--on2)}
 .kinds{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:clamp(40px,5vw,60px);padding-top:26px;border-top:1px solid rgba(243,237,227,.16);font-size:16px;color:var(--on2)}
@@ -300,7 +301,30 @@ footer{background:var(--ink);color:var(--on)}
       <p class="kicker reveal">Some of the stories</p>
       <h2 class="h2 reveal" id="st-h">from namibia to kyoto, and everywhere between.</h2>
     </div>
-    <div class="rows" id="rows"></div>
+    <div class="rows" id="rows">
+      <div class="row">
+        <ul class="track">
+          <li class="pill" data-k="sound"><i></i><b>The Sound the Sky Makes</b><span>ICELAND</span></li>
+          <li class="pill" data-k="story"><i></i><b>Kolmanskop’s Sand-Filled Ballrooms</b><span>NAMIBIA</span></li>
+          <li class="pill" data-k="tradition"><i></i><b>The Priests Who Run the Water</b><span>BALI</span></li>
+          <li class="pill" data-k="place"><i></i><b>The Marble Caves of Patagonia</b><span>CHILE</span></li>
+          <li class="pill" data-k="story"><i></i><b>The Floating Post Office</b><span>SRINAGAR</span></li>
+          <li class="pill" data-k="taste"><i></i><b>Sichuan’s Numbing Spark</b><span>CHINA</span></li>
+          <li class="pill" data-k="person"><i></i><b>The Last Speaker of Ayapaneco</b><span>MEXICO</span></li>
+        </ul>
+      </div>
+      <div class="row rev">
+        <ul class="track">
+          <li class="pill" data-k="place"><i></i><b>The Boiling Lake</b><span>DOMINICA</span></li>
+          <li class="pill" data-k="tradition"><i></i><b>The Moss Gardeners of Saihō-ji</b><span>KYOTO</span></li>
+          <li class="pill" data-k="place"><i></i><b>The Whale That Feeds a Town</b><span>THE PACIFIC</span></li>
+          <li class="pill" data-k="sound"><i></i><b>The Alp That Rings in September</b><span>SWITZERLAND</span></li>
+          <li class="pill" data-k="story"><i></i><b>The Town That Moved Uphill</b><span>SWEDEN</span></li>
+          <li class="pill" data-k="taste"><i></i><b>The Bread Baked Once a Year</b><span>LADAKH</span></li>
+          <li class="pill" data-k="tradition"><i></i><b>The Last Inca Rope Bridge</b><span>PERU</span></li>
+        </ul>
+      </div>
+    </div>
     <div class="w"><div class="kinds reveal" id="kinds"></div></div>
   </section>
 
@@ -419,17 +443,11 @@ footer{background:var(--ink);color:var(--on)}
 
   /* stories */
   const C = {place:'#5FA8D3', tradition:'#E0875A', taste:'#E3B341', story:'#A78BDA', sound:'#7DBE86', person:'#E2707A'};
-  const all = [
-    ['The Sound the Sky Makes','ICELAND','sound'],['Kolmanskop’s Sand-Filled Ballrooms','NAMIBIA','story'],
-    ['The Priests Who Run the Water','BALI','tradition'],['The Marble Caves of Patagonia','CHILE','place'],
-    ['The Floating Post Office','SRINAGAR','story'],['Sichuan’s Numbing Spark','CHINA','taste'],
-    ['The Last Speaker of Ayapaneco','MEXICO','person'],['The Boiling Lake','DOMINICA','place'],
-    ['The Moss Gardeners of Saihō-ji','KYOTO','tradition'],['The Whale That Feeds a Town','THE PACIFIC','place'],
-    ['The Alp That Rings in September','SWITZERLAND','sound'],['The Town That Moved Uphill','SWEDEN','story'],
-    ['The Bread Baked Once a Year','LADAKH','taste'],['The Last Inca Rope Bridge','PERU','tradition']];
-  const pill = ([t, w, c]) => `<span class="pill"><i style="background:${C[c]}"></i><b>${t}</b><span>${w}</span></span>`;
-  document.getElementById('rows').innerHTML = [all.slice(0, 7), all.slice(7)].map((r, k) =>
-    `<div class="row${k ? ' rev' : ''}" aria-hidden="${k ? 'true' : 'false'}"><div class="track">${r.map(pill).join('')}${r.map(pill).join('')}</div></div>`).join('');
+  // The story list is written in the HTML; each row gets a hidden copy of
+  // its stories so the marquee can loop without a seam.
+  document.querySelectorAll('#rows .track').forEach(t => [...t.children].forEach(li => {
+    const c = li.cloneNode(true); c.setAttribute('aria-hidden', 'true'); t.appendChild(c);
+  }));
   document.getElementById('kinds').innerHTML = [['Places','place'],['Traditions','tradition'],['Tastes','taste'],['Stories','story'],['Sounds','sound'],['People','person']]
     .map(([n, c]) => `<span><i style="background:${C[c]}"></i>${n}</span>`).join('');
 
