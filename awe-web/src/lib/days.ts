@@ -44,6 +44,18 @@ export function shortDate(d: Date): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`;
 }
 
+/// A story's day as a reader would say it: "Today", "Yesterday", then the
+/// date ("12 Dec", with the year only when it isn't this year).
+export function relativeDayLabel(key: string, now = new Date()): string {
+  if (key === localDayKey(now)) return "Today";
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (key === localDayKey(yesterday)) return "Yesterday";
+  const d = parseDayKey(key);
+  if (!d) return "";
+  const day = `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+  return d.getFullYear() === now.getFullYear() ? day : `${day} ${d.getFullYear()}`;
+}
+
 /// "October 2026"
 export function monthYear(d: Date): string {
   return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;

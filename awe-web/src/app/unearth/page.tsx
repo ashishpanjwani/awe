@@ -9,7 +9,7 @@ import { TopNav } from "@/components/TopNav";
 import { LockIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { categoryColor, categoryLabel } from "@/lib/categories";
-import { localDayKey } from "@/lib/days";
+import { localDayKey, relativeDayLabel } from "@/lib/days";
 import { hasReturnScroll, saveReturnScroll, takeReturnScroll } from "@/lib/local";
 import { thumb } from "@/lib/thumb";
 import { warmStoryColors } from "@/lib/dominant-color";
@@ -71,7 +71,6 @@ function UnearthContent() {
     requestAnimationFrame(() => window.scrollTo({ top: y }));
   }, [trail, collections]);
 
-  const todayId = localDayKey();
 
   /// Laid out the way the app's masonry grid does it: each card goes to
   /// whichever column is shorter so far.
@@ -132,8 +131,6 @@ function UnearthContent() {
                         <TrailCard
                           key={wonder.id}
                           wonder={wonder}
-                          dayNumber={Math.max(1, totalCount - idx)}
-                          isToday={wonder.id === todayId}
                           heightClass={HEIGHT_PATTERN[(idx + ci) % HEIGHT_PATTERN.length]}
                         />
                       ))}
@@ -149,7 +146,6 @@ function UnearthContent() {
                         <CompactTrailCard
                           key={wonder.id}
                           wonder={wonder}
-                          dayNumber={Math.max(1, totalCount - idx)}
                           height={height}
                         />
                       ))}
@@ -308,13 +304,9 @@ function ArchiveDoor({ count, isPremium }: { count: number; isPremium: boolean }
 
 function TrailCard({
   wonder,
-  dayNumber,
-  isToday,
   heightClass,
 }: {
   wonder: Wonder;
-  dayNumber: number;
-  isToday: boolean;
   heightClass: string;
 }) {
   return (
@@ -346,7 +338,7 @@ function TrailCard({
       />
       <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
         <span className="rounded-full bg-ink/75 px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#EBF3F7] backdrop-blur-sm">
-          {isToday ? "TODAY" : `DAY ${dayNumber}`}
+          {relativeDayLabel(wonder.id)}
         </span>
         <span className="rounded-full border border-white/25 bg-ink/55 px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#EBF3F7] backdrop-blur-sm">
           {categoryLabel(wonder.category)}
@@ -365,8 +357,8 @@ function TrailCard({
 }
 
 /// A trail card as the app draws it: photo, a dark wash at the foot, the
-/// category dot with DAY N, and the title.
-function CompactTrailCard({ wonder, dayNumber, height }: { wonder: Wonder; dayNumber: number; height: number }) {
+/// category with its dot, and the title.
+function CompactTrailCard({ wonder, height }: { wonder: Wonder; height: number }) {
   const color = categoryColor(wonder.category);
   return (
     <Link
@@ -392,7 +384,7 @@ function CompactTrailCard({ wonder, dayNumber, height }: { wonder: Wonder; dayNu
       <div className="absolute inset-x-3.5 bottom-3.5 flex flex-col gap-1.5">
         <span className="flex items-center gap-[7px] font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
           <span className="h-[7px] w-[7px] rounded-full" style={{ background: color }} aria-hidden="true" />
-          DAY {dayNumber}
+          {categoryLabel(wonder.category)}
         </span>
         <h3 className="line-clamp-3 font-display text-[22px] font-black uppercase leading-[0.92] text-white">
           {wonder.title}
