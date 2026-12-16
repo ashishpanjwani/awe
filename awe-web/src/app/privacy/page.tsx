@@ -30,7 +30,7 @@ const BLOCKS: Block[] = [
   { li: "Google Sign-In — authentication and basic profile." },
   { li: "Gemini AI (Google) — AI-powered wonder content generation. Text input used for generation is not used to train Google's models under our API agreement." },
   { li: "Unsplash — public image URLs for wonder entries." },
-  { li: "Razorpay — our payment partner, processes Premium payments through UPI Autopay. We receive payment and subscription status, not your bank or UPI details." },
+  { li: "Google Play Billing — processes Premium payments. We receive your subscription status (plan, renewal date and a purchase reference), never your card or bank details." },
   { p: "These processors have their own privacy practices and may store or process data in different countries." },
   { h: "Data storage & transfers" },
   { p: "Your data is stored in Firebase (Firestore) and may be hosted in multiple countries. By using the app you consent to transfers to and processing in other jurisdictions. Data is encrypted in transit (TLS) and we rely on Firebase for encryption at rest." },

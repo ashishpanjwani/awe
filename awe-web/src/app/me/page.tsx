@@ -11,7 +11,7 @@ import {
   emotionClause, emotionLabel, toCategory, toEmotion,
 } from "@/lib/categories";
 import { longDate, monthYear } from "@/lib/days";
-import { PLANS, TRIAL_BADGE, manageSubscriptionUrl } from "@/lib/premium";
+import { PLANS, TRIAL_BADGE, manageSubscriptionUrl, planPrice } from "@/lib/premium";
 import { FEEDBACK_EMAIL } from "@/lib/site";
 import { EMPTY_USER_STATE, type WonderUserState } from "@/lib/types";
 import { getUserState, subscribeUserState } from "@/lib/user-state";
@@ -246,8 +246,8 @@ function MeContent() {
                     <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">PLAN</dt>
                     <dd className="font-sans text-[14.5px] font-semibold text-ink">
                       {profile?.subscriptionType === "annual"
-                        ? `Annual (${PLANS.annual.price} ${PLANS.annual.period})`
-                        : `Monthly (${PLANS.monthly.price} ${PLANS.monthly.period})`}
+                        ? `Annual (${planPrice("annual")} ${PLANS.annual.period})`
+                        : `Monthly (${planPrice("monthly")} ${PLANS.monthly.period})`}
                     </dd>
                   </div>
                   {profile?.subscriptionExpiry ? (
@@ -317,7 +317,7 @@ function MeContent() {
                           {PLANS[k].title}
                         </span>
                         <span className="font-condensed text-[28px] font-black leading-none text-ink">
-                          {PLANS[k].price}
+                          {planPrice(k)}
                           <span className="font-sans text-[13px] font-normal text-muted">
                             {" "}
                             {PLANS[k].period}

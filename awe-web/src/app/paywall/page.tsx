@@ -7,7 +7,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { CloseIcon, CollectionsIcon, HistoryIcon, LayersIcon } from "@/components/icons";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
-import { PLANS, TRIAL_BADGE } from "@/lib/premium";
+import { PLANS, TRIAL_BADGE, planPrice } from "@/lib/premium";
 import { PLAY_STORE_URL } from "@/lib/site";
 
 /// Awe Premium paywall (Stitch `awe_paywall`).
@@ -111,7 +111,7 @@ function PaywallContent() {
                   </span>
                   <div className="flex items-baseline gap-1">
                     <span className="font-condensed text-[36px] font-black tabular-nums leading-[0.88] text-ink">
-                      {PLANS[k].price}
+                      {planPrice(k)}
                     </span>
                     <span className="font-sans text-[15px] text-muted">{PLANS[k].period}</span>
                   </div>
