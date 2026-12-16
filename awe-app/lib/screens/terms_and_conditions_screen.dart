@@ -74,14 +74,15 @@ class TermsAndConditionsScreen extends StatelessWidget {
                 'The App integrates third-party services (Firebase, Google Sign-In, Gemini AI, Unsplash, etc.). Their terms and privacy policies apply independently. Awe is not responsible for the content or practices of third-party providers.'),
             _heading('7. Subscriptions, cancellation & refunds'),
             _body(
-                'Awe Premium costs ₹59 per month (Monthly plan) or ₹499 per year (Annual plan). New subscribers get the first 7 days free, and you won’t be charged if you cancel before the trial ends. Reading today’s wonder is always free.'),
-            _body('On Android, Premium is billed through UPI Autopay.'),
+                'Awe Premium costs ₹59 per month (Monthly plan) or ₹499 per year (Annual plan) in India. Elsewhere, it costs the local-currency equivalent of US\$2.99 per month or US\$19.99 per year. The price Google Play shows before you subscribe, including any local taxes, is the price you pay. Reading today’s wonder is always free.'),
             _body(
-                'Premium renews automatically at the end of each billing period (every month, or every year on the Annual plan) until you cancel. You can cancel anytime from the app, and Premium stays active until the end of the period you have paid for. A Monthly subscriber who switches to the Annual plan moves over when the paid month ends.'),
+                'Premium is billed through Google Play. New subscribers get the first 7 days free (one free trial per Google account), and you won’t be charged if you cancel before the trial ends.'),
             _body(
-                'Subscription fees already paid are non-refundable, except where required by law. If you were charged in error or charged twice, email us within 7 days and we will refund the extra charge. Approved refunds are processed within 5–7 working days to the original payment method.'),
+                'Premium renews automatically at the end of each billing period (every month, or every year on the Annual plan) until you cancel. You can cancel anytime in Google Play (Payments & subscriptions → Subscriptions), and Premium stays active until the end of the period you have paid for. Switching between plans is handled by Google Play, which shows when the new plan starts before you confirm.'),
             _body(
-                'We may change the Premium price with advance notice in the app. A new price applies only from your next billing period.'),
+                'Subscription fees already paid are non-refundable, except where required by law or under Google Play’s refund policies. If you were charged in error or charged twice, email us within 7 days and we will refund the extra charge through Google Play.'),
+            _body(
+                'We may change the Premium price. Google Play tells you in advance, and a new price applies only from your next billing period.'),
             _heading('8. Termination'),
             _body(
                 'We may suspend or terminate access for users who violate these Terms or misuse the Service. You may delete your account via the in-app flow; backups or logs may persist for a limited period as described in the Privacy Policy.'),

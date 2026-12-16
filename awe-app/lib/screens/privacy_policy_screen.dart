@@ -93,7 +93,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 'Gemini AI (Google) — AI-powered wonder content generation. Text input used for generation is not used to train Google\'s models under our API agreement.'),
             _bullet('Unsplash — public image URLs for wonder entries.'),
             _bullet(
-                'Razorpay — our payment partner, processes Premium payments through UPI Autopay. We receive payment and subscription status, not your bank or UPI details.'),
+                'Google Play Billing — processes Premium payments. We receive your subscription status (plan, renewal date and a purchase reference), never your card or bank details.'),
             _body(
                 'These processors have their own privacy practices and may store or process data in different countries.'),
             _heading('Data storage & transfers'),
