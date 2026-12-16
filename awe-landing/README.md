@@ -37,8 +37,10 @@ Fonts come from Google Fonts: Inter Tight and Instrument Serif on the homepage, 
 
 ## Before going live
 - **Social preview:** the `og:` and `twitter:` tags in `index.html` point at `https://getawe.in/`. Update them if the domain changes.
-- **Prices:** Premium is ₹499 a year and ₹59 a month in India, and $19.99 a year and $2.99 a month
-  elsewhere (search `index.html` for `const PRICES =`). The visitor's time zone picks the currency.
+- **Prices:** Premium is ₹499 a year and ₹59 a month in India, £17.99 and £2.69 in the UK, €20.99 and
+  €3.09 in the eurozone, CHF 16.00 and CHF 2.40 in Switzerland, and $19.99 and $2.99 everywhere else,
+  Liechtenstein included (search `index.html` for `const PRICES =`). The visitor's time zone picks the one
+  currency shown (`ZONES`); there is no currency switch. These must match Play Console.
   The prices are also written into Terms section 7 (`terms.html` and
   `awe-app/lib/screens/terms_and_conditions_screen.dart`), `refunds.html`, the JSON-LD in `index.html`'s `<head>`
   and `llms.txt`. Change all of them together.
