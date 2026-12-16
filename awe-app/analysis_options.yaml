@@ -1,4 +1,10 @@
 include: package:flutter_lints/flutter.yaml
 
+# build/ holds generated output, including the full source of some plugins
+# (with their own example apps) that iOS builds download. Not Awe's code.
+analyzer:
+  exclude:
+    - build/**
+
 linter:
   rules:
