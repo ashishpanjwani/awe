@@ -76,7 +76,11 @@ class FlowApp extends StatelessWidget {
           '/home': (context) => const _LegacyHomeRedirect(),
           '/wonder/archive': (context) => const WonderArchiveScreen(),
           '/paywall': (context) => const PaywallScreen(),
-          '/wonder/past': (context) => const PastWondersScreen(),
+          // The whole archive is Premium; a free reader who lands here (an
+          // old link, a deep link) sees the paywall instead.
+          '/wonder/past': (context) => PremiumService().isPremium
+              ? const PastWondersScreen()
+              : const PaywallScreen(),
           '/journeys': (context) => const JourneyListScreen(),
           '/itinerary': (context) {
             final args = ModalRoute.of(context)?.settings.arguments;

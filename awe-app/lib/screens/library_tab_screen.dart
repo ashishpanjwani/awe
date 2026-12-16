@@ -61,13 +61,10 @@ class _LibraryTabScreenState extends State<LibraryTabScreen> {
     }
   }
 
+  /// The whole archive is Premium; free readers get the recent trail above.
   void _openSeeMore(BuildContext context) {
-    // Paywall gate temporarily disabled — Ashish wants direct access to the
-    // redesigned Past Wonders screen for now. Re-enable by restoring the
-    // isPremium check below.
-    // final isPremium = PremiumService().isPremium;
-    // Navigator.of(context).pushNamed(isPremium ? '/wonder/past' : '/paywall');
-    Navigator.of(context).pushNamed('/wonder/past');
+    final isPremium = PremiumService().isPremium;
+    Navigator.of(context).pushNamed(isPremium ? '/wonder/past' : '/paywall');
   }
 
   void _openCollection(BuildContext context, WonderCollection c) {
@@ -199,8 +196,13 @@ class _LibraryTabScreenState extends State<LibraryTabScreen> {
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                          child: _SeeMoreButton(
-                              onTap: () => _openSeeMore(context)),
+                          child: PremiumService().isPremium
+                              ? _SeeMoreButton(
+                                  count: _totalWonderCount,
+                                  onTap: () => _openSeeMore(context))
+                              : _ArchiveUnlockCard(
+                                  count: _totalWonderCount,
+                                  onTap: () => _openSeeMore(context)),
                         ),
                       ),
                   ],
@@ -417,7 +419,8 @@ class _WonderTrailCard extends StatelessWidget {
 }
 
 class _SeeMoreButton extends StatelessWidget {
-  const _SeeMoreButton({required this.onTap});
+  const _SeeMoreButton({required this.count, required this.onTap});
+  final int count;
   final VoidCallback onTap;
 
   @override
@@ -433,13 +436,110 @@ class _SeeMoreButton extends StatelessWidget {
         ),
         child: Center(
           child: Text(
-            'See More',
+            'See all $count wonders',
             style: GoogleFonts.sourceSans3(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AweColors.deepCoral,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The way into the archive for a free reader: says it's Premium before
+/// they tap, and goes to the paywall. Matches the web's Unearth card.
+class _ArchiveUnlockCard extends StatelessWidget {
+  const _ArchiveUnlockCard({required this.count, required this.onTap});
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: AweColors.textPrimary,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    color: AweColors.coral,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.lock_rounded,
+                      size: 18, color: AweColors.textPrimary),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PREMIUM · THE ARCHIVE',
+                        style: GoogleFonts.ibmPlexMono(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 1.5,
+                          color: AweColors.background.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'SEE ALL $count WONDERS',
+                        style: GoogleFonts.bigShoulders(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          height: 0.95,
+                          color: AweColors.background,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Every story ever told on Awe, searchable by place and category.',
+                        style: GoogleFonts.sourceSans3(
+                          fontSize: 14,
+                          height: 1.4,
+                          color: AweColors.background.withValues(alpha: 0.75),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Container(
+              height: 46,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AweColors.coral,
+                borderRadius: BorderRadius.circular(23),
+              ),
+              child: Center(
+                child: Text(
+                  'Unlock with Premium',
+                  style: GoogleFonts.sourceSans3(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AweColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
