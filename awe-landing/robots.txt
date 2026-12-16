@@ -1,0 +1,5 @@
+# Search engines and AI assistants are welcome to read and cite Awe.
+User-agent: *
+Disallow: /old/
+
+Sitemap: https://getawe.in/sitemap.xml

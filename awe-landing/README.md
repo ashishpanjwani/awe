@@ -25,6 +25,11 @@ file://, the globe in "Keep the ones that stay with you" won't load.
     `og:image` and `twitter:image` in `index.html`, or apps that already fetched it keep showing the old one.
   - `awe-surprised.webp`, which no page uses at the moment
 - `js/three.min.js`: three.js r128, used only for the globe.
+- `robots.txt`, `sitemap.xml`, `llms.txt`: for search engines and AI assistants. `robots.txt` keeps `/old/` out of
+  search. Add any new page to `sitemap.xml`. `llms.txt` is a plain-text summary of Awe (what it is, pricing,
+  sample stories, pages) for AI tools.
+- Every page has a `<link rel="canonical">`; `index.html` also has JSON-LD structured data (Organization,
+  WebSite, WebApplication with the prices) in its `<head>`.
 - `old/`: an old Flutter web build, served at `/old/` by a rewrite in `firebase.json`.
 - `awe-landing.html` is excluded from hosting in `firebase.json`.
 
@@ -35,12 +40,15 @@ Fonts come from Google Fonts: Inter Tight and Instrument Serif on the homepage, 
 - **Prices:** Premium is ₹499 a year and ₹59 a month in India, and $19.99 a year and $2.99 a month
   elsewhere (search `index.html` for `const PRICES =`). The visitor's time zone picks the currency.
   The prices are also written into Terms section 7 (`terms.html` and
-  `awe-app/lib/screens/terms_and_conditions_screen.dart`) and `refunds.html`. Change all of them together.
+  `awe-app/lib/screens/terms_and_conditions_screen.dart`), `refunds.html`, the JSON-LD in `index.html`'s `<head>`
+  and `llms.txt`. Change all of them together.
 - **Store buttons:** both "Coming soon" blocks (under the statement and in the closing section) are
   `<span class="store off">`, not links. At launch:
   - turn each into `<a class="store" href="STORE_URL">`
   - change "Soon on the / Soon on" to "Download on the / Get it on"
   - remove the "Coming soon" label
+  - in `llms.txt`, replace the "coming soon" Android line with the Play Store link, and in the JSON-LD add
+    the Play Store URL to the Organization's `sameAs` and an Android `MobileApplication` entry
 
 ## Behaviour to keep
 - Respects `prefers-reduced-motion`: animations stop and the globe stays still.

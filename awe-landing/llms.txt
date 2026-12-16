@@ -1,0 +1,40 @@
+# Awe
+
+> Awe is an app that brings you one short, true story about a wonder from somewhere in the world every morning: a place, a sound, a tradition, a taste or a person most of us never get to hear about.
+
+Awe is made by Ashish, who started it to share the rabbit holes he couldn't stop thinking about. Each story is a few minutes' read. When one stays with you, you can keep it, note how it made you feel, and watch it light up on a globe of every story you've kept.
+
+## Where to read it
+
+- [Awe on the web](https://app.getawe.in): available now, sign in with Google
+- Android app: coming soon on Google Play
+
+## Pricing
+
+- Free: today's wonder every day, keeping stories, your globe of kept stories, and the last few weeks of stories. Free for as long as you like.
+- Premium: every story ever published on Awe, all the collections, and search and filters across the whole archive. ₹59 a month or ₹499 a year in India (taxes included); $2.99 a month or $19.99 a year elsewhere. The first 7 days are free. Billed through Google Play and can be cancelled anytime.
+
+## Some of the stories
+
+- The Sound the Sky Makes (Iceland)
+- Kolmanskop's Sand-Filled Ballrooms (Namibia)
+- The Priests Who Run the Water (Bali)
+- The Marble Caves of Patagonia (Chile)
+- The Floating Post Office (Srinagar)
+- Sichuan's Numbing Spark (China)
+- The Last Speaker of Ayapaneco (Mexico)
+- The Boiling Lake (Dominica)
+- The Moss Gardeners of Saihō-ji (Kyoto)
+- The Whale That Feeds a Town (the Pacific)
+- The Alp That Rings in September (Switzerland)
+- The Town That Moved Uphill (Sweden)
+- The Bread Baked Once a Year (Ladakh)
+- The Last Inca Rope Bridge (Peru)
+
+## Pages
+
+- [Home](https://getawe.in/)
+- [Contact](https://getawe.in/contact.html): madebyfeelsgood@gmail.com
+- [Privacy Policy](https://getawe.in/privacy.html)
+- [Terms & Conditions](https://getawe.in/terms.html)
+- [Cancellation & Refund Policy](https://getawe.in/refunds.html)
