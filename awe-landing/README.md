@@ -38,8 +38,7 @@ Fonts come from Google Fonts: Inter Tight and Instrument Serif on the homepage, 
 ## Before going live
 - **Social preview:** the `og:` and `twitter:` tags in `index.html` point at `https://getawe.in/`. Update them if the domain changes.
 - **Prices:** Premium is ₹499 a year and ₹59 a month in India, £17.99 and £2.69 in the UK, €20.99 and
-  €3.09 in the eurozone, CHF 16.00 and CHF 2.40 in Switzerland, R$ 104,99 and R$ 14,99 in Brazil, ARS 29.885,05 and ARS 4.470,05 in
-  Argentina, 91,99 zł and 13,99 zł in Poland, 249 kr and 37 kr in Norway, 245 kr and 36 kr in Sweden, and $19.99 and $2.99 everywhere else,
+  €3.09 in the eurozone, CHF 16.00 and CHF 2.40 in Switzerland, R$ 104,99 and R$ 14,99 in Brazil, 91,99 zł and 13,99 zł in Poland, 249 kr and 37 kr in Norway, 245 kr and 36 kr in Sweden, and $19.99 and $2.99 everywhere else,
   Liechtenstein included (search `index.html` for `const PRICES =`). The visitor's time zone picks the one
   currency shown (`ZONES`); there is no currency switch. These must match Play Console.
   The prices are also written into Terms section 7 (`terms.html` and

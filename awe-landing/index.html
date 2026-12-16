@@ -84,10 +84,6 @@
          "priceSpecification": {"@type": "UnitPriceSpecification", "price": "14.99", "priceCurrency": "BRL", "billingDuration": "P1M"}},
         {"@type": "Offer", "name": "Premium, yearly", "price": "104.99", "priceCurrency": "BRL",
          "priceSpecification": {"@type": "UnitPriceSpecification", "price": "104.99", "priceCurrency": "BRL", "billingDuration": "P1Y"}},
-        {"@type": "Offer", "name": "Premium, monthly", "price": "4470.05", "priceCurrency": "ARS",
-         "priceSpecification": {"@type": "UnitPriceSpecification", "price": "4470.05", "priceCurrency": "ARS", "billingDuration": "P1M"}},
-        {"@type": "Offer", "name": "Premium, yearly", "price": "29885.05", "priceCurrency": "ARS",
-         "priceSpecification": {"@type": "UnitPriceSpecification", "price": "29885.05", "priceCurrency": "ARS", "billingDuration": "P1Y"}},
         {"@type": "Offer", "name": "Premium, monthly", "price": "13.99", "priceCurrency": "PLN",
          "priceSpecification": {"@type": "UnitPriceSpecification", "price": "13.99", "priceCurrency": "PLN", "billingDuration": "P1M"}},
         {"@type": "Offer", "name": "Premium, yearly", "price": "91.99", "priceCurrency": "PLN",
@@ -277,8 +273,7 @@ h1,h2,h3{font-weight:500;letter-spacing:-.045em;line-height:.95;margin:0;text-wr
 .plan .name{font-size:18px;font-weight:600;margin:0 0 30px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .plan .tag{font-size:13px;font-weight:600;background:var(--coral);color:#fff;padding:7px 13px;border-radius:20px}
 .plan .price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
-.plan .price b{font-size:clamp(64px,7vw,104px);letter-spacing:-.05em;line-height:.9;font-weight:500;white-space:nowrap}
-.plan .price b.long{font-size:clamp(44px,5vw,76px)}
+.plan .price b{font-size:clamp(64px,7vw,104px);letter-spacing:-.05em;line-height:.9;font-weight:500}
 .plan .price small{font-size:19px;opacity:.7}
 .plan .save{font-size:14px;font-weight:600;color:var(--gold);align-self:center}
 /* Founding price: sits above the price, with a soft glow and a light sweeping across it */
@@ -546,7 +541,6 @@ footer{background:var(--ink);color:var(--on)}
     eur: {free: '€0', m: '€3.09', y: '€20.99', save: '−43%', fine: 'Prices in euros, taxes included.'},
     chf: {free: 'CHF 0', m: 'CHF 2.40', y: 'CHF 16.00', save: '−44%', fine: 'Prices in Swiss francs, taxes included.'},
     brl: {free: 'R$ 0', m: 'R$ 14,99', y: 'R$ 104,99', save: '−42%', fine: 'Prices in reais, taxes included.'},
-    ars: {free: 'ARS 0', m: 'ARS 4.470,05', y: 'ARS 29.885,05', save: '−44%', fine: 'Prices in Argentine pesos.'},
     pln: {free: '0 zł', m: '13,99 zł', y: '91,99 zł', save: '−45%', fine: 'Prices in złoty, taxes included.'},
     nok: {free: '0 kr', m: '37 kr', y: '249 kr', save: '−44%', fine: 'Prices in Norwegian kroner, taxes included.'},
     sek: {free: '0 kr', m: '36 kr', y: '245 kr', save: '−43%', fine: 'Prices in Swedish kronor, taxes included.'},
@@ -566,11 +560,6 @@ footer{background:var(--ink);color:var(--on)}
          'America/Porto_Velho America/Boa_Vista America/Belem America/Santarem America/Araguaina America/Fortaleza ' +
          'America/Recife America/Maceio America/Bahia America/Noronha America/Eirunepe ' +
          'Brazil/East Brazil/West Brazil/Acre Brazil/DeNoronha',
-    ars: 'America/Argentina/Buenos_Aires America/Argentina/Cordoba America/Argentina/Salta America/Argentina/Jujuy ' +
-         'America/Argentina/Tucuman America/Argentina/Catamarca America/Argentina/La_Rioja America/Argentina/San_Juan ' +
-         'America/Argentina/Mendoza America/Argentina/San_Luis America/Argentina/Rio_Gallegos America/Argentina/Ushuaia ' +
-         'America/Argentina/ComodRivadavia America/Buenos_Aires America/Cordoba America/Catamarca America/Jujuy ' +
-         'America/Mendoza America/Rosario',
     pln: 'Europe/Warsaw Poland',
     nok: 'Europe/Oslo Arctic/Longyearbyen',
     sek: 'Europe/Stockholm',
@@ -581,9 +570,7 @@ footer{background:var(--ink);color:var(--on)}
   let per = 'y';
   const renderPrice = () => {
     const c = PRICES[cur];
-    const price = document.getElementById('price');
-    price.textContent = c[per];
-    price.classList.toggle('long', c[per].length > 10); // pesos run to a dozen characters
+    document.getElementById('price').textContent = c[per];
     document.getElementById('period').textContent = PERIOD[per];
     document.getElementById('free').textContent = c.free;
     document.getElementById('save').textContent = c.save;
