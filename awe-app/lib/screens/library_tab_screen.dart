@@ -23,8 +23,7 @@ class _LibraryTabScreenState extends State<LibraryTabScreen> {
 
   List<Wonder> _trail = [];
   // Total published wonders — not just _trail.length (which is capped at
-  // _trailLimit) — used both for the "N WONDERS" header and to number each
-  // card ("DAY N") without a day-number field existing on Wonder itself.
+  // _trailLimit) — for the "N WONDERS" header and the archive's "See all".
   int _totalWonderCount = 0;
   List<WonderCollection> _collections = [];
   bool _loading = true;
@@ -178,11 +177,6 @@ class _LibraryTabScreenState extends State<LibraryTabScreen> {
                               final wonder = _trail[index];
                               return _WonderTrailCard(
                                 wonder: wonder,
-                                // _trail is newest-first, and dayNumber
-                                // counts up from the very first wonder ever
-                                // published, so the newest (index 0) is the
-                                // highest number.
-                                dayNumber: _totalWonderCount - index,
                                 imageHeight: _trailCardHeight(index),
                                 onTap: () => Navigator.of(context)
                                     .pushNamed('/wonder/daily/${wonder.id}'),
@@ -293,12 +287,10 @@ class _LibraryTabScreenState extends State<LibraryTabScreen> {
 
 class _WonderTrailCard extends StatelessWidget {
   final Wonder wonder;
-  final int dayNumber;
   final double imageHeight;
   final VoidCallback onTap;
   const _WonderTrailCard({
     required this.wonder,
-    required this.dayNumber,
     required this.imageHeight,
     required this.onTap,
   });
@@ -384,7 +376,7 @@ class _WonderTrailCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 7),
                         Text(
-                          'DAY $dayNumber',
+                          category.label.toUpperCase(),
                           style: GoogleFonts.ibmPlexMono(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
