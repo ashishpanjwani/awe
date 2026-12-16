@@ -1,7 +1,7 @@
 name: awe
-description: "Flow is your serene travel companion, guiding you from a warm welcome to personalized itineraries and popular destinations, all within a beautifully designed dark travel theme."
+description: "Awe: one true, little-known story about the world, every morning."
 publish_to: "none"
-version: 2.0.5+8
+version: 2.0.6+9
 
 environment:
   sdk: ^3.6.0
