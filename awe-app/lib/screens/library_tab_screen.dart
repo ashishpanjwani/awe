@@ -210,25 +210,27 @@ class _LibraryTabScreenState extends State<LibraryTabScreen> {
                   // Collections section
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 28, 20, 14),
-                      child: Row(
+                      padding: const EdgeInsets.fromLTRB(20, 32, 20, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Collections'.toUpperCase(),
+                            'CURATED SETS · ${_collections.length} VOLUMES',
+                            style: GoogleFonts.ibmPlexMono(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 1.5,
+                              color: AweColors.deepCoral,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'COLLECTIONS',
                             style: GoogleFonts.bigShoulders(
-                              fontSize: 28,
+                              fontSize: 44,
                               fontWeight: FontWeight.w900,
                               height: 0.9,
                               color: AweColors.textPrimary,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            '${_collections.length} SETS',
-                            style: GoogleFonts.ibmPlexMono(
-                              fontSize: 10,
-                              letterSpacing: 0.8,
-                              color: AweColors.textSecondary,
                             ),
                           ),
                         ],
@@ -238,8 +240,8 @@ class _LibraryTabScreenState extends State<LibraryTabScreen> {
                   if (_collections.isNotEmpty)
                     SliverPadding(
                       // Clears the shell's nav bar, safe-area inset included.
-                      padding: EdgeInsets.fromLTRB(20, 0, 20,
-                          MediaQuery.paddingOf(context).bottom + 16),
+                      padding: EdgeInsets.fromLTRB(0, 0, 0,
+                          MediaQuery.paddingOf(context).bottom + 24),
                       sliver: SliverToBoxAdapter(
                         child: _CollectionsSection(
                           collections: _collections,
@@ -547,67 +549,91 @@ class _ArchiveUnlockCard extends StatelessWidget {
   }
 }
 
-/// The collections: one featured as a full cover card — the first free
-/// one, since that's the set anyone can open — then the rest as compact
-/// rows under a "More to explore" rule.
-class _CollectionsSection extends StatelessWidget {
+/// The collections as full-size pages, one volume at a time: swipe
+/// sideways, with the neighbours peeking in at the edges and the cover
+/// drifting a little slower than the card. Locked volumes carry their own
+/// "Unlock with Premium" button. Mirrors the web's numbered volumes.
+class _CollectionsSection extends StatefulWidget {
   final List<WonderCollection> collections;
   final ValueChanged<WonderCollection> onOpen;
   const _CollectionsSection({required this.collections, required this.onOpen});
 
   @override
+  State<_CollectionsSection> createState() => _CollectionsSectionState();
+}
+
+class _CollectionsSectionState extends State<_CollectionsSection> {
+  final _controller = PageController(viewportFraction: 0.84);
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final featured = collections.firstWhere(
-      (c) => c.isFree,
-      orElse: () => collections.first,
-    );
-    final rest = collections.where((c) => c != featured).toList();
+    final collections = widget.collections;
     final isPremium = PremiumService().isPremium;
-    // The "Premium" tag only says something when every row behind it is
-    // actually locked for this reader.
-    final restLocked =
-        !isPremium && rest.isNotEmpty && rest.every((c) => !c.isFree);
+    final pageWidth = MediaQuery.sizeOf(context).width * 0.84;
+    final cardHeight = (pageWidth * 1.62).clamp(420.0, 600.0);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _FeaturedCollectionCard(
-          collection: featured,
-          onTap: () => onOpen(featured),
+        SizedBox(
+          height: cardHeight,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: collections.length,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemBuilder: (context, i) {
+              final c = collections[i];
+              return AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  // How far this page is from the centre: 0 when centred,
+                  // ±1 one page away. Drives the parallax and the shrink.
+                  final page = _controller.hasClients &&
+                          _controller.position.haveDimensions
+                      ? _controller.page ?? _page.toDouble()
+                      : _page.toDouble();
+                  final offset = (i - page).clamp(-1.0, 1.0);
+                  return Transform.scale(
+                    scale: 1 - 0.07 * offset.abs(),
+                    child: _CollectionPage(
+                      collection: c,
+                      number: i + 1,
+                      locked: !c.isFree && !isPremium,
+                      parallax: offset,
+                      onTap: () => widget.onOpen(c),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
-        if (rest.isNotEmpty) ...[
-          const SizedBox(height: 26),
-          Row(
-            children: [
-              Text(
-                'MORE TO EXPLORE',
-                style: GoogleFonts.ibmPlexMono(
-                  fontSize: 11,
-                  letterSpacing: 2,
-                  color: AweColors.textPrimary,
+        const SizedBox(height: 18),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < collections.length; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                margin: const EdgeInsets.symmetric(horizontal: 3.5),
+                width: i == _page ? 18 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: i == _page
+                      ? AweColors.textPrimary
+                      : AweColors.textPrimary.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
-              const Spacer(),
-              if (restLocked)
-                Text(
-                  'PREMIUM',
-                  style: GoogleFonts.ibmPlexMono(
-                    fontSize: 11,
-                    letterSpacing: 2,
-                    color: AweColors.deepCoral,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(height: 2, color: AweColors.textPrimary),
-          for (var i = 0; i < rest.length; i++)
-            _CollectionRow(
-              collection: rest[i],
-              isLast: i == rest.length - 1,
-              onTap: () => onOpen(rest[i]),
-            ),
-        ],
+          ],
+        ),
       ],
     );
   }
@@ -628,184 +654,200 @@ Widget _collectionCoverFallback(WonderCollection collection) {
   );
 }
 
-class _FeaturedCollectionCard extends StatelessWidget {
+class _CollectionPage extends StatelessWidget {
   final WonderCollection collection;
+  final int number;
+  final bool locked;
+  final double parallax;
   final VoidCallback onTap;
-  const _FeaturedCollectionCard(
-      {required this.collection, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = _collectionCoverFallback(collection);
-    final count = collection.wonderCount;
-    final eyebrow = [
-      collection.isFree ? 'FREE TO READ' : 'PREMIUM',
-      '$count ${count == 1 ? 'STORY' : 'STORIES'}',
-    ].join(' · ');
-
-    return GestureDetector(
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: AspectRatio(
-          aspectRatio: 1.45,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (collection.coverImageUrl.isNotEmpty)
-                CachedNetworkImage(
-                  imageUrl: collection.coverImageUrl,
-                  fit: BoxFit.cover,
-                  memCacheWidth: 900,
-                  placeholder: (_, __) => fallback,
-                  errorWidget: (_, __, ___) => fallback,
-                )
-              else
-                fallback,
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0.3, 1.0],
-                    colors: [Color(0x00000000), Color(0xB3000000)],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 22,
-                right: 22,
-                bottom: 22,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      eyebrow,
-                      style: GoogleFonts.ibmPlexMono(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 2,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      collection.title.toUpperCase(),
-                      style: GoogleFonts.bigShoulders(
-                        fontSize: 46,
-                        fontWeight: FontWeight.w900,
-                        height: 0.88,
-                        color: Colors.white,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (collection.subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        collection.subtitle,
-                        style: GoogleFonts.dmSerifDisplay(
-                          fontSize: 18,
-                          fontStyle: FontStyle.italic,
-                          color: Colors.white,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CollectionRow extends StatelessWidget {
-  final WonderCollection collection;
-  final bool isLast;
-  final VoidCallback onTap;
-  const _CollectionRow({
+  const _CollectionPage({
     required this.collection,
-    required this.isLast,
+    required this.number,
+    required this.locked,
+    required this.parallax,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final fallback = _collectionCoverFallback(collection);
+    final c = collection;
+    final fallback = _collectionCoverFallback(c);
+    final spine = WonderCategory.fromString(c.category).color;
+    final count = c.wonderCount;
 
     return GestureDetector(
-      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          border: isLast
-              ? null
-              : const Border(bottom: BorderSide(color: AweColors.divider)),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 72,
-                height: 72,
-                child: collection.coverImageUrl.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: collection.coverImageUrl,
-                        fit: BoxFit.cover,
-                        memCacheWidth: 220,
-                        placeholder: (_, __) => fallback,
-                        errorWidget: (_, __, ___) => fallback,
-                      )
-                    : fallback,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x404A3525),
+                blurRadius: 30,
+                offset: Offset(0, 16),
+                spreadRadius: -14,
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    collection.title.toUpperCase(),
-                    style: GoogleFonts.bigShoulders(
-                      fontSize: 25,
-                      fontWeight: FontWeight.w900,
-                      height: 0.95,
-                      color: AweColors.textPrimary,
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (c.coverImageUrl.isNotEmpty)
+                  CachedNetworkImage(
+                    imageUrl: c.coverImageUrl,
+                    fit: BoxFit.cover,
+                    // The cover drifts against the swipe for a little depth.
+                    alignment: Alignment(parallax * 0.8, 0),
+                    memCacheWidth: 1000,
+                    placeholder: (_, __) => fallback,
+                    errorWidget: (_, __, ___) => fallback,
+                  )
+                else
+                  fallback,
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      stops: [0.0, 0.5, 1.0],
+                      colors: [
+                        Color(0xF5211D18),
+                        Color(0x73211D18),
+                        Color(0x0D211D18),
+                      ],
                     ),
                   ),
-                  if (collection.subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 5),
-                    Text(
-                      collection.subtitle,
-                      style: GoogleFonts.dmSerifDisplay(
-                        fontSize: 16,
-                        fontStyle: FontStyle.italic,
-                        color: AweColors.textSecondary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                ),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 6,
+                  child: ColoredBox(color: spine),
+                ),
+                Positioned(
+                  left: 24,
+                  top: 20,
+                  child: Text(
+                    'VOL. ${number.toString().padLeft(2, '0')}',
+                    style: GoogleFonts.ibmPlexMono(
+                      fontSize: 11,
+                      letterSpacing: 1.5,
+                      color: AweColors.background.withValues(alpha: 0.9),
                     ),
-                  ],
-                ],
-              ),
+                  ),
+                ),
+                Positioned(
+                  right: 16,
+                  top: 14,
+                  child: c.isFree
+                      ? _pill('FREE', const Color(0xFF6F8C6A),
+                          const Color(0xFF0F0D0B))
+                      : locked
+                          ? _pill('PREMIUM', AweColors.coral,
+                              AweColors.textPrimary,
+                              icon: Icons.lock_rounded)
+                          : const SizedBox.shrink(),
+                ),
+                Positioned(
+                  left: 24,
+                  right: 20,
+                  bottom: 22,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.title.toUpperCase(),
+                        style: GoogleFonts.bigShoulders(
+                          fontSize: 40,
+                          fontWeight: FontWeight.w900,
+                          height: 0.9,
+                          color: AweColors.background,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (c.subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          c.subtitle,
+                          style: GoogleFonts.dmSerifDisplay(
+                            fontSize: 17,
+                            fontStyle: FontStyle.italic,
+                            color: AweColors.background.withValues(alpha: 0.88),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(
+                        '$count ${count == 1 ? 'WONDER' : 'WONDERS'}',
+                        style: GoogleFonts.ibmPlexMono(
+                          fontSize: 10.5,
+                          letterSpacing: 1.2,
+                          color: AweColors.background.withValues(alpha: 0.72),
+                        ),
+                      ),
+                      if (locked) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          height: 48,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: AweColors.coral,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            'Unlock with Premium',
+                            style: GoogleFonts.sourceSans3(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AweColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Text(
-              '${collection.wonderCount}',
-              style: GoogleFonts.ibmPlexMono(
-                fontSize: 12,
-                color: AweColors.textSecondary,
-              ),
-            ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _pill(String label, Color bg, Color fg, {IconData? icon}) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(icon == null ? 11 : 9, 6, 11, 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: fg),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: GoogleFonts.ibmPlexMono(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 1.2,
+              color: fg,
+            ),
+          ),
+        ],
       ),
     );
   }
