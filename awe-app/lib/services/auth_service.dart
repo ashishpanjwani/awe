@@ -12,6 +12,15 @@ class AuthService {
 
   final firebase_auth.FirebaseAuth _auth = firebase_auth.FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  /// Everything stored under users/{uid}, per firestore.rules. Keep in step
+  /// with the web app's deleteAccount (awe-web/src/lib/auth.tsx).
+  static const _userSubcollections = [
+    'wonder_state',
+    'itineraries',
+    'daily',
+    'completedQuests',
+  ];
   // Lazily initialize GoogleSignIn only on mobile platforms to avoid web assertions
   GoogleSignIn? _googleSignIn;
 
@@ -209,9 +218,22 @@ class AuthService {
       return;
     }
     try {
-      // Best-effort: delete Firestore user profile first
+      // Best-effort: delete the reader's records, then their profile.
+      // Deleting users/{uid} alone would leave its subcollections behind,
+      // kept stories and their notes among them.
+      final userRef = _firestore.collection('users').doc(user.uid);
+      for (final sub in _userSubcollections) {
+        try {
+          final docs = await userRef.collection(sub).get();
+          for (final d in docs.docs) {
+            await d.reference.delete();
+          }
+        } catch (e) {
+          debugPrint('[AuthService] Failed to delete $sub: $e');
+        }
+      }
       try {
-        await _firestore.collection('users').doc(user.uid).delete();
+        await userRef.delete();
       } catch (e) {
         debugPrint('[AuthService] Failed to delete user doc: $e');
       }

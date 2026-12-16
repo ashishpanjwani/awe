@@ -5,7 +5,7 @@ import {
   GoogleAuthProvider, onAuthStateChanged, reauthenticateWithPopup, signInWithPopup,
   signOut as fbSignOut, type User,
 } from "firebase/auth";
-import { deleteDoc, doc, getDoc, onSnapshot, setDoc, Timestamp } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc, Timestamp } from "firebase/firestore";
 import { identify, track } from "./analytics";
 import { auth, db } from "./firebase";
 import { deleteUserState, invalidateUserState } from "./user-state";
@@ -152,6 +152,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await reauthenticateWithPopup(u, googleProvider());
     }
     await deleteUserState().catch((e) => console.warn("[auth] stats delete failed", e));
+    // The app's itineraries and quests live under the profile too, and
+    // deleting the profile alone would leave them behind. Same list as
+    // awe-app's AuthService.
+    for (const sub of ["wonder_state", "itineraries", "daily", "completedQuests"]) {
+      await getDocs(collection(db(), "users", u.uid, sub))
+        .then((snap) => Promise.all(snap.docs.map((d) => deleteDoc(d.ref))))
+        .catch((e) => console.warn(`[auth] ${sub} delete failed`, e));
+    }
     await deleteDoc(doc(db(), "users", u.uid)).catch((e) => console.warn("[auth] profile delete failed", e));
     await u.delete();
   }, []);
