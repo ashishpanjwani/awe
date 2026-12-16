@@ -44,7 +44,7 @@ class _RelatedWondersState extends State<RelatedWonders> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'RELATED WONDERS',
+                'MEANWHILE, ELSEWHERE',
                 style: GoogleFonts.bigShoulders(
                   fontSize: 30,
                   fontWeight: FontWeight.w900,
