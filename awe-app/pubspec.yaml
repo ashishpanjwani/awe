@@ -1,7 +1,7 @@
 name: awe
 description: "Awe: one true, little-known story about the world, every morning."
 publish_to: "none"
-version: 2.0.7+10
+version: 2.0.8+11
 
 environment:
   sdk: ^3.6.0
@@ -38,6 +38,7 @@ dependencies:
   in_app_purchase: ^3.3.0
   in_app_purchase_android: ^0.5.1
   cached_network_image: ^3.4.1
+  flutter_cache_manager: ^3.4.1
   flutter_local_notifications: ^18.0.0
   timezone: ^0.9.4
   flutter_timezone: ^5.1.0

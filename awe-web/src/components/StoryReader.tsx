@@ -534,8 +534,34 @@ function KeepCard({
   );
 }
 
+/// The story's photo as a file the share sheet accepts, or null. Fetched
+/// ahead of the tap: Safari drops a share that waits on a download after the
+/// tap. The hero already loaded this URL, so it normally comes from cache.
+function useSharePhoto(wonder: Wonder): React.RefObject<File | null> {
+  const photo = useRef<File | null>(null);
+  useEffect(() => {
+    photo.current = null;
+    if (!wonder.imageUrl || !navigator.canShare || !matchMedia("(pointer: coarse)").matches) return;
+    let live = true;
+    fetch(thumb(wonder.imageUrl, 1280))
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => {
+        if (!live || !blob || !blob.type.startsWith("image/")) return;
+        const ext = blob.type.split("/")[1].replace("jpeg", "jpg");
+        const file = new File([blob], `awe-${wonder.id}.${ext}`, { type: blob.type });
+        if (navigator.canShare({ files: [file] })) photo.current = file;
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [wonder.id, wonder.imageUrl]);
+  return photo;
+}
+
 function ShareButton({ wonder, source }: { wonder: Wonder; source: WonderSource }) {
   const toast = useToast();
+  const photo = useSharePhoto(wonder);
   return (
     <button
       type="button"
@@ -544,11 +570,13 @@ function ShareButton({ wonder, source }: { wonder: Wonder; source: WonderSource 
         track("share", { content_type: "wonder", item_id: wonder.id, method: "web" });
         if (navigator.share && matchMedia("(pointer: coarse)").matches) {
           try {
-            await navigator.share({
-              title: wonder.title,
-              text: `${wonder.title}: ${wonder.subtitle}`,
-              url,
-            });
+            // With a photo, the link goes in the text: some apps drop the
+            // url field when a file comes along.
+            await navigator.share(
+              photo.current
+                ? { files: [photo.current], title: wonder.title, text: `${wonder.title}: ${wonder.subtitle}\n${url}` }
+                : { title: wonder.title, text: `${wonder.title}: ${wonder.subtitle}`, url }
+            );
             return;
           } catch (e) {
             if ((e as Error).name === "AbortError") return;

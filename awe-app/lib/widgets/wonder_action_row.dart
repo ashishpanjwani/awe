@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:awe/models/wonder.dart';
@@ -45,15 +46,37 @@ class WonderActionRow extends StatelessWidget {
   final String? feeling;
   final String? note;
 
-  void _share() {
+  Future<void> _share() async {
     AnalyticsService().wonderShared(wonder.id);
     SharePlus.instance.share(
       ShareParams(
         title: wonder.title,
         text:
             '${wonder.title}\n\n"${wonder.subtitle}"\n\n— Discovered on Awe\nhttps://play.google.com/store/apps/details?id=com.feelsgood.awe',
+        files: [if (await _photo() case final photo?) photo],
       ),
     );
+  }
+
+  /// The story's photo, for the share sheet. The reader already loaded it
+  /// through CachedNetworkImage, which uses the same cache and key, so this is
+  /// normally a disk read. Null when there's no photo or it can't be had; the
+  /// share then goes out as text alone.
+  Future<XFile?> _photo() async {
+    if (wonder.imageUrl.isEmpty) return null;
+    try {
+      final file = await DefaultCacheManager().getSingleFile(wonder.imageUrl);
+      final path = file.path.toLowerCase();
+      final (ext, mime) = path.endsWith('.png')
+          ? ('png', 'image/png')
+          : path.endsWith('.webp')
+              ? ('webp', 'image/webp')
+              : ('jpg', 'image/jpeg');
+      return XFile(file.path, mimeType: mime, name: 'awe-${wonder.id}.$ext');
+    } catch (e) {
+      debugPrint('[Share] photo unavailable: $e');
+      return null;
+    }
   }
 
   @override
