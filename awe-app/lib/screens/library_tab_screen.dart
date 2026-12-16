@@ -464,7 +464,8 @@ class _ArchiveUnlockCard extends StatelessWidget {
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           color: AweColors.textPrimary,
-          borderRadius: BorderRadius.circular(10),
+          // Same corners as the trail cards directly above it.
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
