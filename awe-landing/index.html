@@ -79,7 +79,11 @@
         {"@type": "Offer", "name": "Premium, monthly", "price": "2.40", "priceCurrency": "CHF",
          "priceSpecification": {"@type": "UnitPriceSpecification", "price": "2.40", "priceCurrency": "CHF", "billingDuration": "P1M"}},
         {"@type": "Offer", "name": "Premium, yearly", "price": "16.00", "priceCurrency": "CHF",
-         "priceSpecification": {"@type": "UnitPriceSpecification", "price": "16.00", "priceCurrency": "CHF", "billingDuration": "P1Y"}}
+         "priceSpecification": {"@type": "UnitPriceSpecification", "price": "16.00", "priceCurrency": "CHF", "billingDuration": "P1Y"}},
+        {"@type": "Offer", "name": "Premium, monthly", "price": "14.99", "priceCurrency": "BRL",
+         "priceSpecification": {"@type": "UnitPriceSpecification", "price": "14.99", "priceCurrency": "BRL", "billingDuration": "P1M"}},
+        {"@type": "Offer", "name": "Premium, yearly", "price": "104.99", "priceCurrency": "BRL",
+         "priceSpecification": {"@type": "UnitPriceSpecification", "price": "104.99", "priceCurrency": "BRL", "billingDuration": "P1Y"}}
       ]
     }
   ]
@@ -516,7 +520,8 @@ footer{background:var(--ink);color:var(--on)}
   /* pricing */
   /* Each visitor sees the one currency Google Play will charge them in, picked
      from their time zone: rupees in India, pounds in the UK, euros in the
-     eurozone, francs in Switzerland, and US dollars everywhere else.
+     eurozone, francs in Switzerland, reais in Brazil, and US dollars everywhere
+     else.
      Liechtenstein has its own Play price, so it gets dollars here.
      Keep these in step with Play Console. */
   const PRICES = {
@@ -524,6 +529,7 @@ footer{background:var(--ink);color:var(--on)}
     gbp: {free: '£0', m: '£2.69', y: '£17.99', save: '−44%', fine: 'Prices in pounds, taxes included.'},
     eur: {free: '€0', m: '€3.09', y: '€20.99', save: '−43%', fine: 'Prices in euros, taxes included.'},
     chf: {free: 'CHF 0', m: 'CHF 2.40', y: 'CHF 16.00', save: '−44%', fine: 'Prices in Swiss francs, taxes included.'},
+    brl: {free: 'R$ 0', m: 'R$ 14,99', y: 'R$ 104,99', save: '−42%', fine: 'Prices in reais, taxes included.'},
     usd: {free: '$0', m: '$2.99', y: '$19.99', save: '−44%', fine: 'Prices in US dollars. Google Play shows the price in your currency.'},
   };
   const ZONES = {
@@ -536,6 +542,10 @@ footer{background:var(--ink);color:var(--on)}
          'Europe/Lisbon Portugal Atlantic/Madeira Atlantic/Azores Europe/Bratislava Europe/Ljubljana Europe/Madrid ' +
          'Atlantic/Canary Africa/Ceuta',
     chf: 'Europe/Zurich',
+    brl: 'America/Sao_Paulo America/Rio_Branco America/Manaus America/Cuiaba America/Campo_Grande ' +
+         'America/Porto_Velho America/Boa_Vista America/Belem America/Santarem America/Araguaina America/Fortaleza ' +
+         'America/Recife America/Maceio America/Bahia America/Noronha America/Eirunepe ' +
+         'Brazil/East Brazil/West Brazil/Acre Brazil/DeNoronha',
   };
   const PERIOD = {m: 'a month', y: 'a year'};
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
