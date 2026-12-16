@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { TopNav } from "@/components/TopNav";
-import { ChevronRightIcon, HistoryIcon, LayersIcon } from "@/components/icons";
+import { ChevronRightIcon, CollectionsIcon, HistoryIcon, SearchIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import {
   CATEGORIES, EMOTIONS, FEELINGS, FEELING_CLAUSES, categoryLabel, categoryPlural,
@@ -281,18 +281,22 @@ function MeContent() {
                     ONE A DAY NOT ENOUGH?
                   </h2>
                   <p className="mt-1 font-serif text-[16px] italic text-muted">
-                    Read all of Awe, from the very first morning.
+                    Read all of Awe, from the very first story.
                   </p>
                 </header>
 
                 <ul className="divide-y divide-rule border-y border-rule">
                   <li className="flex items-center gap-3 py-3 font-sans text-[14.5px] font-semibold text-ink">
-                    <LayersIcon size={18} className="shrink-0 text-deepcoral" />
-                    <span>All themed Collections unlocked</span>
+                    <HistoryIcon size={18} className="shrink-0 text-deepcoral" />
+                    <span>Every story ever told on Awe</span>
                   </li>
                   <li className="flex items-center gap-3 py-3 font-sans text-[14.5px] font-semibold text-ink">
-                    <HistoryIcon size={18} className="shrink-0 text-deepcoral" />
-                    <span>Full Wonder Trail &amp; cross-device sync</span>
+                    <CollectionsIcon size={18} className="shrink-0 text-deepcoral" />
+                    <span>All the collections</span>
+                  </li>
+                  <li className="flex items-center gap-3 py-3 font-sans text-[14.5px] font-semibold text-ink">
+                    <SearchIcon size={18} className="shrink-0 text-deepcoral" />
+                    <span>Search and filter the whole archive</span>
                   </li>
                 </ul>
 

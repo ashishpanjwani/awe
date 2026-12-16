@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
-import { CloseIcon, CollectionsIcon, HistoryIcon, LayersIcon } from "@/components/icons";
+import { CloseIcon, CollectionsIcon, HistoryIcon, SearchIcon } from "@/components/icons";
 import { useToast } from "@/components/toast";
 import { useAuth } from "@/lib/auth";
 import { PLANS, TRIAL_BADGE, planPrice } from "@/lib/premium";
@@ -49,10 +49,12 @@ function PaywallContent() {
 
         <div className="flex flex-col gap-2">
           <h1 className="font-condensed text-[46px] font-black uppercase leading-[0.88] tracking-[-0.02em] text-ink md:text-[56px]">
-            EVERY STORY EVER TOLD
+            ONE A DAY
+            <br />
+            NOT ENOUGH?
           </h1>
           <p className="font-serif text-[19px] italic leading-[1.5] text-body md:text-[20px]">
-            Read all of Awe, from the very first morning.
+            Read all of Awe, from the very first story.
           </p>
         </div>
 
@@ -60,19 +62,19 @@ function PaywallContent() {
           <li className="flex items-center gap-4 py-4">
             <HistoryIcon size={20} className="shrink-0 text-deepcoral" />
             <span className="font-sans text-[15.5px] font-semibold text-ink">
-              Every story in the Wonder Trail
+              Every story ever told on Awe
             </span>
           </li>
           <li className="flex items-center gap-4 py-4">
             <CollectionsIcon size={20} className="shrink-0 text-deepcoral" />
             <span className="font-sans text-[15.5px] font-semibold text-ink">
-              All themed Collections unlocked
+              All the collections
             </span>
           </li>
           <li className="flex items-center gap-4 py-4">
-            <LayersIcon size={20} className="shrink-0 text-deepcoral" />
+            <SearchIcon size={20} className="shrink-0 text-deepcoral" />
             <span className="font-sans text-[15.5px] font-semibold text-ink">
-              Syncs seamlessly between web and mobile
+              Search and filter the whole archive
             </span>
           </li>
         </ul>
