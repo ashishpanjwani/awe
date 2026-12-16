@@ -50,49 +50,45 @@ export function SignInView() {
   return (
     <main className="flex min-h-dvh w-full items-center justify-center bg-parchment px-6 py-12 text-ink md:px-10">
       <div className="grid w-full max-w-[1040px] grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
-        {/* Left: Atmospheric story preview card behind the deer mascot */}
-        <div className="relative flex items-center justify-center py-6">
-          <article
-            aria-hidden="true"
-            className="w-[290px] -rotate-2 overflow-hidden rounded-3xl border border-rule bg-slate text-parchment shadow-xl sm:w-[340px]"
-          >
-            <div className="aspect-[16/10] overflow-hidden bg-slate">
+        {/* Left: one of the real stories, with the deer on its corner */}
+        <div className="flex justify-center">
+          <div className="relative pt-10 sm:pt-14">
+            <article
+              aria-hidden="true"
+              className="w-[300px] -rotate-2 overflow-hidden rounded-3xl bg-slate text-parchment shadow-xl sm:w-[380px]"
+            >
+              <div className="aspect-[16/11] overflow-hidden bg-slate sm:aspect-[4/3]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/aurora.jpg" alt="" className="h-full w-full object-cover" />
+              </div>
+              <div className="flex flex-col gap-2 px-5 pb-6 pt-5 sm:px-6 sm:pb-7 sm:pt-6">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-parchment/80">
+                  Sound · Iceland
+                </span>
+                <h2 className="font-display text-[32px] font-black uppercase leading-[0.92] text-parchment sm:text-[38px]">
+                  The sound the sky makes
+                </h2>
+              </div>
+            </article>
+
+            <div className="absolute -right-3 top-0 w-[104px] rotate-6 drop-shadow-lg sm:-right-6 sm:w-[150px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/aurora.jpg"
-                alt=""
-                className="h-full w-full object-cover opacity-90"
+                src="/images/awe_mascot.png"
+                alt="Awe illustrated deer mascot wearing a coral bandana"
+                className="h-auto w-full animate-float"
               />
             </div>
-            <div className="flex flex-col gap-1.5 p-6">
-              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-parchment/80">
-                TODAY · SOMEWHERE ON EARTH
-              </span>
-              <h2 className="font-condensed text-[26px] font-black uppercase leading-[0.92] text-parchment">
-                LET THE WORLD
-                <br />
-                SURPRISE YOU
-              </h2>
-            </div>
-          </article>
-
-          <div className="relative -ml-20 mt-28 w-[180px] shrink-0 drop-shadow-lg sm:-ml-24 sm:w-[220px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/awe_mascot.png"
-              alt="Awe illustrated deer mascot wearing a coral bandana"
-              className="h-auto w-full animate-float object-contain"
-            />
           </div>
         </div>
 
         {/* Right: Wordmark, italic subtitle, Google sign-in & legal links */}
         <div className="mx-auto flex w-full max-w-md flex-col items-start gap-8 lg:mx-0">
           <div className="flex flex-col gap-4">
-            <h1 className="font-display text-[56px] font-black leading-[1.05] tracking-[-0.02em] text-ink">
+            <h1 className="font-display text-[48px] font-black leading-none tracking-[-0.02em] text-ink sm:text-[64px]">
               awe
             </h1>
-            <p className="font-dmserif text-[20px] italic leading-[1.45] text-body">
+            <p className="font-dmserif text-[19px] italic leading-[1.4] text-body sm:text-[24px]">
               One true, little-known story about the world, every morning.
             </p>
           </div>
