@@ -146,7 +146,7 @@ export function TopNav({
       {/* Mobile bottom section index */}
       <nav
         aria-label="Mobile sections"
-        className={`fixed inset-x-0 bottom-0 z-40 border-t-2 pb-[env(safe-area-inset-bottom)] md:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-40 border-t-2 pb-[max(env(safe-area-inset-bottom),12px)] md:hidden ${
           dark ? "border-white/20 bg-night" : "border-ink bg-parchment"
         }`}
       >
@@ -164,7 +164,7 @@ export function TopNav({
                   if (tab.key === "atlas") void startAtlasAmbience().catch(() => {});
                 }}
                 aria-current={isActive ? "page" : undefined}
-                className="relative flex flex-col items-center py-3"
+                className="relative flex flex-col items-center pb-[15px] pt-[18px]"
               >
                 <span
                   aria-hidden="true"
@@ -173,7 +173,7 @@ export function TopNav({
                   }`}
                 />
                 <span
-                  className={`font-display text-[18px] font-black uppercase leading-none tracking-[0.04em] ${
+                  className={`font-display text-[19px] font-black uppercase leading-none tracking-[0.04em] ${
                     isActive
                       ? dark
                         ? "text-parchment"

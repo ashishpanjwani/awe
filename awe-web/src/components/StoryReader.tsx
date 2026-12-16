@@ -6,7 +6,7 @@ import { preloadAtlasAmbience, startAtlasAmbience } from "@/lib/atlas-audio";
 import { useAuth } from "@/lib/auth";
 import { FEELINGS, categoryColor, categoryLabel } from "@/lib/categories";
 import { longDate, publishedOn, shortDate, parseDayKey } from "@/lib/days";
-import { pageTintFor, storyColorsFor } from "@/lib/dominant-color";
+import { pageTintFor, storyColorsFor, warmStoryColors } from "@/lib/dominant-color";
 import { claimDevelop } from "@/lib/local";
 import { storyParagraphs } from "@/lib/parse";
 import { FALLBACK_STORY_COLORS, FALLBACK_TINT, type PageTint, type StoryColors } from "@/lib/story-colors";
@@ -123,7 +123,7 @@ export function StoryReader({
     >
       {/* Optional breadcrumb back when opened from Unearth / Collection / Atlas */}
       {back ? (
-        <div className="mx-auto max-w-[1280px] px-5 pt-6 md:px-10">
+        <div className="mx-auto max-w-[1280px] px-5 pb-4 pt-5 md:px-10 md:pb-0 md:pt-6">
           <Link
             href={back.href}
             onPointerEnter={() => {
@@ -140,10 +140,11 @@ export function StoryReader({
       ) : null}
 
       {/* 1. HERO SPREAD (2-column asymmetric split, max-width 1280px) */}
-      <section aria-label="Story Hero" className="mx-auto max-w-[1280px] px-5 pb-10 pt-6 md:px-10 md:pb-12 md:pt-8">
-        <div className="grid grid-cols-1 overflow-hidden rounded border border-rule lg:grid-cols-[58fr_42fr]">
+      <section aria-label="Story Hero" className="mx-auto max-w-[1280px] pb-8 md:px-10 md:pb-12 md:pt-8">
+        {/* Phones: full bleed, as in the app. From md up: the framed spread. */}
+        <div className="grid grid-cols-1 overflow-hidden md:rounded md:border md:border-rule lg:grid-cols-[58fr_42fr]">
           {/* Left (58%): Full-bleed photograph */}
-          <div className="relative min-h-[340px] overflow-hidden bg-surface sm:min-h-[420px] lg:min-h-[540px]">
+          <div className="relative h-[64svh] min-h-[340px] overflow-hidden bg-surface md:h-auto md:min-h-[420px] lg:min-h-[540px]">
             {wonder.imageUrl ? (
               <HeroPhoto key={wonder.id} url={wonder.imageUrl} alt={wonder.title} develop={develop} />
             ) : (
@@ -203,7 +204,7 @@ export function StoryReader({
       {/* 2. READING BODY & SIDEBAR (2-column magazine spread, max-width 1160px) */}
       <section
         aria-label="Story Reading Canvas"
-        className={`mx-auto max-w-[1160px] px-5 pb-14 md:px-10 md:pb-16 ${develop ? "prose-in" : "animate-fadeUp"}`}
+        className={`mx-auto max-w-[1160px] px-7 pb-14 md:px-10 md:pb-16 ${develop ? "prose-in" : "animate-fadeUp"}`}
       >
         <div className="grid grid-cols-1 items-start justify-between gap-10 lg:grid-cols-[minmax(0,65ch)_320px] lg:gap-12">
           {/* Main Left Column: Longform Story Prose + Reflection Card */}
@@ -249,7 +250,13 @@ export function StoryReader({
             <h2 className="font-condensed text-[30px] font-black uppercase leading-[0.88] tracking-[-0.01em] text-ink md:text-[36px]">
               MEANWHILE, ELSEWHERE
             </h2>
-            <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
+            {/* Phones: the app's sideways row of small cards */}
+            <div className="no-scrollbar -mx-5 flex gap-3.5 overflow-x-auto px-5 md:hidden">
+              {related.map((w) => (
+                <RelatedWonderCard key={w.id} wonder={w} compact />
+              ))}
+            </div>
+            <div className="hidden grid-cols-3 items-stretch gap-6 md:grid">
               {related.map((w) => (
                 <RelatedWonderCard key={w.id} wonder={w} />
               ))}
@@ -261,7 +268,7 @@ export function StoryReader({
   );
 }
 
-function RelatedWonderCard({ wonder }: { wonder: Wonder }) {
+function RelatedWonderCard({ wonder, compact = false }: { wonder: Wonder; compact?: boolean }) {
   const [colors, setColors] = useState<StoryColors>(FALLBACK_STORY_COLORS);
 
   useEffect(() => {
@@ -271,6 +278,32 @@ function RelatedWonderCard({ wonder }: { wonder: Wonder }) {
       live = false;
     };
   }, [wonder.imageUrl]);
+
+  if (compact) {
+    // As the app draws it (related_wonders.dart): 200px wide, the photo,
+    // then the colour block with CATEGORY · COUNTRY and the title.
+    return (
+      <Link
+        href={`/wonder/daily?id=${encodeURIComponent(wonder.id)}`}
+        onPointerDown={() => warmStoryColors(wonder.imageUrl)}
+        className="flex h-[246px] w-[200px] shrink-0 flex-col overflow-hidden rounded-[14px] active:scale-[0.99]"
+      >
+        <div className="h-[150px] shrink-0 overflow-hidden bg-surface">
+          {wonder.imageUrl ? (
+            <SmoothImage src={thumb(wonder.imageUrl, 256)} alt={wonder.title} loading="lazy" className="h-full w-full object-cover" />
+          ) : null}
+        </div>
+        <div className="flex flex-1 flex-col gap-[7px] px-[13px] pb-3.5 pt-3 transition-colors duration-500" style={{ background: colors.block }}>
+          <span className="truncate font-mono text-[9.5px] font-medium uppercase tracking-[0.1em] text-white">
+            {categoryLabel(wonder.category)} · {wonder.place.country}
+          </span>
+          <h3 className="line-clamp-2 font-display text-[23px] font-black uppercase leading-[0.95]" style={{ color: colors.cream }}>
+            {wonder.title}
+          </h3>
+        </div>
+      </Link>
+    );
+  }
 
   return (
     <Link

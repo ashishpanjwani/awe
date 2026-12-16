@@ -17,6 +17,8 @@ import type { Wonder, WonderCollection } from "@/lib/types";
 import { getCollections, getReadyWonderCount, getWonderTrail } from "@/lib/wonders";
 
 const TRAIL_LIMIT = 12;
+/// The app's trail heights (library_tab_screen.dart), cycled card by card.
+const MOBILE_HEIGHTS = [240, 200, 220, 190, 250, 210];
 const HEIGHT_PATTERN = ["h-[380px]", "h-[280px]", "h-[310px]", "h-[350px]", "h-[300px]", "h-[340px]"];
 
 /// What Unearth last showed, kept for the tab and the day, so coming back
@@ -70,6 +72,20 @@ function UnearthContent() {
   }, [trail, collections]);
 
   const todayId = localDayKey();
+
+  /// Laid out the way the app's masonry grid does it: each card goes to
+  /// whichever column is shorter so far.
+  const mobileColumns = useMemo(() => {
+    const cols: { wonder: Wonder; idx: number; height: number }[][] = [[], []];
+    const heights = [0, 0];
+    (trail ?? []).forEach((wonder, idx) => {
+      const height = MOBILE_HEIGHTS[idx % MOBILE_HEIGHTS.length];
+      const c = heights[1] < heights[0] ? 1 : 0;
+      cols[c].push({ wonder, idx, height });
+      heights[c] += height + 14;
+    });
+    return cols;
+  }, [trail]);
 
   const columns = useMemo(() => {
     const cols: { wonder: Wonder; idx: number }[][] = [[], [], [], []];
@@ -125,16 +141,19 @@ function UnearthContent() {
                   ))}
                 </div>
 
-                {/* Mobile & Tablet responsive 1-2 column grid */}
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:hidden">
-                  {trail.map((wonder, idx) => (
-                    <TrailCard
-                      key={wonder.id}
-                      wonder={wonder}
-                      dayNumber={Math.max(1, totalCount - idx)}
-                      isToday={wonder.id === todayId}
-                      heightClass="h-[300px]"
-                    />
+                {/* Phones and tablets: the app's two-column staggered grid */}
+                <div className="flex items-start gap-3.5 lg:hidden">
+                  {mobileColumns.map((col, ci) => (
+                    <div key={ci} className="flex min-w-0 flex-1 flex-col gap-3.5">
+                      {col.map(({ wonder, idx, height }) => (
+                        <CompactTrailCard
+                          key={wonder.id}
+                          wonder={wonder}
+                          dayNumber={Math.max(1, totalCount - idx)}
+                          height={height}
+                        />
+                      ))}
+                    </div>
                   ))}
                 </div>
 
@@ -163,7 +182,7 @@ function UnearthContent() {
               <CollectionsSkeleton />
             ) : (
               <div
-                className={`no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 lg:grid-cols-3 ${
+                className={`no-scrollbar -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 lg:grid-cols-3 ${
                   fresh ? "animate-fadeUp" : ""
                 }`}
               >
@@ -340,6 +359,44 @@ function TrailCard({
         <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-white/80">
           {wonder.place.country}
         </span>
+      </div>
+    </Link>
+  );
+}
+
+/// A trail card as the app draws it: photo, a dark wash at the foot, the
+/// category dot with DAY N, and the title.
+function CompactTrailCard({ wonder, dayNumber, height }: { wonder: Wonder; dayNumber: number; height: number }) {
+  const color = categoryColor(wonder.category);
+  return (
+    <Link
+      href={`/wonder/daily?id=${encodeURIComponent(wonder.id)}`}
+      onClick={() => saveReturnScroll("unearth")}
+      onPointerDown={() => warmStoryColors(wonder.imageUrl)}
+      className="relative block overflow-hidden rounded-[18px] active:scale-[0.99]"
+      style={{ height, background: `linear-gradient(135deg, ${color}66, ${color})` }}
+    >
+      {wonder.imageUrl ? (
+        <SmoothImage
+          src={thumb(wonder.imageUrl, 256)}
+          alt={wonder.title}
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
+      ) : null}
+      <div
+        className="absolute inset-0"
+        style={{ background: "linear-gradient(to bottom, transparent 45%, rgba(0,0,0,0.78))" }}
+        aria-hidden="true"
+      />
+      <div className="absolute inset-x-3.5 bottom-3.5 flex flex-col gap-1.5">
+        <span className="flex items-center gap-[7px] font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
+          <span className="h-[7px] w-[7px] rounded-full" style={{ background: color }} aria-hidden="true" />
+          DAY {dayNumber}
+        </span>
+        <h3 className="line-clamp-3 font-display text-[22px] font-black uppercase leading-[0.92] text-white">
+          {wonder.title}
+        </h3>
       </div>
     </Link>
   );
