@@ -14,14 +14,15 @@ class WonderService {
   Wonder? _memoWonder;
   final Map<String, List<Wonder>> _relatedCache = {};
 
-  String _localDayKey(DateTime date) {
+  /// The local-day id of a daily_wonders doc, e.g. 2026-12-16.
+  static String dayKey(DateTime date) {
     final mm = date.month.toString().padLeft(2, '0');
     final dd = date.day.toString().padLeft(2, '0');
     return '${date.year}-$mm-$dd';
   }
 
   Future<Wonder> getTodayWonder({bool refresh = false}) async {
-    final key = _localDayKey(DateTime.now());
+    final key = dayKey(DateTime.now());
     final docRef = _db.collection('daily_wonders').doc(key);
 
     try {
@@ -147,6 +148,27 @@ class WonderService {
     return Wonder.fromJson(data);
   }
 
+  /// Ready wonders from today through [days] - 1 days ahead, keyed by local
+  /// day ('2026-12-16'). Days not yet published are simply missing. Only the
+  /// morning reminder reads ahead like this; nothing on screen does.
+  Future<Map<String, Wonder>> getUpcomingWonders(int days) async {
+    final today = DateTime.now();
+    final first = dayKey(today);
+    final last = dayKey(today.add(Duration(days: days - 1)));
+    final snap = await _db
+        .collection('daily_wonders')
+        .where('status', isEqualTo: 'ready')
+        .where(FieldPath.documentId, isGreaterThanOrEqualTo: first)
+        .where(FieldPath.documentId, isLessThanOrEqualTo: last)
+        .get();
+    final wonders = <String, Wonder>{};
+    for (final doc in snap.docs) {
+      final w = _parseDoc(doc, doc.id);
+      if (w != null) wonders[doc.id] = w;
+    }
+    return wonders;
+  }
+
   Future<Wonder> _getLatestWonder() async {
     try {
       // Bounded to today or earlier. Wonders are published a runway ahead
@@ -157,7 +179,7 @@ class WonderService {
           .collection('daily_wonders')
           .where('status', isEqualTo: 'ready')
           .where(FieldPath.documentId,
-              isLessThanOrEqualTo: _localDayKey(DateTime.now()))
+              isLessThanOrEqualTo: dayKey(DateTime.now()))
           .orderBy(FieldPath.documentId, descending: true)
           .limit(1)
           .get();
@@ -206,7 +228,7 @@ class WonderService {
             .where('status', isEqualTo: 'ready')
             .where('category', isEqualTo: wonder.category)
             .where(FieldPath.documentId,
-                isLessThanOrEqualTo: _localDayKey(DateTime.now()))
+                isLessThanOrEqualTo: dayKey(DateTime.now()))
             .orderBy(FieldPath.documentId, descending: true)
             .limit(6)
             .get();
