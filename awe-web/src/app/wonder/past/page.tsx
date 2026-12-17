@@ -135,25 +135,8 @@ function PastWondersContent() {
             )}
           </div>
 
-          {/* Filter Chips & Sort Toggle (Premium); free readers see what's open to them */}
-          {locked ? (
-            <Link
-              href="/paywall"
-              className="group flex items-center justify-between gap-4 rounded-2xl border border-ink bg-ink px-5 py-4 text-parchment transition-transform duration-200 ease-out hover:-translate-y-0.5"
-            >
-              <span className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-coral text-ink">
-                  <LockIcon size={15} />
-                </span>
-                <span className="font-sans text-[14.5px] leading-[1.45] text-parchment/85">
-                  The newest {FREE_TRAIL} are yours to read. Older stories open as a preview.
-                </span>
-              </span>
-              <span className="hidden shrink-0 font-sans text-[14px] font-semibold text-coral group-hover:text-parchment sm:inline">
-                Read them all with Premium →
-              </span>
-            </Link>
-          ) : (
+          {/* Filter Chips & Sort Toggle (Premium) */}
+          {locked ? null : (
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter archive by category">
                 <button

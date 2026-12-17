@@ -26,7 +26,7 @@ const HEIGHT_PATTERN = ["h-[380px]", "h-[280px]", "h-[310px]", "h-[350px]", "h-[
 let shown: { day: string; trail: Wonder[]; count: number; collections: WonderCollection[] } | null = null;
 
 function UnearthContent() {
-  const { user, isPremium, premiumKnown } = useAuth();
+  const { user, isPremium } = useAuth();
   const memo = shown?.day === localDayKey() ? shown : null;
   const [trail, setTrail] = useState<Wonder[] | null>(memo?.trail ?? null);
   // The cards fade up on every visit, except coming back from a story or
@@ -152,8 +152,8 @@ function UnearthContent() {
                   ))}
                 </div>
 
-                {trail.length > 0 && premiumKnown ? (
-                  <ArchiveDoor count={totalCount} isPremium={isPremium} />
+                {trail.length > 0 ? (
+                  <ArchiveDoor count={totalCount} />
                 ) : null}
               </>
             )}
@@ -254,52 +254,20 @@ function CollectionVolume({ collection: c, number, locked }: { collection: Wonde
   );
 }
 
-/// The way into the full archive. Premium readers get a plain link; everyone
-/// else sees that it's Premium before they tap, and can still look inside:
-/// older stories there open as teasers.
-function ArchiveDoor({ count, isPremium }: { count: number; isPremium: boolean }) {
-  const onOpen = () => saveReturnScroll("unearth");
-
-  if (isPremium) {
-    return (
-      <div className="flex justify-center pt-2">
-        <Link
-          href="/wonder/past"
-          onClick={onOpen}
-          className="inline-flex items-center gap-2 rounded-full border border-ink bg-white px-7 py-3 font-sans text-[14.5px] font-semibold text-ink transition-colors hover:bg-ink hover:text-parchment"
-        >
-          See all {count} wonders →
-        </Link>
-      </div>
-    );
-  }
-
+/// The way into the full archive, the same plain link for everyone. Inside,
+/// a free reader finds older stories marked with a lock; they open as
+/// teasers.
+function ArchiveDoor({ count }: { count: number }) {
   return (
-    <Link
-      href="/wonder/past"
-      onClick={onOpen}
-      className="group mt-2 flex flex-col gap-5 rounded-lg border border-ink bg-ink p-6 text-parchment transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99] sm:flex-row sm:items-center sm:justify-between md:p-8"
-    >
-      <div className="flex items-start gap-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-coral text-ink">
-          <LockIcon size={18} />
-        </span>
-        <div className="flex flex-col gap-1.5">
-          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-parchment/70">
-            PREMIUM · THE ARCHIVE
-          </span>
-          <span className="font-condensed text-[28px] font-black uppercase leading-[0.9] md:text-[32px]">
-            SEE ALL {count} WONDERS
-          </span>
-          <span className="font-sans text-[14.5px] text-parchment/75">
-            Every story ever told on Awe, searchable by place and category.
-          </span>
-        </div>
-      </div>
-      <span className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-coral px-6 py-3 font-sans text-[14.5px] font-semibold text-ink transition-colors group-hover:bg-deepcoral group-hover:text-white sm:self-auto">
-        Look inside →
-      </span>
-    </Link>
+    <div className="flex justify-center pt-2">
+      <Link
+        href="/wonder/past"
+        onClick={() => saveReturnScroll("unearth")}
+        className="inline-flex items-center gap-2 rounded-full border border-ink bg-white px-7 py-3 font-sans text-[14.5px] font-semibold text-ink transition-colors hover:bg-ink hover:text-parchment"
+      >
+        See all {count} wonders →
+      </Link>
+    </div>
   );
 }
 
