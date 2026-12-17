@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { localDayKey } from "@/lib/days";
 import type { Wonder } from "@/lib/types";
 import { loadAtlas } from "@/lib/atlas";
+import { getUserState } from "@/lib/user-state";
 import { FREE_TRAIL, getDailyWonder } from "@/lib/wonders";
 
 function DailyWonderContent() {
@@ -36,10 +37,12 @@ function DailyWonderContent() {
     }
     let live = true;
     // From the archive, a free reader reads the newest FREE_TRAIL in full
-    // (the same as the Wonder Trail) and the older ones as teasers.
+    // (the same as the Wonder Trail), and any story they kept, and the
+    // older ones as teasers.
     const teaserCheck =
       from === "archive" && !isPremium
-        ? loadAtlas().then((all) => {
+        ? Promise.all([loadAtlas(), getUserState()]).then(([all, state]) => {
+            if (state.savedWonderIds.includes(id)) return false;
             const i = all.findIndex((w) => w.id === id);
             return i < 0 || i >= FREE_TRAIL;
           })
