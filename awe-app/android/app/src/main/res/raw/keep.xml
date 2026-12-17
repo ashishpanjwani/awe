@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification icons are looked up by name at runtime, which the
+     resource shrinker can't see. Without this it may drop them, and
+     notifications fail silently. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification,@drawable/awe_mascot" />
