@@ -4,6 +4,11 @@ import 'package:awe/models/wonder.dart';
 import 'package:awe/models/wonder_collection.dart';
 
 class CollectionService {
+  /// How many of the most recent wonders a free reader can read in full:
+  /// the Wonder Trail. Older ones are Premium, and open as teasers. Same
+  /// as the web's FREE_TRAIL.
+  static const freeTrail = 12;
+
   CollectionService._();
   static final CollectionService _instance = CollectionService._();
   factory CollectionService() => _instance;

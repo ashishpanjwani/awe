@@ -485,7 +485,7 @@ class _WonderInfoCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Read this wonder →',
+                    'Read this wonder',
                     style: GoogleFonts.sourceSans3(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,

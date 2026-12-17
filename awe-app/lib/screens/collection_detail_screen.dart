@@ -8,6 +8,7 @@ import 'package:awe/bloc/collections_cubit.dart';
 import 'package:awe/data/wonder_categories.dart';
 import 'package:awe/models/wonder.dart';
 import 'package:awe/models/wonder_collection.dart';
+import 'package:awe/screens/wonder_reader_screen.dart';
 import 'package:awe/services/premium_service.dart';
 import 'package:awe/theme.dart';
 
@@ -84,12 +85,14 @@ class _DetailContentState extends State<_DetailContent> {
   bool get _isLocked =>
       !widget.collection.isFree && !PremiumService().isPremium;
 
+  /// Story 1 of a locked collection is free to read in full; the others
+  /// open as teasers rather than straight to the paywall.
+  bool _isTeaser(Wonder wonder) =>
+      _isLocked && widget.collection.wonderIds.first != wonder.id;
+
   void _open(Wonder wonder) {
-    if (_isLocked) {
-      Navigator.of(context).pushNamed('/paywall', arguments: 'collection');
-      return;
-    }
-    Navigator.of(context).pushNamed('/wonder/read/${wonder.id}');
+    Navigator.of(context).pushNamed('/wonder/read/${wonder.id}',
+        arguments: _isTeaser(wonder) ? WonderReaderScreen.teaserArg : null);
   }
 
   @override
@@ -129,7 +132,8 @@ class _DetailContentState extends State<_DetailContent> {
                   (context, index) => _StoryRow(
                     wonder: wonders[index],
                     index: index,
-                    isLocked: _isLocked,
+                    isLocked: _isTeaser(wonders[index]),
+                    isFree: _isLocked && !_isTeaser(wonders[index]),
                     isLast: index == wonders.length - 1,
                     onTap: () => _open(wonders[index]),
                   ),
@@ -274,12 +278,16 @@ class _StoryRow extends StatelessWidget {
   final Wonder wonder;
   final int index;
   final bool isLocked;
+
+  /// The free story in a locked collection.
+  final bool isFree;
   final bool isLast;
   final VoidCallback onTap;
   const _StoryRow({
     required this.wonder,
     required this.index,
     required this.isLocked,
+    required this.isFree,
     required this.isLast,
     required this.onTap,
   });
@@ -378,6 +386,17 @@ class _StoryRow extends StatelessWidget {
               const SizedBox(width: 10),
               const Icon(Icons.lock_outline,
                   size: 18, color: AweColors.navInactive),
+            ] else if (isFree) ...[
+              const SizedBox(width: 10),
+              Text(
+                'FREE',
+                style: GoogleFonts.ibmPlexMono(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.2,
+                  color: const Color(0xFF4F6B4A),
+                ),
+              ),
             ],
           ],
         ),
@@ -427,13 +446,8 @@ class _StartReadingBar extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (isLocked) ...[
-                  const Icon(Icons.lock_outline,
-                      size: 17, color: Colors.white),
-                  const SizedBox(width: 8),
-                ],
                 Text(
-                  isLocked ? 'Unlock with Premium' : 'Start reading',
+                  isLocked ? 'Read story 1 free' : 'Start reading',
                   style: GoogleFonts.sourceSans3(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,

@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:awe/data/wonder_categories.dart';
 import 'package:awe/models/wonder.dart';
+import 'package:awe/screens/wonder_reader_screen.dart';
+import 'package:awe/services/collection_service.dart';
+import 'package:awe/services/premium_service.dart';
 import 'package:awe/services/wonder_user_service.dart';
 import 'package:awe/theme.dart';
 
@@ -176,6 +179,18 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
     return _wonders.where((w) => w.category == category.name).toList();
   }
 
+  /// Reading the whole archive is Premium. A free reader can still look
+  /// through it, newest first: the newest [CollectionService.freeTrail]
+  /// (the Wonder Trail) read in full, older ones open as teasers, and the
+  /// filters and sort stay Premium.
+  bool get _locked => !PremiumService().isPremium;
+
+  /// A story the reader kept reads in full, wherever it falls.
+  bool _isTeaser(int index, Wonder wonder) =>
+      _locked &&
+      index >= CollectionService.freeTrail &&
+      !_keptIds.contains(wonder.id);
+
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredWonders;
@@ -232,61 +247,63 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                 ),
 
                 // Filter chips
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 48,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      children: [
-                        _FilterChip(
-                          label: 'All',
-                          isSelected: _categoryFilter == null,
-                          onTap: () => _setCategoryFilter(null),
-                        ),
-                        ...WonderCategory.values.map((cat) => _FilterChip(
-                              label: cat.label,
-                              isSelected: _categoryFilter == cat,
-                              dotColor: cat.color,
-                              onTap: () => _setCategoryFilter(cat),
-                            )),
-                      ],
+                if (!_locked)
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 48,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        children: [
+                          _FilterChip(
+                            label: 'All',
+                            isSelected: _categoryFilter == null,
+                            onTap: () => _setCategoryFilter(null),
+                          ),
+                          ...WonderCategory.values.map((cat) => _FilterChip(
+                                label: cat.label,
+                                isSelected: _categoryFilter == cat,
+                                dotColor: cat.color,
+                                onTap: () => _setCategoryFilter(cat),
+                              )),
+                        ],
+                      ),
                     ),
                   ),
-                ),
 
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        InkWell(
-                          onTap: _toggleSort,
-                          borderRadius: BorderRadius.circular(8),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.swap_vert_rounded, size: 16, color: AweColors.textSecondary),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _sortDescending ? 'Newest first' : 'Oldest first',
-                                  style: GoogleFonts.sourceSans3(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: AweColors.textSecondary,
+                if (!_locked)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          InkWell(
+                            onTap: _toggleSort,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.swap_vert_rounded, size: 16, color: AweColors.textSecondary),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _sortDescending ? 'Newest first' : 'Oldest first',
+                                    style: GoogleFonts.sourceSans3(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AweColors.textSecondary,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
 
                 if (filtered.isEmpty)
                   SliverFillRemaining(child: _buildEmptyState())
@@ -302,8 +319,12 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                               _WonderRow(
                                 wonder: wonder,
                                 isKept: _keptIds.contains(wonder.id),
-                                onTap: () => Navigator.of(context)
-                                    .pushNamed('/wonder/daily/${wonder.id}'),
+                                isLocked: _isTeaser(i, wonder),
+                                onTap: () => Navigator.of(context).pushNamed(
+                                    '/wonder/daily/${wonder.id}',
+                                    arguments: _isTeaser(i, wonder)
+                                        ? WonderReaderScreen.teaserArg
+                                        : null),
                               ),
                               if (i != filtered.length - 1)
                                 const Divider(height: 1, color: Color(0xFFECE3D4)),
@@ -415,9 +436,15 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
 class _WonderRow extends StatelessWidget {
   final Wonder wonder;
   final bool isKept;
+  final bool isLocked;
   final VoidCallback onTap;
 
-  const _WonderRow({required this.wonder, required this.isKept, required this.onTap});
+  const _WonderRow({
+    required this.wonder,
+    required this.isKept,
+    required this.isLocked,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -513,6 +540,9 @@ class _WonderRow extends StatelessWidget {
             if (isKept) ...[
               const SizedBox(width: 8),
               const Icon(Icons.bookmark, size: 18, color: AweColors.accentGold),
+            ] else if (isLocked) ...[
+              const SizedBox(width: 8),
+              const Icon(Icons.lock_outline, size: 18, color: AweColors.navInactive),
             ],
           ],
         ),

@@ -102,11 +102,9 @@ class FlowApp extends StatelessWidget {
                 from: ModalRoute.of(context)?.settings.arguments as String? ??
                     'unknown',
               ),
-          // The whole archive is Premium; a free reader who lands here (an
-          // old link, a deep link) sees the paywall instead.
-          '/wonder/past': (context) => PremiumService().isPremium
-              ? const PastWondersScreen()
-              : const PaywallScreen(from: 'past_wonders'),
+          // Open to everyone: a free reader reads the newest stories in
+          // full and older ones as teasers.
+          '/wonder/past': (context) => const PastWondersScreen(),
           '/journeys': (context) => const JourneyListScreen(),
           '/itinerary': (context) {
             final args = ModalRoute.of(context)?.settings.arguments;
@@ -176,8 +174,10 @@ class FlowApp extends StatelessWidget {
             final id = name.substring('/wonder/read/'.length);
             return _signedInRoute(
               settings: RouteSettings(name: name),
-              builder: (_) =>
-                  WonderReaderScreen(wonderId: id, source: 'wonders'),
+              builder: (_) => WonderReaderScreen(
+                  wonderId: id,
+                  source: 'wonders',
+                  teaser: settings.arguments == WonderReaderScreen.teaserArg),
             );
           }
 
@@ -185,7 +185,10 @@ class FlowApp extends StatelessWidget {
             final id = name.substring('/wonder/daily/'.length);
             return _signedInRoute(
               settings: RouteSettings(name: name),
-              builder: (_) => WonderReaderScreen(wonderId: id, source: 'daily'),
+              builder: (_) => WonderReaderScreen(
+                  wonderId: id,
+                  source: 'daily',
+                  teaser: settings.arguments == WonderReaderScreen.teaserArg),
             );
           }
 

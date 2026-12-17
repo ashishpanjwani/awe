@@ -20,12 +20,25 @@ import 'package:awe/widgets/wonder_page_tint.dart';
 class WonderReaderScreen extends StatefulWidget {
   final String wonderId;
   final String source;
+
+  /// A Premium story shown to a free reader: the photo, the headline and
+  /// the opening, fading into the way to read the rest.
+  final bool teaser;
+
+  /// Route arguments that open a story as a teaser.
+  static const teaserArg = 'teaser';
+
   const WonderReaderScreen(
-      {super.key, required this.wonderId, this.source = 'wonders'});
+      {super.key,
+      required this.wonderId,
+      this.source = 'wonders',
+      this.teaser = false});
 
   @override
   State<WonderReaderScreen> createState() => _WonderReaderScreenState();
 }
+
+const _teaserParagraphs = 2;
 
 class _WonderReaderScreenState extends State<WonderReaderScreen> {
   Wonder? _wonder;
@@ -95,7 +108,11 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
         _tint = tint;
         _loading = false;
       });
-      AnalyticsService().wonderOpened(enriched.id, source: widget.source);
+      if (widget.teaser) {
+        AnalyticsService().teaserViewed(enriched.id, source: widget.source);
+      } else {
+        AnalyticsService().wonderOpened(enriched.id, source: widget.source);
+      }
     }
   }
 
@@ -165,8 +182,11 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
 
     final wonder = _wonder!;
     final category = WonderCategory.fromString(wonder.category);
-    final storyParagraphs =
+    final allParagraphs =
         wonder.story.split('\n').where((p) => p.trim().isNotEmpty).toList();
+    final teaser = widget.teaser;
+    final storyParagraphs =
+        teaser ? allParagraphs.take(_teaserParagraphs).toList() : allParagraphs;
 
     return Scaffold(
       backgroundColor: _tint.background,
@@ -244,23 +264,52 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   if (index >= storyParagraphs.length) return null;
+                  final text = Text(
+                    storyParagraphs[index],
+                    style: GoogleFonts.newsreader(
+                        fontSize: 16.5,
+                        height: 1.74,
+                        color: AweColors.textBody),
+                  );
+                  final fades = teaser && index == storyParagraphs.length - 1;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 17),
-                    child: Text(
-                      storyParagraphs[index],
-                      style: GoogleFonts.newsreader(
-                          fontSize: 16.5,
-                          height: 1.74,
-                          color: AweColors.textBody),
-                    ),
+                    // A teaser's last paragraph dissolves into the page.
+                    child: fades
+                        ? ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (rect) => const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: [0.25, 1.0],
+                              colors: [Colors.black, Colors.transparent],
+                            ).createShader(rect),
+                            child: text,
+                          )
+                        : text,
                   );
                 },
                 childCount: storyParagraphs.length,
               ),
             ),
           ),
+          if (teaser)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 40),
+              sliver: SliverToBoxAdapter(
+                child: _TeaserGate(
+                  color: _tint.story.block,
+                  onUnlock: () {
+                    AnalyticsService()
+                        .teaserUnlockClick(wonder.id, source: widget.source);
+                    Navigator.of(context)
+                        .pushNamed('/paywall', arguments: 'teaser');
+                  },
+                ),
+              ),
+            ),
           // Did you know
-          if (wonder.curiositySpark.isNotEmpty)
+          if (!teaser && wonder.curiositySpark.isNotEmpty)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(28, 16, 28, 28),
               sliver: SliverToBoxAdapter(
@@ -294,27 +343,29 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
               ),
             ),
           // Actions
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            sliver: SliverToBoxAdapter(
-              child: LogWhenSeen(
-                onSeen: () => AnalyticsService().storyFinished(wonder.id),
-                child: WonderActionRow(
-                  wonder: wonder,
-                  keepColor: _tint.story.block,
-                  isKept: _isKept,
-                  onKeepTap: _onKeepTap,
-                  globalLikeCount: _keepCount,
-                  feeling: _keptDetails?.feeling,
-                  note: _keptDetails?.note,
+          if (!teaser)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              sliver: SliverToBoxAdapter(
+                child: LogWhenSeen(
+                  onSeen: () => AnalyticsService().storyFinished(wonder.id),
+                  child: WonderActionRow(
+                    wonder: wonder,
+                    keepColor: _tint.story.block,
+                    isKept: _isKept,
+                    onKeepTap: _onKeepTap,
+                    globalLikeCount: _keepCount,
+                    feeling: _keptDetails?.feeling,
+                    note: _keptDetails?.note,
+                  ),
                 ),
               ),
             ),
-          ),
           // Related Wonders
-          SliverToBoxAdapter(
-            child: RelatedWonders(currentWonder: wonder),
-          ),
+          if (!teaser)
+            SliverToBoxAdapter(
+              child: RelatedWonders(currentWonder: wonder),
+            ),
           const SliverPadding(padding: EdgeInsets.only(bottom: 30)),
         ],
       ),
@@ -344,6 +395,94 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
             AweColors.accentSlate
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Where a teaser stops: the rest of the story is a Premium read. Matches
+/// the web's TeaserGate.
+class _TeaserGate extends StatelessWidget {
+  final Color color;
+  final VoidCallback onUnlock;
+  const _TeaserGate({required this.color, required this.onUnlock});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child:
+                const Icon(Icons.lock_outline, size: 18, color: Colors.white),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'PREMIUM STORY',
+            style: GoogleFonts.ibmPlexMono(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 1.5,
+              color: Colors.white.withValues(alpha: 0.8),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'THE REST OF THIS STORY IS WAITING',
+            style: GoogleFonts.bigShoulders(
+              fontSize: 30,
+              fontWeight: FontWeight.w900,
+              height: 0.92,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Read every story ever told on Awe, and all the collections, with Premium.',
+            style: GoogleFonts.sourceSans3(
+              fontSize: 15,
+              height: 1.5,
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
+          ),
+          const SizedBox(height: 20),
+          GestureDetector(
+            onTap: onUnlock,
+            child: Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 26),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Keep reading with Premium',
+                    style: GoogleFonts.sourceSans3(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AweColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

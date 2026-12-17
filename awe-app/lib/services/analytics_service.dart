@@ -77,6 +77,15 @@ class AnalyticsService {
   Future<void> wonderOpened(String wonderId, {required String source}) =>
       _log('wonder_opened', {'wonder_id': wonderId, 'source': source});
 
+  /// A Premium story opened as a teaser by a free reader. [source] as for
+  /// [wonderOpened].
+  Future<void> teaserViewed(String wonderId, {required String source}) =>
+      _log('teaser_viewed', {'wonder_id': wonderId, 'source': source});
+
+  /// The free reader tapped through from a teaser to the paywall.
+  Future<void> teaserUnlockClick(String wonderId, {required String source}) =>
+      _log('teaser_unlock_click', {'wonder_id': wonderId, 'source': source});
+
   /// The reader reached the actions under the story.
   Future<void> storyFinished(String wonderId) =>
       _log('story_finished', {'wonder_id': wonderId});
