@@ -11,18 +11,23 @@ import { Spinner } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { localDayKey } from "@/lib/days";
 import type { Wonder } from "@/lib/types";
-import { getDailyWonder } from "@/lib/wonders";
+import { loadAtlas } from "@/lib/atlas";
+import { FREE_TRAIL, getDailyWonder } from "@/lib/wonders";
 
 function DailyWonderContent() {
-  const { user } = useAuth();
+  const { user, isPremium, premiumKnown } = useAuth();
   const search = useSearchParams();
   const id = search.get("id")?.trim() ?? "";
   const from = search.get("from");
   const [wonder, setWonder] = useState<Wonder | null>(null);
   const [missing, setMissing] = useState(false);
+  const [teaser, setTeaser] = useState(false);
 
   useEffect(() => {
     if (!user) return;
+    // An archive story waits for premium to be known, so a premium reader
+    // never sees the teaser.
+    if (from === "archive" && !premiumKnown) return;
     setWonder(null);
     setMissing(false);
     if (!id || id > localDayKey()) {
@@ -30,17 +35,29 @@ function DailyWonderContent() {
       return;
     }
     let live = true;
-    getDailyWonder(id)
-      .then((w) => {
+    // From the archive, a free reader reads the newest FREE_TRAIL in full
+    // (the same as the Wonder Trail) and the older ones as teasers.
+    const teaserCheck =
+      from === "archive" && !isPremium
+        ? loadAtlas().then((all) => {
+            const i = all.findIndex((w) => w.id === id);
+            return i < 0 || i >= FREE_TRAIL;
+          })
+        : Promise.resolve(false);
+    Promise.all([getDailyWonder(id), teaserCheck])
+      .then(([w, locked]) => {
         if (!live) return;
         if (!w) setMissing(true);
-        else setWonder(w);
+        else {
+          setTeaser(locked);
+          setWonder(w);
+        }
       })
       .catch(() => live && setMissing(true));
     return () => {
       live = false;
     };
-  }, [user, id]);
+  }, [user, id, from, premiumKnown, isPremium]);
 
   const isToday = id === localDayKey();
 
@@ -75,7 +92,7 @@ function DailyWonderContent() {
         ) : !wonder ? (
           <StorySkeleton />
         ) : (
-          <StoryReader wonder={wonder} source="daily" isToday={isToday} back={back} />
+          <StoryReader wonder={wonder} source="daily" isToday={isToday} back={back} teaser={teaser} />
         )}
       </main>
     </div>

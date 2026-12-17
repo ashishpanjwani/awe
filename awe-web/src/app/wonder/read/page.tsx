@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { StorySkeleton } from "@/components/Skeletons";
@@ -14,7 +14,6 @@ import { getCollectionWonder, getCollections } from "@/lib/wonders";
 
 function CollectionWonderContent() {
   const { user, isPremium, premiumKnown, loading: authLoading } = useAuth();
-  const router = useRouter();
   const search = useSearchParams();
   const id = search.get("id")?.trim() ?? "";
   const collectionHint = search.get("collection");
@@ -22,10 +21,11 @@ function CollectionWonderContent() {
   const [wonder, setWonder] = useState<Wonder | null>(null);
   const [collection, setCollection] = useState<WonderCollection | null>(null);
   const [missing, setMissing] = useState(false);
+  const [teaser, setTeaser] = useState(false);
 
   useEffect(() => {
-    // Waits for premium to be known: deciding on the early guess would send
-    // a premium reader opening a locked collection's story to the paywall.
+    // Waits for premium to be known: deciding on the early guess would show
+    // a premium reader a locked collection's story as a teaser.
     if (!user || authLoading || !premiumKnown) return;
     setWonder(null);
     setCollection(null);
@@ -46,10 +46,9 @@ function CollectionWonderContent() {
           (collectionHint ? cols.find((c) => c.id === collectionHint) : undefined) ??
           cols.find((c) => c.wonderIds.includes(id)) ??
           null;
-        if (parent && !parent.isFree && !isPremium) {
-          router.replace("/paywall");
-          return;
-        }
+        // A locked collection's first story is free to read in full; the
+        // rest open as teasers.
+        setTeaser(!!parent && !parent.isFree && !isPremium && parent.wonderIds[0] !== id);
         setCollection(parent);
         setWonder(w);
       })
@@ -57,7 +56,7 @@ function CollectionWonderContent() {
     return () => {
       live = false;
     };
-  }, [user, authLoading, premiumKnown, isPremium, id, collectionHint, router]);
+  }, [user, authLoading, premiumKnown, isPremium, id, collectionHint]);
 
   return (
     <div className="min-h-dvh bg-parchment">
@@ -78,6 +77,7 @@ function CollectionWonderContent() {
           <StoryReader
             wonder={wonder}
             source="collection"
+            teaser={teaser}
             back={
               collection
                 ? { label: collection.title, href: `/collection?id=${encodeURIComponent(collection.id)}` }

@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { ArchiveSkeleton } from "@/components/Skeletons";
 import { SmoothImage } from "@/components/SmoothImage";
 import { TopNav } from "@/components/TopNav";
-import { BookmarkIcon, SwapIcon } from "@/components/icons";
+import { BookmarkIcon, LockIcon, SwapIcon } from "@/components/icons";
 import { loadAtlas } from "@/lib/atlas";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIES, categoryColor, categoryLabel, categoryLabelColor } from "@/lib/categories";
@@ -17,19 +16,18 @@ import { saveArchiveView, takeArchiveView, type ArchiveView } from "@/lib/local"
 import { thumb } from "@/lib/thumb";
 import { EMPTY_USER_STATE, type Wonder, type WonderUserState } from "@/lib/types";
 import { getUserState, subscribeUserState } from "@/lib/user-state";
+import { FREE_TRAIL } from "@/lib/wonders";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const PAGE_SIZE = 24;
 
 function PastWondersContent() {
   const { user, isPremium, premiumKnown } = useAuth();
-  const router = useRouter();
-  // The whole archive is Premium: free readers get the 12 most recent on
-  // Unearth. Decided only once premium is known, never on the early guess.
+  // Reading the whole archive is Premium. A free reader can still look
+  // through it: the newest FREE_TRAIL read in full, older ones open as
+  // teasers, and search and filters stay Premium. Decided only once
+  // premium is known, never on the early guess.
   const locked = premiumKnown && !isPremium;
-  useEffect(() => {
-    if (locked) router.replace("/paywall");
-  }, [locked, router]);
   const [wonders, setWonders] = useState<Wonder[] | null>(null);
   const [userState, setUserState] = useState<WonderUserState>(EMPTY_USER_STATE);
   const [category, setCategory] = useState<string>("all");
@@ -61,7 +59,7 @@ function PastWondersContent() {
     saveArchiveView({ category, query, newestFirst, visibleCount, scrollY: window.scrollY });
 
   useEffect(() => {
-    if (!user || !premiumKnown || !isPremium) return;
+    if (!user || !premiumKnown) return;
     let live = true;
     loadAtlas().then((a) => live && setWonders(a));
     getUserState().then((s) => live && setUserState(s));
@@ -70,8 +68,9 @@ function PastWondersContent() {
       live = false;
       unsub();
     };
-  }, [user, premiumKnown, isPremium]);
+  }, [user, premiumKnown]);
 
+  const freeIds = useMemo(() => new Set((wonders ?? []).slice(0, FREE_TRAIL).map((w) => w.id)), [wonders]);
   const keptIds = useMemo(() => new Set(userState.savedWonderIds), [userState.savedWonderIds]);
 
   const filtered = useMemo(() => {
@@ -116,79 +115,100 @@ function PastWondersContent() {
               </h1>
             </div>
 
-            <div className="w-full md:w-[300px]">
-              <label htmlFor="archive-search" className="sr-only">
-                Search archive
-              </label>
-              <input
-                id="archive-search"
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setVisibleCount(PAGE_SIZE);
-                }}
-                placeholder="Search title, place, country..."
-                className="w-full rounded-full border border-rule bg-white px-5 py-2.5 font-sans text-[14.5px] text-ink outline-none placeholder:text-muted focus:border-ink"
-              />
-            </div>
+            {locked ? null : (
+              <div className="w-full md:w-[300px]">
+                <label htmlFor="archive-search" className="sr-only">
+                  Search archive
+                </label>
+                <input
+                  id="archive-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  placeholder="Search title, place, country..."
+                  className="w-full rounded-full border border-rule bg-white px-5 py-2.5 font-sans text-[14.5px] text-ink outline-none placeholder:text-muted focus:border-ink"
+                />
+              </div>
+            )}
           </div>
 
-          {/* Filter Chips & Sort Toggle */}
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter archive by category">
+          {/* Filter Chips & Sort Toggle (Premium); free readers see what's open to them */}
+          {locked ? (
+            <Link
+              href="/paywall"
+              className="group flex items-center justify-between gap-4 rounded-2xl border border-ink bg-ink px-5 py-4 text-parchment transition-transform duration-200 ease-out hover:-translate-y-0.5"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-coral text-ink">
+                  <LockIcon size={15} />
+                </span>
+                <span className="font-sans text-[14.5px] leading-[1.45] text-parchment/85">
+                  The newest {FREE_TRAIL} are yours to read. Older stories open as a preview.
+                </span>
+              </span>
+              <span className="hidden shrink-0 font-sans text-[14px] font-semibold text-coral group-hover:text-parchment sm:inline">
+                Read them all with Premium →
+              </span>
+            </Link>
+          ) : (
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter archive by category">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategory("all");
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  aria-pressed={category === "all"}
+                  className={`rounded-full border px-4 py-1.5 font-sans text-[13.5px] font-semibold transition-colors ${
+                    category === "all"
+                      ? "border-ink bg-ink text-parchment"
+                      : "border-rule bg-white text-ink hover:border-ink hover:bg-surface"
+                  }`}
+                >
+                  All
+                </button>
+                {CATEGORIES.map((c) => {
+                  const on = category === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => {
+                        setCategory(on ? "all" : c);
+                        setVisibleCount(PAGE_SIZE);
+                      }}
+                      aria-pressed={on}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-sans text-[13.5px] font-semibold transition-colors ${
+                        on
+                          ? "border-ink bg-ink text-parchment"
+                          : "border-rule bg-white text-ink hover:border-ink hover:bg-surface"
+                      }`}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ background: categoryColor(c) }}
+                        aria-hidden="true"
+                      />
+                      <span>{categoryLabel(c)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
                 type="button"
-                onClick={() => {
-                  setCategory("all");
-                  setVisibleCount(PAGE_SIZE);
-                }}
-                aria-pressed={category === "all"}
-                className={`rounded-full border px-4 py-1.5 font-sans text-[13.5px] font-semibold transition-colors ${
-                  category === "all"
-                    ? "border-ink bg-ink text-parchment"
-                    : "border-rule bg-white text-ink hover:border-ink hover:bg-surface"
-                }`}
+                onClick={() => setNewestFirst((v) => !v)}
+                className="inline-flex shrink-0 items-center gap-1.5 self-start font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink sm:self-auto"
               >
-                All
+                <SwapIcon size={16} />
+                <span>{newestFirst ? "Newest first" : "Oldest first"}</span>
               </button>
-              {CATEGORIES.map((c) => {
-                const on = category === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => {
-                      setCategory(on ? "all" : c);
-                      setVisibleCount(PAGE_SIZE);
-                    }}
-                    aria-pressed={on}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-sans text-[13.5px] font-semibold transition-colors ${
-                      on
-                        ? "border-ink bg-ink text-parchment"
-                        : "border-rule bg-white text-ink hover:border-ink hover:bg-surface"
-                    }`}
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ background: categoryColor(c) }}
-                      aria-hidden="true"
-                    />
-                    <span>{categoryLabel(c)}</span>
-                  </button>
-                );
-              })}
             </div>
-
-            <button
-              type="button"
-              onClick={() => setNewestFirst((v) => !v)}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink sm:self-auto"
-            >
-              <SwapIcon size={16} />
-              <span>{newestFirst ? "Newest first" : "Oldest first"}</span>
-            </button>
-          </div>
+          )}
         </section>
 
         {/* 2. CHRONOLOGICAL ARCHIVE LIST */}
@@ -207,7 +227,13 @@ function PastWondersContent() {
               <>
                 <ol className="divide-y divide-rule">
                   {shown.map((w) => (
-                    <ArchiveRow key={w.id} wonder={w} isKept={keptIds.has(w.id)} onOpen={rememberView} />
+                    <ArchiveRow
+                      key={w.id}
+                      wonder={w}
+                      isKept={keptIds.has(w.id)}
+                      locked={locked && !freeIds.has(w.id)}
+                      onOpen={rememberView}
+                    />
                   ))}
                 </ol>
 
@@ -235,7 +261,17 @@ function PastWondersContent() {
   );
 }
 
-function ArchiveRow({ wonder, isKept, onOpen }: { wonder: Wonder; isKept: boolean; onOpen: () => void }) {
+function ArchiveRow({
+  wonder,
+  isKept,
+  locked,
+  onOpen,
+}: {
+  wonder: Wonder;
+  isKept: boolean;
+  locked: boolean;
+  onOpen: () => void;
+}) {
   const d = parseDayKey(wonder.id);
   const mon = d ? MONTHS[d.getMonth()] : "";
   const day = d ? String(d.getDate()).padStart(2, "0") : "";
@@ -311,6 +347,8 @@ function ArchiveRow({ wonder, isKept, onOpen }: { wonder: Wonder; isKept: boolea
 
         {isKept ? (
           <BookmarkIcon size={18} className="shrink-0 text-gold" title="Kept" />
+        ) : locked ? (
+          <LockIcon size={16} className="shrink-0 text-muted group-hover:text-deepcoral" title="Premium" />
         ) : (
           <span className="hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-muted group-hover:text-deepcoral sm:inline">
             Read →

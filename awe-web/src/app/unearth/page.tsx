@@ -14,9 +14,8 @@ import { hasReturnScroll, saveReturnScroll, takeReturnScroll } from "@/lib/local
 import { thumb } from "@/lib/thumb";
 import { warmStoryColors } from "@/lib/dominant-color";
 import type { Wonder, WonderCollection } from "@/lib/types";
-import { getCollections, getReadyWonderCount, getWonderTrail } from "@/lib/wonders";
+import { FREE_TRAIL, getCollections, getReadyWonderCount, getWonderTrail } from "@/lib/wonders";
 
-const TRAIL_LIMIT = 12;
 /// The app's trail heights (library_tab_screen.dart), cycled card by card.
 const MOBILE_HEIGHTS = [240, 200, 220, 190, 250, 210];
 const HEIGHT_PATTERN = ["h-[380px]", "h-[280px]", "h-[310px]", "h-[350px]", "h-[300px]", "h-[340px]"];
@@ -39,7 +38,7 @@ function UnearthContent() {
   useEffect(() => {
     if (!user || memo) return;
     let live = true;
-    Promise.all([getWonderTrail(TRAIL_LIMIT), getReadyWonderCount(), getCollections()]).then(
+    Promise.all([getWonderTrail(FREE_TRAIL), getReadyWonderCount(), getCollections()]).then(
       ([t, count, cols]) => {
         if (!live) return;
         const total = count || t.length;
@@ -198,7 +197,8 @@ function UnearthContent() {
 /// colour, its number, and a seal when it's Premium. Hovering lifts it and
 /// brings up the description.
 function CollectionVolume({ collection: c, number, locked }: { collection: WonderCollection; number: number; locked: boolean }) {
-  const href = locked ? "/paywall" : `/collection?id=${encodeURIComponent(c.id)}`;
+  // Locked or not, a collection opens: its first story is free to read.
+  const href = `/collection?id=${encodeURIComponent(c.id)}`;
   const spine = categoryColor(c.category);
   return (
     <Link
@@ -255,7 +255,8 @@ function CollectionVolume({ collection: c, number, locked }: { collection: Wonde
 }
 
 /// The way into the full archive. Premium readers get a plain link; everyone
-/// else sees that it's Premium before they tap, and goes to the paywall.
+/// else sees that it's Premium before they tap, and can still look inside:
+/// older stories there open as teasers.
 function ArchiveDoor({ count, isPremium }: { count: number; isPremium: boolean }) {
   const onOpen = () => saveReturnScroll("unearth");
 
@@ -275,7 +276,7 @@ function ArchiveDoor({ count, isPremium }: { count: number; isPremium: boolean }
 
   return (
     <Link
-      href="/paywall"
+      href="/wonder/past"
       onClick={onOpen}
       className="group mt-2 flex flex-col gap-5 rounded-lg border border-ink bg-ink p-6 text-parchment transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99] sm:flex-row sm:items-center sm:justify-between md:p-8"
     >
@@ -296,7 +297,7 @@ function ArchiveDoor({ count, isPremium }: { count: number; isPremium: boolean }
         </div>
       </div>
       <span className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-coral px-6 py-3 font-sans text-[14.5px] font-semibold text-ink transition-colors group-hover:bg-deepcoral group-hover:text-white sm:self-auto">
-        Unlock with Premium
+        Look inside →
       </span>
     </Link>
   );

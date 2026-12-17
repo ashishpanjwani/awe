@@ -146,7 +146,11 @@ export async function getRelatedWonders(wonder: Wonder): Promise<Wonder[]> {
 
 // ── Unearth ─────────────────────────────────────────────────────────────
 
-export async function getWonderTrail(count = 12): Promise<Wonder[]> {
+/// How many of the most recent wonders a free reader can read in full: the
+/// Wonder Trail on Unearth. Older ones are Premium, and open as teasers.
+export const FREE_TRAIL = 12;
+
+export async function getWonderTrail(count = FREE_TRAIL): Promise<Wonder[]> {
   try {
     const snap = await getDocs(
       query(

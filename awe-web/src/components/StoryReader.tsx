@@ -15,12 +15,18 @@ import { rawUrlFromThumb, thumb } from "@/lib/thumb";
 import { EMPTY_USER_STATE, type Wonder, type WonderSource, type WonderUserState } from "@/lib/types";
 import { getKeepCount, getUserState, isKept, keepWonder, subscribeUserState, unkeepWonder } from "@/lib/user-state";
 import { getRelatedWonders } from "@/lib/wonders";
-import { Spinner } from "./icons";
+import { LockIcon, Spinner } from "./icons";
 import { StorySkeleton } from "./Skeletons";
 import { SmoothImage } from "./SmoothImage";
 import { useToast } from "./toast";
 
 const TINT_WAIT_MS = 1500;
+const TEASER_PARAGRAPHS = 2;
+/// The last paragraph of a teaser dissolves into the page.
+const TEASER_FADE: React.CSSProperties = {
+  maskImage: "linear-gradient(to bottom, #000 25%, transparent)",
+  WebkitMaskImage: "linear-gradient(to bottom, #000 25%, transparent)",
+};
 
 /// The story's photograph. A blurred copy of the small thumbnail (usually
 /// already cached from the list the reader came from) fills the frame at
@@ -72,11 +78,15 @@ export function StoryReader({
   source,
   back,
   isToday = false,
+  teaser = false,
 }: {
   wonder: Wonder;
   source: WonderSource;
   back?: { label: string; href: string };
   isToday?: boolean;
+  /// A Premium story shown to a free reader: the photo, the headline and
+  /// the opening, fading into the way to read the rest.
+  teaser?: boolean;
 }) {
   // Like the app, the story appears already in its photo's colour: the page
   // holds its skeleton until the colour is read, so nothing changes colour
@@ -89,7 +99,7 @@ export function StoryReader({
     let live = true;
     setTint(null);
     setDevelop(claimDevelop(wonder.id));
-    track("wonder_opened", { wonder_id: wonder.id, source });
+    track(teaser ? "teaser_viewed" : "wonder_opened", { wonder_id: wonder.id, source });
     window.scrollTo({ top: 0 });
     const timer = window.setTimeout(() => live && setTint((t) => t ?? FALLBACK_TINT), TINT_WAIT_MS);
     pageTintFor(wonder.imageUrl).then((t) => {
@@ -106,12 +116,13 @@ export function StoryReader({
       live = false;
       window.clearTimeout(timer);
     };
-  }, [wonder, source]);
+  }, [wonder, source, teaser]);
 
   if (!tint) return <StorySkeleton />;
 
   const c = tint.story;
-  const paragraphs = storyParagraphs(wonder.story);
+  const allParagraphs = storyParagraphs(wonder.story);
+  const paragraphs = teaser ? allParagraphs.slice(0, TEASER_PARAGRAPHS) : allParagraphs;
   const day = parseDayKey(wonder.id);
   const dateLabel =
     source === "daily"
@@ -213,18 +224,26 @@ export function StoryReader({
           <div className="flex flex-col gap-12">
             <article className="flex max-w-prose flex-col gap-6">
               {paragraphs.map((p, i) => (
-                <p key={i} className="font-serif text-[18.5px] leading-[1.75] text-body md:text-[19px]">
+                <p
+                  key={i}
+                  className="font-serif text-[18.5px] leading-[1.75] text-body md:text-[19px]"
+                  style={teaser && i === paragraphs.length - 1 ? TEASER_FADE : undefined}
+                >
                   {p}
                 </p>
               ))}
             </article>
 
-            <KeepCard wonder={wonder} blockColor={c.block} source={source} />
+            {teaser ? (
+              <TeaserGate wonder={wonder} blockColor={c.block} source={source} />
+            ) : (
+              <KeepCard wonder={wonder} blockColor={c.block} source={source} />
+            )}
           </div>
 
           {/* Right Margin Column (320px sticky editorial sidebar) */}
           <aside aria-label="Editorial margin notes" className="flex flex-col gap-4 lg:sticky lg:top-8">
-            {wonder.curiositySpark ? (
+            {wonder.curiositySpark && !teaser ? (
               <article
                 className="flex flex-col gap-2.5 rounded-2xl p-6 transition-colors duration-500"
                 style={{ background: c.soft, color: c.deep }}
@@ -342,6 +361,38 @@ function RelatedWonderCard({ wonder, compact = false }: { wonder: Wonder; compac
         </div>
       </div>
     </Link>
+  );
+}
+
+/// Where a teaser stops: the rest of the story is a Premium read.
+function TeaserGate({ wonder, blockColor, source }: { wonder: Wonder; blockColor: string; source: WonderSource }) {
+  return (
+    <div
+      className="-mt-6 flex flex-col items-start gap-5 rounded-2xl p-7 text-white md:p-8"
+      style={{ background: blockColor }}
+    >
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
+        <LockIcon size={18} />
+      </span>
+      <div className="flex flex-col gap-2">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-white/80">
+          PREMIUM STORY
+        </span>
+        <p className="font-condensed text-[30px] font-black uppercase leading-[0.92] md:text-[34px]">
+          The rest of this story is waiting
+        </p>
+        <p className="font-sans text-[15px] leading-[1.55] text-white/85">
+          Read every story ever told on Awe, and all the collections, with Premium.
+        </p>
+      </div>
+      <Link
+        href="/paywall"
+        onClick={() => track("teaser_unlock_click", { wonder_id: wonder.id, source })}
+        className="inline-flex items-center justify-center rounded-full bg-white px-7 py-3 font-sans text-[14.5px] font-semibold text-ink transition-colors hover:bg-parchment"
+      >
+        Keep reading with Premium
+      </Link>
+    </div>
   );
 }
 

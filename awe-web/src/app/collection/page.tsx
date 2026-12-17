@@ -51,13 +51,13 @@ function CollectionDetailContent() {
     };
   }, [user, id]);
 
+  // Locked for a free reader, except story 1, which anyone can read in
+  // full. The others open as teasers rather than straight to the paywall.
   const locked = collection ? !collection.isFree && !isPremium : false;
   const firstWonder = wonders?.[0] ?? null;
-  const startHref = locked
-    ? "/paywall"
-    : firstWonder && collection
-      ? `/wonder/read?id=${encodeURIComponent(firstWonder.id)}&collection=${encodeURIComponent(collection.id)}`
-      : "#";
+  const readHref = (w: Wonder) =>
+    `/wonder/read?id=${encodeURIComponent(w.id)}&collection=${encodeURIComponent(collection?.id ?? "")}`;
+  const isFreeRead = (w: Wonder) => !locked || collection?.wonderIds[0] === w.id;
 
   return (
     <div className="min-h-dvh bg-parchment pb-24 text-ink md:pb-16">
@@ -124,13 +124,23 @@ function CollectionDetailContent() {
                     {collection.description || collection.subtitle}
                   </p>
 
-                  {firstWonder || locked ? (
-                    <Link
-                      href={startHref}
-                      className="inline-flex items-center justify-center rounded-full bg-coral px-8 py-3 font-sans text-[14.5px] font-semibold text-ink transition-colors hover:bg-deepcoral hover:text-white"
-                    >
-                      {locked ? "Unlock with Premium" : "Start reading · Story 1"}
-                    </Link>
+                  {firstWonder ? (
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                      <Link
+                        href={readHref(firstWonder)}
+                        className="inline-flex items-center justify-center rounded-full bg-coral px-8 py-3 font-sans text-[14.5px] font-semibold text-ink transition-colors hover:bg-deepcoral hover:text-white"
+                      >
+                        {locked ? "Read story 1 free" : "Start reading · Story 1"}
+                      </Link>
+                      {locked ? (
+                        <Link
+                          href="/paywall"
+                          className="font-sans text-[14.5px] font-semibold text-[#EBF3F7] underline-offset-4 hover:underline"
+                        >
+                          Unlock all {collection.wonderIds.length} with Premium →
+                        </Link>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               </div>
@@ -154,9 +164,8 @@ function CollectionDetailContent() {
                   <ol className="animate-fadeUp divide-y divide-rule">
                     {wonders.map((w, i) => {
                       const num = String(i + 1).padStart(2, "0");
-                      const href = locked
-                        ? "/paywall"
-                        : `/wonder/read?id=${encodeURIComponent(w.id)}&collection=${encodeURIComponent(collection.id)}`;
+                      const href = readHref(w);
+                      const free = isFreeRead(w);
                       return (
                         <li key={w.id}>
                           <Link
@@ -196,7 +205,7 @@ function CollectionDetailContent() {
                             </div>
 
                             <span className="hidden shrink-0 items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted transition-colors group-hover:text-deepcoral sm:inline-flex">
-                              {locked ? <LockIcon size={16} /> : "Read →"}
+                              {free ? (locked ? "Free · Read →" : "Read →") : <LockIcon size={16} />}
                             </span>
                           </Link>
                         </li>
