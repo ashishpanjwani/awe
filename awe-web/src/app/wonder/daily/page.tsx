@@ -11,9 +11,8 @@ import { Spinner } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { localDayKey } from "@/lib/days";
 import type { Wonder } from "@/lib/types";
-import { loadAtlas } from "@/lib/atlas";
 import { getUserState } from "@/lib/user-state";
-import { FREE_TRAIL, getDailyWonder } from "@/lib/wonders";
+import { getDailyWonder, getFreeTrailIds } from "@/lib/wonders";
 
 function DailyWonderContent() {
   const { user, isPremium, premiumKnown } = useAuth();
@@ -25,10 +24,9 @@ function DailyWonderContent() {
   const [teaser, setTeaser] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
-    // An archive story waits for premium to be known, so a premium reader
-    // never sees the teaser.
-    if (from === "archive" && !premiumKnown) return;
+    // Waits for premium to be known, so a premium reader never sees the
+    // teaser.
+    if (!user || !premiumKnown) return;
     setWonder(null);
     setMissing(false);
     if (!id || id > localDayKey()) {
@@ -36,17 +34,15 @@ function DailyWonderContent() {
       return;
     }
     let live = true;
-    // From the archive, a free reader reads the newest FREE_TRAIL in full
-    // (the same as the Wonder Trail), and any story they kept, and the
-    // older ones as teasers.
-    const teaserCheck =
-      from === "archive" && !isPremium
-        ? Promise.all([loadAtlas(), getUserState()]).then(([all, state]) => {
-            if (state.savedWonderIds.includes(id)) return false;
-            const i = all.findIndex((w) => w.id === id);
-            return i < 0 || i >= FREE_TRAIL;
-          })
-        : Promise.resolve(false);
+    // However the story was reached (the archive, Meanwhile Elsewhere, the
+    // Atlas), a free reader reads the newest FREE_TRAIL in full, and any
+    // story they kept; older ones open as teasers. If the newest can't be
+    // fetched, the story opens in full rather than wrongly locked.
+    const teaserCheck = isPremium
+      ? Promise.resolve(false)
+      : Promise.all([getFreeTrailIds(), getUserState()]).then(
+          ([free, state]) => free.size > 0 && !free.has(id) && !state.savedWonderIds.includes(id)
+        );
     Promise.all([getDailyWonder(id), teaserCheck])
       .then(([w, locked]) => {
         if (!live) return;
@@ -60,7 +56,7 @@ function DailyWonderContent() {
     return () => {
       live = false;
     };
-  }, [user, id, from, premiumKnown, isPremium]);
+  }, [user, id, premiumKnown, isPremium]);
 
   const isToday = id === localDayKey();
 

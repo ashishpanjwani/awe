@@ -124,6 +124,24 @@ class CollectionService {
 
   // ── Wonder Trail (daily wonders timeline) ───────────────────────────────
 
+  String? _freeTrailDay;
+  Future<Set<String>>? _freeTrailIds;
+
+  /// The ids of the newest [freeTrail] wonders, which a free reader reads
+  /// in full. Fetched once a day; empty when the fetch failed, and then
+  /// tried again next time rather than kept.
+  Future<Set<String>> freeTrailIds() {
+    final day = _localDayKey();
+    if (_freeTrailDay != day || _freeTrailIds == null) {
+      _freeTrailDay = day;
+      _freeTrailIds = getWonderTrail(limit: freeTrail).then((ws) {
+        if (ws.isEmpty) _freeTrailIds = null;
+        return ws.map((w) => w.id).toSet();
+      });
+    }
+    return _freeTrailIds!;
+  }
+
   Future<List<Wonder>> getWonderTrail({int limit = 30}) async {
     try {
       final snap = await _db

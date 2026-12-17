@@ -21,7 +21,7 @@ import { SmoothImage } from "./SmoothImage";
 import { useToast } from "./toast";
 
 const TINT_WAIT_MS = 1500;
-const TEASER_PARAGRAPHS = 2;
+const TEASER_PARAGRAPHS = 1;
 /// The last paragraph of a teaser dissolves into the page.
 const TEASER_FADE: React.CSSProperties = {
   maskImage: "linear-gradient(to bottom, #000 25%, transparent)",

@@ -150,6 +150,23 @@ export async function getRelatedWonders(wonder: Wonder): Promise<Wonder[]> {
 /// Wonder Trail on Unearth. Older ones are Premium, and open as teasers.
 export const FREE_TRAIL = 12;
 
+let freeTrail: { day: string; ids: Promise<Set<string>> } | null = null;
+
+/// The ids of the newest FREE_TRAIL wonders, which a free reader reads in
+/// full. Fetched once a day; empty when the fetch failed, and then tried
+/// again next time rather than kept.
+export function getFreeTrailIds(): Promise<Set<string>> {
+  const day = localDayKey();
+  if (freeTrail?.day !== day) {
+    const ids = getWonderTrail(FREE_TRAIL).then((ws) => {
+      if (!ws.length && freeTrail?.ids === ids) freeTrail = null;
+      return new Set(ws.map((w) => w.id));
+    });
+    freeTrail = { day, ids };
+  }
+  return freeTrail.ids;
+}
+
 export async function getWonderTrail(count = FREE_TRAIL): Promise<Wonder[]> {
   try {
     const snap = await getDocs(

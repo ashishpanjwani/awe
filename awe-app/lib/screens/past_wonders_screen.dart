@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:awe/data/wonder_categories.dart';
 import 'package:awe/models/wonder.dart';
-import 'package:awe/screens/wonder_reader_screen.dart';
 import 'package:awe/services/collection_service.dart';
 import 'package:awe/services/premium_service.dart';
 import 'package:awe/services/wonder_user_service.dart';
@@ -320,11 +319,9 @@ class _PastWondersScreenState extends State<PastWondersScreen> {
                                 wonder: wonder,
                                 isKept: _keptIds.contains(wonder.id),
                                 isLocked: _isTeaser(i, wonder),
-                                onTap: () => Navigator.of(context).pushNamed(
-                                    '/wonder/daily/${wonder.id}',
-                                    arguments: _isTeaser(i, wonder)
-                                        ? WonderReaderScreen.teaserArg
-                                        : null),
+                                // The story screen decides on the teaser.
+                                onTap: () => Navigator.of(context)
+                                    .pushNamed('/wonder/daily/${wonder.id}'),
                               ),
                               if (i != filtered.length - 1)
                                 const Divider(height: 1, color: Color(0xFFECE3D4)),

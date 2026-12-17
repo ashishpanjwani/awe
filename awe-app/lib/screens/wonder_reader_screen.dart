@@ -7,6 +7,7 @@ import 'package:awe/models/kept_wonder_details.dart';
 import 'package:awe/models/wonder.dart';
 import 'package:awe/services/analytics_service.dart';
 import 'package:awe/services/collection_service.dart';
+import 'package:awe/services/premium_service.dart';
 import 'package:awe/services/wonder_service.dart';
 import 'package:awe/services/wonder_user_service.dart';
 import 'package:awe/theme.dart';
@@ -38,7 +39,7 @@ class WonderReaderScreen extends StatefulWidget {
   State<WonderReaderScreen> createState() => _WonderReaderScreenState();
 }
 
-const _teaserParagraphs = 2;
+const _teaserParagraphs = 1;
 
 class _WonderReaderScreenState extends State<WonderReaderScreen> {
   Wonder? _wonder;
@@ -55,6 +56,7 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
   // animates in. Resolved below, alongside the tint, so the page never
   // renders a frame in the wrong state.
   bool _develop = false;
+  bool _teaser = false;
 
   @override
   void initState() {
@@ -93,6 +95,8 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
     }
     final enriched = await WonderService().enrichWithImage(wonder);
     final userState = await WonderUserService().getState();
+    final teaser = widget.teaser ||
+        await _isLockedDaily(enriched.id, userState.isWonderSaved(enriched.id));
     final keepCount = await WonderUserService().getLikeCount(enriched.id);
     // Resolved before the loading flag clears, so the screen appears
     // already tinted — no color snap once it's on screen.
@@ -102,18 +106,32 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
       setState(() {
         _wonder = enriched;
         _develop = develop;
+        _teaser = teaser;
         _isKept = userState.isWonderSaved(enriched.id);
         _keptDetails = userState.keepDetailsFor(enriched.id);
         _keepCount = keepCount;
         _tint = tint;
         _loading = false;
       });
-      if (widget.teaser) {
+      if (teaser) {
         AnalyticsService().teaserViewed(enriched.id, source: widget.source);
       } else {
         AnalyticsService().wonderOpened(enriched.id, source: widget.source);
       }
     }
+  }
+
+  /// Whether a daily story is Premium for this reader, however they got
+  /// here (the archive, Meanwhile Elsewhere, the Atlas). A free reader
+  /// reads the newest [CollectionService.freeTrail] in full, and any story
+  /// they kept; older ones open as teasers. If the newest can't be
+  /// fetched, the story opens in full rather than wrongly locked.
+  Future<bool> _isLockedDaily(String id, bool kept) async {
+    if (widget.source != 'daily' || kept || PremiumService().isPremium) {
+      return false;
+    }
+    final free = await CollectionService().freeTrailIds();
+    return free.isNotEmpty && !free.contains(id);
   }
 
   /// Opens the "Keep this one" sheet — reopening it pre-filled if this
@@ -184,7 +202,7 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
     final category = WonderCategory.fromString(wonder.category);
     final allParagraphs =
         wonder.story.split('\n').where((p) => p.trim().isNotEmpty).toList();
-    final teaser = widget.teaser;
+    final teaser = _teaser;
     final storyParagraphs =
         teaser ? allParagraphs.take(_teaserParagraphs).toList() : allParagraphs;
 
