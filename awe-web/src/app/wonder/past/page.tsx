@@ -334,7 +334,7 @@ function ArchiveRow({
           <LockIcon size={16} className="shrink-0 text-muted group-hover:text-deepcoral" title="Premium" />
         ) : (
           <span className="hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-muted group-hover:text-deepcoral sm:inline">
-            Read →
+            Read
           </span>
         )}
       </Link>

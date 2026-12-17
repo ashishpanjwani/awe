@@ -153,7 +153,7 @@ function PaywallContent() {
               rel="noreferrer"
               className="mt-2 inline-block font-sans text-[13.5px] font-semibold text-deepcoral hover:underline"
             >
-              Open Awe on Google Play →
+              Open Awe on Google Play
             </a>
           </div>
         ) : (

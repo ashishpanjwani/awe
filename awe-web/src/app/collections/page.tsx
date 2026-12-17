@@ -14,7 +14,7 @@ export default function CollectionsRedirectPage() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-parchment px-6 text-center">
       <Link href="/unearth#collections" className="font-sans text-[15px] font-semibold text-deepcoral hover:underline">
-        Go to Collections →
+        Go to Collections
       </Link>
     </main>
   );

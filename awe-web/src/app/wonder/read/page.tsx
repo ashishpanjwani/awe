@@ -68,7 +68,7 @@ function CollectionWonderContent() {
               Story not found
             </h1>
             <Link href="/unearth" className="font-sans text-[15px] font-semibold text-deepcoral hover:underline">
-              Back to Unearth →
+              Back to Unearth
             </Link>
           </div>
         ) : !wonder ? (

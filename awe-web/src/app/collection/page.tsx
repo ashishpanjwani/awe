@@ -137,7 +137,7 @@ function CollectionDetailContent() {
                           href="/paywall"
                           className="font-sans text-[14.5px] font-semibold text-[#EBF3F7] underline-offset-4 hover:underline"
                         >
-                          Unlock all {collection.wonderIds.length} with Premium →
+                          Unlock all {collection.wonderIds.length} with Premium
                         </Link>
                       ) : null}
                     </div>
@@ -205,7 +205,7 @@ function CollectionDetailContent() {
                             </div>
 
                             <span className="hidden shrink-0 items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted transition-colors group-hover:text-deepcoral sm:inline-flex">
-                              {free ? (locked ? "Free · Read →" : "Read →") : <LockIcon size={16} />}
+                              {free ? (locked ? "Free · Read" : "Read") : <LockIcon size={16} />}
                             </span>
                           </Link>
                         </li>

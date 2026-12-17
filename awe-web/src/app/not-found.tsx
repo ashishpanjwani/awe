@@ -45,7 +45,7 @@ export default function NotFound() {
       <h1 className="font-condensed text-[46px] font-black uppercase text-ink">Not here</h1>
       <p className="font-sans text-[15px] text-muted">This wonder hasn&apos;t arrived yet, or never existed.</p>
       <Link href="/" className="font-sans text-[15px] font-semibold text-deepcoral hover:underline">
-        Go to today&apos;s wonder →
+        Go to today&apos;s wonder
       </Link>
     </main>
   );

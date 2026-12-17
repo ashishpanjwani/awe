@@ -192,7 +192,7 @@ function MeContent() {
                   href="/"
                   className="mt-4 inline-block font-sans text-[14.5px] font-semibold text-deepcoral hover:underline"
                 >
-                  Read today&apos;s wonder →
+                  Read today&apos;s wonder
                 </Link>
               </section>
             )}

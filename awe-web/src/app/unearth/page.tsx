@@ -265,7 +265,7 @@ function ArchiveDoor({ count }: { count: number }) {
         onClick={() => saveReturnScroll("unearth")}
         className="inline-flex items-center gap-2 rounded-full border border-ink bg-white px-7 py-3 font-sans text-[14.5px] font-semibold text-ink transition-colors hover:bg-ink hover:text-parchment"
       >
-        See all {count} wonders →
+        See more
       </Link>
     </div>
   );
