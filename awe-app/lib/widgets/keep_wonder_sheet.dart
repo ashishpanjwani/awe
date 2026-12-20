@@ -8,7 +8,6 @@ import 'package:awe/theme.dart';
 const _mutedLabel = Color(0xFF77694F);
 const _chipBorder = Color(0xFFE2D8C6);
 
-
 /// Opens "Keep this one" — a feeling + note capture shown after a wonder is
 /// kept (or reopened to revise an existing keep).
 ///
@@ -138,163 +137,170 @@ class _KeepWonderSheetState extends State<_KeepWonderSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // Lift the sheet by the keyboard's height so the note field stays in view
+    // while typing, and let it scroll on short screens where the lifted sheet
+    // would otherwise overflow.
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          24, 26, 24, 38 + MediaQuery.of(context).padding.bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFDED3C0),
-                borderRadius: BorderRadius.circular(9),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            24, 26, 24, 38 + MediaQuery.of(context).padding.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDED3C0),
+                  borderRadius: BorderRadius.circular(9),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            (widget.isEditing ? 'Your note' : 'Keep this one').toUpperCase(),
-            style: GoogleFonts.bigShoulders(
-              fontSize: 38,
-              fontWeight: FontWeight.w900,
-              height: 0.9,
-              color: AweColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            'HOW DO YOU FEEL?',
-            style: GoogleFonts.ibmPlexMono(
-              fontSize: 10.5,
-              letterSpacing: 2.1,
-              color: _mutedLabel,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 9,
-            runSpacing: 9,
-            children: _feelings.map((f) {
-              final isSelected = _feeling == f;
-              return _FeelingChip(
-                label: f,
-                isSelected: isSelected,
-                block: widget.block,
-                // Tap-to-deselect: feeling is optional, so picking the same
-                // chip again clears it rather than being stuck selected.
-                onTap: () => setState(() => _feeling = isSelected ? null : f),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            'ANYTHING YOU WANT TO REMEMBER?',
-            style: GoogleFonts.ibmPlexMono(
-              fontSize: 10.5,
-              letterSpacing: 2.1,
-              color: _mutedLabel,
-            ),
-          ),
-          const SizedBox(height: 12),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 84),
-            child: TextField(
-              controller: _noteController,
-              minLines: 3,
-              maxLines: 6,
-              style: GoogleFonts.sourceSans3(
-                fontSize: 17,
-                height: 1.6,
+            const SizedBox(height: 22),
+            Text(
+              (widget.isEditing ? 'Your note' : 'Keep this one').toUpperCase(),
+              style: GoogleFonts.bigShoulders(
+                fontSize: 38,
+                fontWeight: FontWeight.w900,
+                height: 0.9,
                 color: AweColors.textPrimary,
               ),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: Colors.white,
-                hintText: 'I had no idea a place like this existed…',
-                hintStyle: GoogleFonts.sourceSans3(
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'HOW DO YOU FEEL?',
+              style: GoogleFonts.ibmPlexMono(
+                fontSize: 10.5,
+                letterSpacing: 2.1,
+                color: _mutedLabel,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 9,
+              runSpacing: 9,
+              children: _feelings.map((f) {
+                final isSelected = _feeling == f;
+                return _FeelingChip(
+                  label: f,
+                  isSelected: isSelected,
+                  block: widget.block,
+                  // Tap-to-deselect: feeling is optional, so picking the same
+                  // chip again clears it rather than being stuck selected.
+                  onTap: () => setState(() => _feeling = isSelected ? null : f),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'ANYTHING YOU WANT TO REMEMBER?',
+              style: GoogleFonts.ibmPlexMono(
+                fontSize: 10.5,
+                letterSpacing: 2.1,
+                color: _mutedLabel,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 84),
+              child: TextField(
+                controller: _noteController,
+                minLines: 3,
+                maxLines: 6,
+                style: GoogleFonts.sourceSans3(
                   fontSize: 17,
                   height: 1.6,
-                  fontStyle: FontStyle.italic,
-                  color: _mutedLabel,
+                  color: AweColors.textPrimary,
                 ),
-                contentPadding: const EdgeInsets.all(16),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: _chipBorder),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: _chipBorder),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: widget.block, width: 1.5),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          GestureDetector(
-            onTap: _saving ? null : _submit,
-            child: Container(
-              height: 54,
-              decoration: BoxDecoration(
-                color: widget.block,
-                borderRadius: BorderRadius.circular(27),
-              ),
-              child: Center(
-                child: _saving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                        ),
-                      )
-                    : Text(
-                        widget.isEditing ? 'Save' : 'Keep it',
-                        style: GoogleFonts.sourceSans3(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-              ),
-            ),
-          ),
-          if (widget.isEditing && widget.onRemove != null) ...[
-            const SizedBox(height: 16),
-            Center(
-              child: GestureDetector(
-                onTap: _saving ? null : _remove,
-                child: Text(
-                  'REMOVE FROM KEPT',
-                  style: GoogleFonts.ibmPlexMono(
-                    fontSize: 10,
-                    letterSpacing: 1.6,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Colors.white,
+                  hintText: 'I had no idea a place like this existed…',
+                  hintStyle: GoogleFonts.sourceSans3(
+                    fontSize: 17,
+                    height: 1.6,
+                    fontStyle: FontStyle.italic,
                     color: _mutedLabel,
+                  ),
+                  contentPadding: const EdgeInsets.all(16),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: _chipBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: _chipBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: widget.block, width: 1.5),
                   ),
                 ),
               ),
             ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              _error!,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.sourceSans3(
-                fontSize: 13,
-                color: AweColors.error,
+            const SizedBox(height: 22),
+            GestureDetector(
+              onTap: _saving ? null : _submit,
+              child: Container(
+                height: 54,
+                decoration: BoxDecoration(
+                  color: widget.block,
+                  borderRadius: BorderRadius.circular(27),
+                ),
+                child: Center(
+                  child: _saving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        )
+                      : Text(
+                          widget.isEditing ? 'Save' : 'Keep it',
+                          style: GoogleFonts.sourceSans3(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                ),
               ),
             ),
+            if (widget.isEditing && widget.onRemove != null) ...[
+              const SizedBox(height: 16),
+              Center(
+                child: GestureDetector(
+                  onTap: _saving ? null : _remove,
+                  child: Text(
+                    'REMOVE FROM KEPT',
+                    style: GoogleFonts.ibmPlexMono(
+                      fontSize: 10,
+                      letterSpacing: 1.6,
+                      color: _mutedLabel,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.sourceSans3(
+                  fontSize: 13,
+                  color: AweColors.error,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
