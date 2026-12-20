@@ -215,6 +215,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
                         Center(
                           child: TextButton(
                             onPressed: () async {
+                              if (!_paymentsOpen) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                      content: Text('Premium is coming soon.')),
+                                );
+                                return;
+                              }
                               await PremiumService().restorePurchases();
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -346,6 +353,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
   }
 
   Future<void> _onSubscribe(BuildContext context) async {
+    AnalyticsService().checkoutStarted(_selectedPlan == 1 ? 'annual' : 'monthly');
+    if (!_paymentsOpen) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Premium is coming soon.')),
+      );
+      return;
+    }
+
     final premium = PremiumService();
     final product =
         _selectedPlan == 1 ? premium.annualProduct : premium.monthlyProduct;
@@ -358,7 +373,6 @@ class _PaywallScreenState extends State<PaywallScreen> {
     }
 
     setState(() => _loading = true);
-    AnalyticsService().checkoutStarted(_selectedPlan == 1 ? 'annual' : 'monthly');
     _watchPurchaseResult();
     try {
       await premium.purchaseSubscription(product);
@@ -374,6 +388,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
     }
   }
 }
+
+// Off until the payment gateway is in: Subscribe and Restore purchases show
+// "coming soon" instead of reaching Play. Set to true to sell through Play.
+const _paymentsOpen = false;
 
 // Muted text and hairlines on cream, shared with Settings and Profile.
 const _muted = Color(0xFF6F6252);
