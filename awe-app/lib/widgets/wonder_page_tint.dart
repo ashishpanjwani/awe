@@ -21,7 +21,23 @@ class WonderPageTint {
     story: StoryColors.fallback,
   );
 
-  static Future<WonderPageTint> fromImageUrl(String imageUrl) async {
+  static final _cache = <String, Future<WonderPageTint>>{};
+
+  /// Remembered per URL: a collection's cover is read once by its card on
+  /// Unearth and again by its page, and the answer can't change. A photo
+  /// that failed to load isn't remembered, so the next look tries again.
+  static Future<WonderPageTint> fromImageUrl(String imageUrl) {
+    final hit = _cache[imageUrl];
+    if (hit != null) return hit;
+    final read = _read(imageUrl);
+    _cache[imageUrl] = read;
+    read.then((tint) {
+      if (identical(tint, fallback)) _cache.remove(imageUrl);
+    });
+    return read;
+  }
+
+  static Future<WonderPageTint> _read(String imageUrl) async {
     if (imageUrl.isEmpty) return fallback;
     final avg = await dominantColorOf(imageUrl);
     if (avg == null) return fallback;

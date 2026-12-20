@@ -288,7 +288,11 @@ class _BottomNavShellState extends State<BottomNavShell>
         children: [
           IndexedStack(
             index: _currentIndex,
-            children: _screens,
+            // Tabs out of view keep their place but stop their motion.
+            children: [
+              for (var i = 0; i < _screens.length; i++)
+                TickerMode(enabled: i == _currentIndex, child: _screens[i]),
+            ],
           ),
           if (_currentIndex == _kAtlas)
             Positioned(

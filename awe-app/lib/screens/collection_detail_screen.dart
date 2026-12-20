@@ -9,8 +9,10 @@ import 'package:awe/data/wonder_categories.dart';
 import 'package:awe/models/wonder.dart';
 import 'package:awe/models/wonder_collection.dart';
 import 'package:awe/screens/wonder_reader_screen.dart';
+import 'package:awe/services/collection_service.dart';
 import 'package:awe/services/premium_service.dart';
 import 'package:awe/theme.dart';
+import 'package:awe/widgets/wonder_page_tint.dart';
 
 class CollectionDetailScreen extends StatelessWidget {
   final String collectionId;
@@ -63,6 +65,11 @@ class _DetailContent extends StatefulWidget {
 
 class _DetailContentState extends State<_DetailContent> {
   StreamSubscription<bool>? _premiumSub;
+  WonderPageTint _tint = WonderPageTint.fallback;
+
+  /// Its place on the Unearth shelf, 1-based; null until the (cached)
+  /// list of collections answers.
+  int? _volume;
 
   // Room the list leaves under its last row so the pinned "Start reading"
   // pill never covers it.
@@ -73,6 +80,14 @@ class _DetailContentState extends State<_DetailContent> {
     super.initState();
     _premiumSub = PremiumService().onPremiumActivated.listen((_) {
       if (mounted) setState(() {});
+    });
+    // The cover's colour, used sparingly: the volume line and the button.
+    WonderPageTint.fromImageUrl(widget.collection.coverImageUrl).then((t) {
+      if (mounted) setState(() => _tint = t);
+    });
+    CollectionService().getCollections().then((all) {
+      final i = all.indexWhere((c) => c.id == widget.collection.id);
+      if (mounted && i >= 0) setState(() => _volume = i + 1);
     });
   }
 
@@ -101,174 +116,310 @@ class _DetailContentState extends State<_DetailContent> {
     final wonders = widget.wonders;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Stack(
-      children: [
-        CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: _Hero(collection: collection),
-            ),
-            // Description, then the heavy rule the numbered list hangs from
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 26, 22, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (collection.description.isNotEmpty) ...[
-                      _PullQuote(text: collection.description),
-                      const SizedBox(height: 22),
+    return ColoredBox(
+      color: AweColors.background,
+      child: Stack(
+        children: [
+          CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: _TitlePage(
+                  collection: collection,
+                  wonders: wonders,
+                  accent: _tint.story.block,
+                  volume: _volume,
+                  isLocked: _isLocked,
+                ),
+              ),
+              // The heavy rule the numbered list hangs from
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 40, 22, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'IN THIS COLLECTION',
+                        style: GoogleFonts.ibmPlexMono(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 1.5,
+                          color: AweColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(height: 2, color: AweColors.textPrimary),
                     ],
-                    Container(height: 2, color: AweColors.textPrimary),
-                  ],
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                  22, 0, 22, _buttonHeight + bottomInset + 40),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => _StoryRow(
-                    wonder: wonders[index],
-                    index: index,
-                    isLocked: _isTeaser(wonders[index]),
-                    isFree: _isLocked && !_isTeaser(wonders[index]),
-                    isLast: index == wonders.length - 1,
-                    onTap: () => _open(wonders[index]),
                   ),
-                  childCount: wonders.length,
                 ),
               ),
-            ),
-          ],
-        ),
-        // Back — a cream disc that reads on any cover photo
-        Positioned(
-          top: MediaQuery.paddingOf(context).top + 8,
-          left: 16,
-          child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: AweColors.background,
-                shape: BoxShape.circle,
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                    22, 0, 22, _buttonHeight + bottomInset + 40),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => _StoryRow(
+                      wonder: wonders[index],
+                      index: index,
+                      isLocked: _isTeaser(wonders[index]),
+                      isFree: _isLocked && !_isTeaser(wonders[index]),
+                      isLast: index == wonders.length - 1,
+                      onTap: () => _open(wonders[index]),
+                    ),
+                    childCount: wonders.length,
+                  ),
+                ),
               ),
-              child: const Icon(Icons.arrow_back_ios_new,
-                  size: 17, color: AweColors.textPrimary),
-            ),
+            ],
           ),
-        ),
-        if (wonders.isNotEmpty)
+          // Back: a linen disc on the parchment page
           Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _StartReadingBar(
-              height: _buttonHeight,
-              bottomInset: bottomInset,
-              isLocked: _isLocked,
-              onTap: () => _open(wonders.first),
+            top: MediaQuery.paddingOf(context).top + 8,
+            left: 12,
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).pop(),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: const BoxDecoration(
+                  color: AweColors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.arrow_back_ios_new,
+                    size: 17, color: AweColors.textPrimary),
+              ),
             ),
           ),
-      ],
+          if (wonders.isNotEmpty)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _StartReadingBar(
+                height: _buttonHeight,
+                bottomInset: bottomInset,
+                isLocked: _isLocked,
+                background: AweColors.background,
+                color: _tint.story.block,
+                onTap: () => _open(wonders.first),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
 
-/// The cover photo with the collection's title set over its lower edge.
-class _Hero extends StatelessWidget {
+/// A collection opens like a book's title page, not like a story: on plain
+/// parchment, its cover set as a print with two of its stories' photos
+/// fanned behind it, so the page shows a set of stories before a word is
+/// read. The type is centred beneath, as a title page's is.
+class _TitlePage extends StatelessWidget {
   final WonderCollection collection;
-  const _Hero({required this.collection});
+  final List<Wonder> wonders;
+
+  /// The cover's colour, kept to the volume line.
+  final Color accent;
+  final int? volume;
+  final bool isLocked;
+  const _TitlePage({
+    required this.collection,
+    required this.wonders,
+    required this.accent,
+    required this.volume,
+    required this.isLocked,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final category = WonderCategory.fromString(collection.category);
+    final c = collection;
+    final count = c.wonderCount;
+    final width = MediaQuery.sizeOf(context).width;
+    final printWidth = (width * 0.66).clamp(220.0, 340.0);
+    final stories = '$count ${count == 1 ? 'STORY' : 'STORIES'}';
+    // Photos for the two prints behind the cover: the collection's own
+    // stories, after the first (whose photo is often the cover itself).
+    final behind = wonders
+        .skip(1)
+        .map((w) => w.imageUrl)
+        .where((u) => u.isNotEmpty && u != c.coverImageUrl)
+        .take(2)
+        .toList();
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          30, MediaQuery.paddingOf(context).top + 70, 30, 0),
+      child: Column(
+        children: [
+          _PrintStack(
+            cover: c.coverImageUrl,
+            behind: behind,
+            category: c.category,
+            width: printWidth,
+          ),
+          const SizedBox(height: 40),
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 400),
+            style: GoogleFonts.ibmPlexMono(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.6,
+              color: accent,
+            ),
+            child: Text(
+              volume == null
+                  ? stories
+                  : 'VOL. ${volume.toString().padLeft(2, '0')} · $stories',
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            c.title.toUpperCase(),
+            textAlign: TextAlign.center,
+            style: GoogleFonts.bigShoulders(
+              fontSize: 50,
+              fontWeight: FontWeight.w900,
+              height: 0.9,
+              color: AweColors.textPrimary,
+            ),
+          ),
+          if (c.subtitle.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text(
+              c.subtitle,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.dmSerifDisplay(
+                fontSize: 19,
+                fontStyle: FontStyle.italic,
+                height: 1.35,
+                color: AweColors.textBody,
+              ),
+            ),
+          ],
+          if (c.description.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(
+              c.description,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.newsreader(
+                fontSize: 16.5,
+                height: 1.65,
+                color: AweColors.textBody,
+              ),
+            ),
+          ],
+          if (isLocked) ...[
+            const SizedBox(height: 22),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_rounded,
+                    size: 12, color: AweColors.textSecondary),
+                const SizedBox(width: 7),
+                Text(
+                  'PREMIUM · STORY 1 FREE',
+                  style: GoogleFonts.ibmPlexMono(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 1.4,
+                    color: AweColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The cover as a print, with up to two more prints tilted out from under
+/// it, one each way.
+class _PrintStack extends StatelessWidget {
+  final String cover;
+  final List<String> behind;
+  final String category;
+  final double width;
+  const _PrintStack({
+    required this.cover,
+    required this.behind,
+    required this.category,
+    required this.width,
+  });
+
+  static const _aspect = 1.25; // 4:5, a print rather than a screen
+
+  @override
+  Widget build(BuildContext context) {
+    final height = width * _aspect;
+    final tilts = [(-0.10, -34.0), (0.09, 34.0)]; // radians, sideways shift
+
+    return SizedBox(
+      width: double.infinity,
+      height: height + 24,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          for (var i = 0; i < behind.length; i++)
+            Transform.translate(
+              offset: Offset(tilts[i].$2, 10),
+              child: Transform.rotate(
+                angle: tilts[i].$1,
+                child: _print(behind[i], width * 0.92, height * 0.92,
+                    dim: true),
+              ),
+            ),
+          _print(cover, width, height),
+        ],
+      ),
+    );
+  }
+
+  Widget _print(String url, double w, double h, {bool dim = false}) {
+    final color = WonderCategory.fromString(category).color;
     final fallback = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            category.color.withValues(alpha: 0.6),
-            category.color,
-          ],
+          colors: [color.withValues(alpha: 0.6), color],
         ),
       ),
     );
-
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.38,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (collection.coverImageUrl.isNotEmpty)
-            CachedNetworkImage(
-              imageUrl: collection.coverImageUrl,
-              fit: BoxFit.cover,
-              placeholder: (_, __) => fallback,
-              errorWidget: (_, __, ___) => fallback,
-            )
-          else
-            fallback,
-          // Only the lower half is washed, enough to carry white type
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: [0.35, 1.0],
-                colors: [Color(0x00000000), Color(0xB3000000)],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 22,
-            right: 22,
-            bottom: 22,
-            child: Text(
-              collection.title.toUpperCase(),
-              style: GoogleFonts.bigShoulders(
-                fontSize: 50,
-                fontWeight: FontWeight.w900,
-                height: 0.88,
-                color: Colors.white,
-              ),
-            ),
+    return Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x404A3525),
+            blurRadius: 28,
+            offset: Offset(0, 14),
+            spreadRadius: -10,
           ),
         ],
       ),
-    );
-  }
-}
-
-/// The collection's line, set as a pull-quote off a heavy ink bar.
-class _PullQuote extends StatelessWidget {
-  final String text;
-  const _PullQuote({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(width: 3, color: AweColors.textPrimary),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Text(
-              text,
-              style: GoogleFonts.dmSerifDisplay(
-                fontSize: 20,
-                fontStyle: FontStyle.italic,
-                height: 1.4,
-                color: AweColors.textPrimary,
-              ),
-            ),
-          ),
-        ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (url.isNotEmpty)
+              CachedNetworkImage(
+                imageUrl: url,
+                fit: BoxFit.cover,
+                memCacheWidth: 900,
+                placeholder: (_, __) => fallback,
+                errorWidget: (_, __, ___) => fallback,
+              )
+            else
+              fallback,
+            // The prints underneath sit back a little.
+            if (dim) const ColoredBox(color: Color(0x33211D18)),
+          ],
+        ),
       ),
     );
   }
@@ -405,17 +556,25 @@ class _StoryRow extends StatelessWidget {
   }
 }
 
-/// The ink pill pinned to the bottom, over a parchment fade so the rows
+/// The pill pinned to the bottom, over a fade of the page so the rows
 /// scrolling beneath it soften rather than cut off.
 class _StartReadingBar extends StatelessWidget {
   final double height;
   final double bottomInset;
   final bool isLocked;
+
+  /// The page behind the bar, which the fade above it melts into.
+  final Color background;
+
+  /// The pill: the collection's own colour, as a story's Keep button is.
+  final Color color;
   final VoidCallback onTap;
   const _StartReadingBar({
     required this.height,
     required this.bottomInset,
     required this.isLocked,
+    required this.background,
+    required this.color,
     required this.onTap,
   });
 
@@ -428,18 +587,16 @@ class _StartReadingBar extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           stops: const [0, 0.45],
-          colors: [
-            AweColors.background.withValues(alpha: 0),
-            AweColors.background,
-          ],
+          colors: [background.withValues(alpha: 0), background],
         ),
       ),
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 400),
           height: height,
           decoration: BoxDecoration(
-            color: AweColors.textPrimary,
+            color: color,
             borderRadius: BorderRadius.circular(height / 2),
           ),
           child: Center(
