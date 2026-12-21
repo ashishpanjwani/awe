@@ -14,6 +14,7 @@ import 'package:awe/widgets/related_wonders.dart';
 import 'package:awe/widgets/story_title_block.dart';
 import 'package:awe/widgets/wonder_action_row.dart';
 import 'package:awe/widgets/wonder_page_tint.dart';
+import 'package:awe/widgets/photo_credit.dart';
 
 class DailyWonderScreen extends StatelessWidget {
   const DailyWonderScreen({super.key});
@@ -159,6 +160,7 @@ class _WonderContent extends StatelessWidget {
                     develop: develop,
                     child: _buildHeroImage(),
                   ),
+                  PhotoCredit(attribution: wonder.imageAttribution),
                   // Category pill. The hero has no wash over it any more,
                   // so the label carries its own scrim rather than leaning
                   // on the photo. The date used to sit here too — the title

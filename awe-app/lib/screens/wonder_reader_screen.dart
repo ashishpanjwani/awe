@@ -17,6 +17,7 @@ import 'package:awe/widgets/related_wonders.dart';
 import 'package:awe/widgets/story_title_block.dart';
 import 'package:awe/widgets/wonder_action_row.dart';
 import 'package:awe/widgets/wonder_page_tint.dart';
+import 'package:awe/widgets/photo_credit.dart';
 
 class WonderReaderScreen extends StatefulWidget {
   final String wonderId;
@@ -221,6 +222,7 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
                     develop: _develop,
                     child: _buildHeroImage(wonder),
                   ),
+                  PhotoCredit(attribution: wonder.imageAttribution),
                   // Back button — top left
                   Positioned(
                     top: MediaQuery.of(context).padding.top + 8,
