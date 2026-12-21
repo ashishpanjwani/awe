@@ -43,7 +43,6 @@ class WonderCubit extends Cubit<WonderState> {
     emit(WonderLoading());
     try {
       var wonder = await WonderService().getTodayWonder(refresh: refresh);
-      wonder = await WonderService().enrichWithImage(wonder);
       // Streak: user showed up today
       await WonderUserService().markStreak();
       final userState = await WonderUserService().getState();

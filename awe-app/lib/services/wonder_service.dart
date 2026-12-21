@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:awe/models/wonder.dart';
-import 'package:awe/services/wonder_image_service.dart';
 
 class WonderService {
   WonderService._();
@@ -97,36 +96,6 @@ class WonderService {
     } catch (e, st) {
       debugPrint('[WonderService] CF generation failed: $e\n$st');
       return _getLatestWonder();
-    }
-  }
-
-  Future<Wonder> enrichWithImage(Wonder wonder) async {
-    if (wonder.imageUrl.isNotEmpty) return wonder;
-
-    try {
-      final query =
-          '${wonder.place.name} ${wonder.place.country} ${wonder.category}';
-      final result = await WonderImageService().fetchImage(query);
-      if (result == null) return wonder;
-
-      final enriched = wonder.copyWith(
-        imageUrl: result.url,
-        imageAttribution: result.attribution,
-      );
-
-      try {
-        await _db.collection('daily_wonders').doc(wonder.id).update({
-          'imageUrl': result.url,
-          'imageAttribution': result.attribution,
-        });
-      } catch (_) {}
-
-      if (_memoKey == wonder.id) _memoWonder = enriched;
-      debugPrint('[WonderService] Enriched "${wonder.title}" with image');
-      return enriched;
-    } catch (e) {
-      debugPrint('[WonderService] Image enrichment failed: $e');
-      return wonder;
     }
   }
 

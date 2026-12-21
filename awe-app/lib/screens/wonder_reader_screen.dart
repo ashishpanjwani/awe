@@ -94,30 +94,30 @@ class _WonderReaderScreenState extends State<WonderReaderScreen> {
       if (mounted) setState(() => _loading = false);
       return;
     }
-    final enriched = await WonderService().enrichWithImage(wonder);
+    final id = wonder.id;
     final userState = await WonderUserService().getState();
     final teaser = widget.teaser ||
-        await _isLockedDaily(enriched.id, userState.isWonderSaved(enriched.id));
-    final keepCount = await WonderUserService().getLikeCount(enriched.id);
+        await _isLockedDaily(wonder.id, userState.isWonderSaved(wonder.id));
+    final keepCount = await WonderUserService().getLikeCount(wonder.id);
     // Resolved before the loading flag clears, so the screen appears
     // already tinted — no color snap once it's on screen.
-    final tint = await WonderPageTint.fromImageUrl(enriched.imageUrl);
-    final develop = await StoryDevelopLog.claimDevelop(enriched.id);
+    final tint = await WonderPageTint.fromImageUrl(wonder.imageUrl);
+    final develop = await StoryDevelopLog.claimDevelop(wonder.id);
     if (mounted) {
       setState(() {
-        _wonder = enriched;
+        _wonder = wonder;
         _develop = develop;
         _teaser = teaser;
-        _isKept = userState.isWonderSaved(enriched.id);
-        _keptDetails = userState.keepDetailsFor(enriched.id);
+        _isKept = userState.isWonderSaved(id);
+        _keptDetails = userState.keepDetailsFor(id);
         _keepCount = keepCount;
         _tint = tint;
         _loading = false;
       });
       if (teaser) {
-        AnalyticsService().teaserViewed(enriched.id, source: widget.source);
+        AnalyticsService().teaserViewed(wonder.id, source: widget.source);
       } else {
-        AnalyticsService().wonderOpened(enriched.id, source: widget.source);
+        AnalyticsService().wonderOpened(wonder.id, source: widget.source);
       }
     }
   }

@@ -11,12 +11,7 @@ import 'package:awe/screens/splash_screen.dart';
 import 'package:awe/widgets/bottom_nav_shell.dart';
 import 'package:awe/screens/welcome_screen.dart';
 import 'package:awe/screens/onboarding_screen.dart';
-import 'package:awe/screens/itinerary_builder_screen.dart';
-import 'package:awe/screens/loading_screen.dart';
-import 'package:awe/screens/itinerary_result_screen.dart';
-import 'package:awe/screens/quest_screen.dart';
 import 'package:awe/screens/profile_screen.dart';
-import 'package:awe/screens/saved_itineraries_screen.dart';
 import 'package:awe/screens/privacy_policy_screen.dart';
 import 'package:awe/screens/terms_and_conditions_screen.dart';
 import 'package:awe/screens/settings_screen.dart';
@@ -26,21 +21,16 @@ import 'package:awe/services/premium_service.dart';
 import 'package:awe/screens/past_wonders_screen.dart';
 import 'package:awe/screens/collection_detail_screen.dart';
 import 'package:awe/screens/wonder_reader_screen.dart';
-import 'package:awe/screens/journey_list_screen.dart';
-import 'package:awe/screens/journey_detail_screen.dart';
 import 'package:awe/services/analytics_service.dart';
 import 'package:awe/services/auth_service.dart';
 import 'package:awe/services/notification_service.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   print('[Main] Widgets binding initialized');
-  await dotenv.load(fileName: '.env');
-  print('[Main] Dotenv loaded');
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   print('[Main] Firebase initialized');
   _initCrashReporting();
@@ -105,44 +95,7 @@ class FlowApp extends StatelessWidget {
           // Open to everyone: a free reader reads the newest stories in
           // full and older ones as teasers.
           '/wonder/past': (context) => const PastWondersScreen(),
-          '/journeys': (context) => const JourneyListScreen(),
-          '/itinerary': (context) {
-            final args = ModalRoute.of(context)?.settings.arguments;
-            String? initialDest;
-            if (args is Map) {
-              initialDest = args['destination'] as String?;
-            }
-            return ItineraryBuilderScreen(initialDestination: initialDest);
-          },
-          '/loading': (context) {
-            final args = ModalRoute.of(context)!.settings.arguments;
-            Future<Map<String, dynamic>>? task;
-            Stream<String>? progress;
-            String? initial;
-            if (args is Map) {
-              final m = Map<String, dynamic>.from(args as Map);
-              final t = m['generateTask'];
-              if (t is Future<Map<String, dynamic>>) task = t;
-              final p = m['progressStream'];
-              if (p is Stream<String>) progress = p;
-              final i = m['initialProgressText'];
-              if (i is String) initial = i;
-            }
-            return LoadingScreen(
-              generateTask: task,
-              progressStream: progress,
-              initialProgressText: initial,
-            );
-          },
-          '/itinerary_result': (context) {
-            final args = ModalRoute.of(context)!.settings.arguments;
-            final map =
-                (args is Map<String, dynamic>) ? args : <String, dynamic>{};
-            return ItineraryResultScreen(data: map);
-          },
-          // '/quest': (context) => const QuestScreen(), // Quest feature temporarily disabled
           '/profile': (context) => const ProfileScreen(),
-          '/saved_itineraries': (context) => const SavedItinerariesScreen(),
           '/privacy': (context) => const PrivacyPolicyScreen(),
           '/terms': (context) => const TermsAndConditionsScreen(),
           '/settings': (context) => const SettingsScreen(),
@@ -153,14 +106,6 @@ class FlowApp extends StatelessWidget {
         }),
         onGenerateRoute: (settings) {
           final name = settings.name ?? '';
-
-          if (name.startsWith('/journeys/')) {
-            final id = name.substring('/journeys/'.length);
-            return _signedInRoute(
-              settings: RouteSettings(name: name),
-              builder: (_) => JourneyDetailScreen(journeyId: id),
-            );
-          }
 
           if (name.startsWith('/collections/')) {
             final id = name.substring('/collections/'.length);

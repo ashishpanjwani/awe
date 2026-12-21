@@ -1,20 +1,15 @@
 name: awe
 description: "Awe: one true, little-known story about the world, every morning."
 publish_to: "none"
-version: 2.0.12+15
+version: 2.1.13+16
 
 environment:
   sdk: ^3.6.0
 
 dependencies:
   flutter_bloc: ^9.0.0
-  dio: ^5.0.0
-  timeline_tile: ^2.0.0
-  firebase_ai: ^3.0.0
-  flutter_typeahead: ^5.0.0
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
   google_fonts: ^8.0.0
   google_sign_in: ^6.2.1
   shared_preferences: ^2.0.0
@@ -23,17 +18,11 @@ dependencies:
   firebase_auth: '>=5.3.3'
   equatable: ^2.0.7
   package_info_plus: ^8.3.0
-  lottie: ^3.3.1
   flutter_staggered_grid_view: 0.7.0
-  flutter_custom_tabs: ^2.4.0
   url_launcher: ^6.3.1
-  flutter_map: ^8.3.0
-  latlong2: ^0.9.1
   share_plus: ^12.0.2
-  flutter_dotenv: ^6.0.1
   intl: ^0.20.2
   flutter_earth_globe: ^2.2.1
-  font_awesome_flutter: ^11.0.0
   audioplayers: ^6.8.1
   in_app_purchase: ^3.3.0
   in_app_purchase_android: ^0.5.1
@@ -54,10 +43,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - .env
     - assets/
     - assets/images/
-    - assets/animations/
     - assets/icons/
     - assets/audio/
 

@@ -28,7 +28,6 @@ class AnalyticsService {
       '/wonder/read/',
       '/wonder/daily/',
       '/collections/',
-      '/journeys/',
     ]) {
       if (route.startsWith(prefix)) {
         return prefix.substring(0, prefix.length - 1);
