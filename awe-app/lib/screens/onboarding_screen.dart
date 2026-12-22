@@ -200,6 +200,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  /// A returning reader has done this before, so they skip the questions
+  /// for the usual sign-in screen and won't be shown them again.
+  Future<void> _toWelcome() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('onboarding_completed', true);
+    if (mounted) Navigator.of(context).pushNamed('/welcome');
+  }
+
   Future<void> _signIn() async {
     setState(() => _signingIn = true);
     try {
@@ -220,11 +228,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final Widget page;
     if (_q < 0) {
-      page = _Intro(
-        onStart: _start,
-        signingIn: _signingIn,
-        onSignIn: _signIn,
-      );
+      page = _Intro(onStart: _start, onSignIn: _toWelcome);
     } else if (_q < _facts.length) {
       page = _Question(
         key: ValueKey(_q),
@@ -268,13 +272,8 @@ EdgeInsets _pagePadding(
 // ---------------------------------------------------------------- intro
 
 class _Intro extends StatelessWidget {
-  const _Intro({
-    required this.onStart,
-    required this.signingIn,
-    required this.onSignIn,
-  });
+  const _Intro({required this.onStart, required this.onSignIn});
   final VoidCallback onStart;
-  final bool signingIn;
   // A returning reader, after a reinstall or on a new phone, goes
   // straight to sign-in instead of through the questions.
   final VoidCallback onSignIn;
@@ -332,19 +331,20 @@ class _Intro extends StatelessWidget {
               label: 'Ask me the first one',
               fill: AweColors.paper,
               text: AweColors.textPrimary,
-              onTap: signingIn ? null : onStart,
+              onTap: onStart,
             ),
             const SizedBox(height: 10),
             Center(
               child: TextButton(
-                onPressed: signingIn ? null : onSignIn,
+                onPressed: onSignIn,
                 style: TextButton.styleFrom(
                   foregroundColor: AweColors.paper,
                   padding: const EdgeInsets.all(8),
                 ),
                 child: Text(
-                  signingIn ? 'SIGNING IN…' : 'ALREADY READING AWE? SIGN IN',
-                  style: _mono(10.5, .16, AweColors.paper.withValues(alpha: .7)),
+                  'ALREADY READING AWE? SIGN IN',
+                  style:
+                      _mono(10.5, .16, AweColors.paper.withValues(alpha: .7)),
                 ),
               ),
             ),
