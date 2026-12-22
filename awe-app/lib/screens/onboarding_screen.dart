@@ -220,7 +220,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final Widget page;
     if (_q < 0) {
-      page = _Intro(onStart: _start);
+      page = _Intro(
+        onStart: _start,
+        signingIn: _signingIn,
+        onSignIn: _signIn,
+      );
     } else if (_q < _facts.length) {
       page = _Question(
         key: ValueKey(_q),
@@ -264,8 +268,16 @@ EdgeInsets _pagePadding(
 // ---------------------------------------------------------------- intro
 
 class _Intro extends StatelessWidget {
-  const _Intro({required this.onStart});
+  const _Intro({
+    required this.onStart,
+    required this.signingIn,
+    required this.onSignIn,
+  });
   final VoidCallback onStart;
+  final bool signingIn;
+  // A returning reader, after a reinstall or on a new phone, goes
+  // straight to sign-in instead of through the questions.
+  final VoidCallback onSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -320,7 +332,21 @@ class _Intro extends StatelessWidget {
               label: 'Ask me the first one',
               fill: AweColors.paper,
               text: AweColors.textPrimary,
-              onTap: onStart,
+              onTap: signingIn ? null : onStart,
+            ),
+            const SizedBox(height: 10),
+            Center(
+              child: TextButton(
+                onPressed: signingIn ? null : onSignIn,
+                style: TextButton.styleFrom(
+                  foregroundColor: AweColors.paper,
+                  padding: const EdgeInsets.all(8),
+                ),
+                child: Text(
+                  signingIn ? 'SIGNING IN…' : 'ALREADY READING AWE? SIGN IN',
+                  style: _mono(10.5, .16, AweColors.paper.withValues(alpha: .7)),
+                ),
+              ),
             ),
           ],
         ),

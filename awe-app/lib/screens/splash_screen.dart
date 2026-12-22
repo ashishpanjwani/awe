@@ -145,13 +145,15 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
                     const SizedBox(height: 16),
+                    // The wordmark, set as on the sign-in screen that
+                    // follows, so the name looks the same from first frame.
                     Text(
-                      'Awe',
-                      style: GoogleFonts.newsreader(
-                        fontSize: 62,
-                        height: 1,
+                      'AWE',
+                      style: GoogleFonts.bigShoulders(
+                        fontSize: 72,
+                        fontWeight: FontWeight.w900,
+                        height: .86,
                         color: AweColors.textPrimary,
-                        letterSpacing: 0.3,
                       ),
                     ),
                     const Spacer(),
