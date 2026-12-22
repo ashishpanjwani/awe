@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:awe/models/wonder.dart';
 import 'package:awe/models/wonder_user_state.dart';
 import 'package:awe/services/analytics_service.dart';
+import 'package:awe/services/home_widget_service.dart';
 import 'package:awe/services/wonder_service.dart';
 import 'package:awe/services/wonder_user_service.dart';
 import 'package:awe/widgets/developing_photo.dart';
@@ -52,6 +53,9 @@ class WonderCubit extends Cubit<WonderState> {
       final tint = await WonderPageTint.fromImageUrl(wonder.imageUrl);
       // The bottom nav's active Awe pill follows today's story colour.
       todayStoryBlock.value = tint.story.block;
+      // So does the home screen widget. Not awaited: the page doesn't wait
+      // on the widget.
+      HomeWidgetService().updateToday(wonder, tint.story);
       final shouldDevelop = await StoryDevelopLog.claimDevelop(wonder.id);
       emit(WonderLoaded(wonder, userState, likeCount, tint,
           shouldDevelop: shouldDevelop));

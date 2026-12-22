@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The 4×2 widget's picker preview on Android 12 to 14, as
+     today_widget_preview.xml, with the photo. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/today_widget_preview_image"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/today_widget_wide_label"
+    android:scaleType="fitCenter"
+    android:src="@drawable/today_widget_wide_preview" />

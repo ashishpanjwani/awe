@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Guess first 2×2 widget's picker preview on Android 12 to 14: a
+     sample drawn by GuessWidgetRenderer, asking its question. Android 15+
+     shows today's coordinates instead (TodayWidgetPreview). -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/today_widget_preview_image"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/guess_widget_label"
+    android:scaleType="fitCenter"
+    android:src="@drawable/guess_widget_preview" />

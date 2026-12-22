@@ -70,4 +70,13 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+
+    // Home screen widget. Firestore is already in the app through
+    // cloud_firestore; these lines only let the widget's Kotlin call it.
+    // Keep the BoM at firebase_core's FirebaseSDKVersion.
+    implementation platform('com.google.firebase:firebase-bom:34.19.0')
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'androidx.work:work-runtime:2.10.0'
+
+    testImplementation 'junit:junit:4.13.2'
 }

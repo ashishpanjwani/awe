@@ -111,6 +111,10 @@ class AnalyticsService {
   Future<void> notificationsToggled(bool enabled) =>
       _log('notifications_toggled', {'enabled': enabled.toString()});
 
+  /// [kind]: "small" (2×2) or "wide" (4×2), from Settings.
+  Future<void> widgetAddTapped(String kind) =>
+      _log('widget_add_tapped', {'kind': kind});
+
   /// [from]: which screen sent the reader to the paywall.
   Future<void> paywallViewed(String from) =>
       _log('paywall_viewed', {'from': from});

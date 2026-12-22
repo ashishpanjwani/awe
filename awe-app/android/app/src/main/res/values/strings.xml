@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_widget_label">Today\'s wonder</string>
+    <string name="today_widget_description">Today\'s story, in its own colour.</string>
+    <string name="today_widget_wide_label">Today\'s wonder, with photo</string>
+    <string name="today_widget_wide_description">Today\'s story and its photo, in the story\'s own colour.</string>
+    <string name="guess_widget_label">Where in the world?</string>
+    <string name="guess_widget_description">Today\'s coordinates. Tap to find out where they are.</string>
+    <string name="guess_widget_wide_label">Where in the world? On a globe</string>
+    <string name="guess_widget_wide_description">Today\'s place as a dot on a globe. Tap to find out where it is.</string>
+</resources>
