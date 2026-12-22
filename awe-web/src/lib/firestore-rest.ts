@@ -1,7 +1,9 @@
-/// Firestore's REST API, for reads the rules already allow anyone. Used
-/// instead of the SDK where a field mask matters: every published wonder
-/// carries a 768-number embedding the reader never needs, and the SDK has no
-/// way to leave it out. Works in the browser and on the server.
+/// Firestore's REST API, used instead of the SDK where a field mask matters:
+/// every published wonder carries a 768-number embedding the reader never
+/// needs, and the SDK has no way to leave it out. Stories are readable only
+/// when signed in, so each request carries the reader's ID token.
+
+import { auth } from "./firebase";
 
 const PROJECT = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 const KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
@@ -40,11 +42,22 @@ export function decodeFields(fields: Fields): Record<string, unknown> {
 /// nothing special.
 type Init = RequestInit & { next?: { revalidate?: number } };
 
+/// The signed-in reader's ID token as a bearer header, or none when signed
+/// out (and on the server), in which case the rules refuse the read.
+async function authHeader(): Promise<Record<string, string>> {
+  if (typeof window === "undefined") return {};
+  const token = await auth().currentUser?.getIdToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export async function getDocument(path: string, fields: string[], init?: Init): Promise<Record<string, unknown> | null> {
   if (!PROJECT || !KEY) return null;
   const mask = fields.map((f) => `mask.fieldPaths=${f}`).join("&");
   try {
-    const res = await fetch(`${BASE}/${path}?${mask}&key=${KEY}`, init);
+    const res = await fetch(`${BASE}/${path}?${mask}&key=${KEY}`, {
+      ...init,
+      headers: { ...(await authHeader()) },
+    });
     if (!res.ok) return null;
     const json = (await res.json()) as { fields?: Fields };
     return decodeFields(json.fields ?? {});
@@ -87,7 +100,7 @@ export async function queryPublished(
   const res = await fetch(`${BASE}:runQuery?key=${KEY}`, {
     ...init,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await authHeader()) },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`Firestore query failed: ${res.status}`);
